@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechTycoon: Cesta k fúzi s Applem</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+            --accent: #38bdf8;
+            --apple: #a855f7;
+            --green: #22c55e;
+            --gold: #eab308;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 900px;
+            width: 100%;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border-radius: 16px;
+            border: 1px solid #334155;
+        }
+        h1 { margin: 0; font-size: 2rem; background: linear-gradient(to right, #38bdf8, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-box {
+            background: var(--card);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid #334155;
+        }
+        .stat-val { font-size: 1.5rem; font-weight: bold; color: var(--accent); }
+        .stat-val.money { color: var(--green); }
+        .stat-val.hype { color: var(--gold); }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+        .panel {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid #334155;
+        }
+        h2 { margin-top: 0; font-size: 1.2rem; border-bottom: 1px solid #334155; padding-bottom: 10px; }
+        button {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 8px;
+            background: var(--accent);
+            color: #0f172a;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.1); }
+        button:disabled { background: #475569; color: #94a3b8; cursor: not-allowed; }
+        .btn-apple {
+            background: linear-gradient(45deg, #ec4899, #8b5cf6);
+            color: white;
+            font-size: 1.1rem;
+            padding: 16px;
+        }
+        .progress-container {
+            width: 100%;
+            background: #0f172a;
+            border-radius: 8px;
+            height: 20px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            transition: width 0.2s;
+        }
+        .log {
+            background: #090d16;
+            padding: 15px;
+            border-radius: 12px;
+            height: 150px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.9rem;
+            margin-top: 20px;
+            border: 1px solid #334155;
+        }
+        .log-entry { margin-bottom: 5px; }
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            background: #334155;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="badge" id="stage-badge">Fáze 1: Garážový startup</div>
+        <h1>TechTycoon: Cesta k fúzi s Applem</h1>
+        <p style="color: #94a3b8; margin-bottom: 0;">Vyvíjej revoluční hardware, ovládni trh a spoj se s technologickým gigantem.</p>
+    </header>
+
+    <div class="stats-bar">
+        <div class="stat-box">
+            <div>Kapitál</div>
+            <div class="stat-val money" id="money">$500</div>
+        </div>
+        <div class="stat-box">
+            <div>Výzkum (R&D)</div>
+            <div class="stat-val" id="rp">0 RP</div>
+        </div>
+        <div class="stat-box">
+            <div>Fanoušci & Hype</div>
+            <div class="stat-val hype" id="hype">10</div>
+        </div>
+        <div class="stat-box">
+            <div>Hodnota firmy</div>
+            <div class="stat-val" id="valuation">$1,000</div>
+        </div>
+    </div>
+
+    <div class="grid">
+        <!-- Vývoj produktů -->
+        <div class="panel">
+            <h2>🛠️ Vývoj & Výroba</h2>
+            <p id="current-product-info">Aktuální projekt: <strong>Vlastní MP3 přehrávač (iSound)</strong></p>
+            <div class="progress-container">
+                <div class="progress-bar" id="dev-progress"></div>
+            </div>
+            <button id="btn-code" onclick="workOnProduct()">💻 Pájet a programovat (+10% vývoje)</button>
+            <button id="btn-launch" onclick="launchProduct()" disabled>🚀 Vydat produkt na trh!</button>
+            
+            <hr style="border-color: #334155; margin: 15px 0;">
+            <h3>Další generace produktů:</h3>
+            <button id="btn-next-tier" onclick="upgradeProductTier()">Odemknout Dotykový Telefon ($5,000 | 100 RP)</button>
+        </div>
+
+        <!-- Firma a Tým -->
+        <div class="panel">
+            <h2>🏢 Firma & Tým</h2>
+            <button id="btn-hire-dev" onclick="hireDev()">👨‍💻 Najmout inženýra ($1,000) – Automatický vývoj</button>
+            <div style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 10px;">Inženýrů v týmu: <span id="dev-count">0</span></div>
+
+            <button id="btn-marketing" onclick="runMarketing()">📢 Keynote prezentace ($800) – +50 Hype</button>
+            <button id="btn-research" onclick="buyResearch()">🔬 Investovat do laboratoře ($1,200) – +50 RP</button>
+        </div>
+    </div>
+
+    <!-- Sekce Apple -->
+    <div class="panel" style="margin-top: 20px; border-color: #8b5cf6;">
+        <h2>🍏 Strategické partnerství: APPLE INC.</h2>
+        <p id="apple-status">Apple tě zatím nezná. Zvyš hodnotu firmy na <strong>$50,000</strong> a získej <strong>300 Hype</strong>, aby si tě všimli.</p>
+        <div class="progress-container">
+            <div class="progress-bar" id="apple-progress" style="background: linear-gradient(90deg, #ec4899, #8b5cf6);"></div>
+        </div>
+        <button id="btn-apple-deal" class="btn-apple" onclick="appleMerger()" disabled>🤝 Jednat o fúzi s Applem (Nedostupné)</button>
+    </div>
+
+    <div class="log" id="game-log">
+        <div class="log-entry">> Vítej v garáži! Začni klikat na "Pájet a programovat" a vytvoř svůj první hit.</div>
+    </div>
+</div>
+
+<script>
+    let state = {
+        money: 500,
+        rp: 0,
+        hype: 10,
+        progress: 0,
+        devs: 0,
+        tier: 0,
+        merged: false
+    };
+
+    const products = [
+        { name: "Vlastní MP3 přehrávač (iSound)", baseProfit: 1200, unlockCost: 0, unlockRP: 0, nextName: "Dotykový Telefon (PearPhone)", nextCost: 5000, nextRP: 100 },
+        { name: "Dotykový Telefon (PearPhone)", baseProfit: 8500, unlockCost: 5000, unlockRP: 100, nextName: "Ultra-tenký Notebook (AirBook)", nextCost: 25000, nextRP: 350 },
+        { name: "Ultra-tenký Notebook (AirBook)", baseProfit: 35000, unlockCost: 25000, unlockRP: 350, nextName: "Chytré brýle pro AR (VisionX)", nextCost: 100000, nextRP: 800 },
+        { name: "Chytré brýle pro AR (VisionX)", baseProfit: 150000, unlockCost: 100000, unlockRP: 800, nextName: "MAXIMÁLNÍ ÚROVEŇ TECHNOLOGIE", nextCost: Infinity, nextRP: Infinity }
+    ];
+
+    function log(msg) {
+        const logDiv = document.getElementById('game-log');
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        entry.innerText = `> ${msg}`;
+        logDiv.prepend(entry);
+    }
+
+    function getValuation() {
+        return Math.floor(state.money * 1.5 + state.hype * 100 + state.rp * 50 + (state.tier + 1) * 5000);
+    }
+
+    function workOnProduct() {
+        if (state.progress < 100) {
+            state.progress = Math.min(100, state.progress + 10);
+            state.rp += 2;
+            updateUI();
+        }
+    }
+
+    function launchProduct() {
+        if (state.progress >= 100) {
+            const prod = products[state.tier];
+            const hypeMultiplier = 1 + (state.hype / 100);
+            const profit = Math.floor(prod.baseProfit * hypeMultiplier);
+            
+            state.money += profit;
+            state.hype += 15 * (state.tier + 1);
+            state.rp += 10 * (state.tier + 1);
+            state.progress = 0;
+            
+            log(`ÚSPĚCH! Vydal jsi ${prod.name} a vydělal $${profit.toLocaleString()}!`);
+            updateUI();
+        }
+    }
+
+    function upgradeProductTier() {
+        const current = products[state.tier];
+        if (state.money >= current.nextCost && state.rp >= current.nextRP) {
+            state.money -= current.nextCost;
+            state.rp -= current.nextRP;
+            state.tier++;
+            state.progress = 0;
+            log(`REVOLUCE! Nyní vyvíjíš: ${products[state.tier].name}!`);
+            updateUI();
+        }
+    }
+
+    function hireDev() {
+        const cost = 1000 * (state.devs + 1);
+        if (state.money >= cost) {
+            state.money -= cost;
+            state.devs++;
+            log(`Najal jsi špičkového inženýra! (Celkem: ${state.devs})`);
+            updateUI();
+        }
+    }
+
