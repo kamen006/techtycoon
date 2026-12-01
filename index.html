@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TechTycoon: Cesta k Applu</title>
+<style>
+:root{--bg:#0b1120;--card:#162032;--text:#f8fafc;--acc:#38bdf8;--grn:#22c55e;--gld:#eab308;--pur:#a855f7}
+*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:var(--bg);color:var(--text);margin:0;padding:15px;display:flex;flex-direction:column;align-items:center}
+.wrap{max-width:850px;width:100%}
+.box{background:var(--card);border:1px solid #2a3a54;border-radius:16px;padding:20px;margin-bottom:15px;box-shadow:0 10px 25px rgba(0,0,0,.4)}
+.auth{max-width:400px;margin:40px auto;text-align:center}
+.tabs{display:flex;gap:8px;margin-bottom:15px}
+.tab{flex:1;padding:10px;background:#0b1120;color:#94a3b8;border:1px solid #2a3a54;border-radius:10px;font-weight:bold;cursor:pointer}
+.tab.on{background:var(--acc);color:#0b1120;border-color:var(--acc)}
+.tab.adm.on{background:var(--gld);color:#0b1120;border-color:var(--gld)}
+input{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #3b4f6e;background:#0b1120;color:#fff;font-size:1rem}
+button{width:100%;padding:12px;margin:6px 0;border:none;border-radius:10px;background:var(--acc);color:#0b1120;font-weight:bold;font-size:1rem;cursor:pointer;transition:.15s}
+button:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
+button:disabled{background:#334155;color:#64748b;cursor:not-allowed}
+.btn-g{background:var(--grn);color:#0b1120}
+.btn-y{background:var(--gld);color:#0b1120}
+.btn-a{background:linear-gradient(45deg,#ec4899,#8b5cf6);color:#fff;padding:15px;font-size:1.05rem}
+.btn-out{width:auto;padding:6px 12px;font-size:.8rem;background:#ef4444;color:#fff;position:absolute;top:15px;right:15px}
+header{text-align:center;position:relative;background:linear-gradient(135deg,#162032,#0f172a)}
+h1{margin:5px 0;font-size:1.8rem;background:linear-gradient(to right,#38bdf8,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:15px}
+.stat{background:var(--card);border:1px solid #2a3a54;border-radius:12px;padding:12px;text-align:center}
+.val{font-size:1.35rem;font-weight:bold;color:var(--acc);margin-top:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+@media(max-width:680px){.grid{grid-template-columns:1fr}}
+.bar-bg{width:100%;height:18px;background:#0b1120;border-radius:9px;overflow:hidden;margin:10px 0;border:1px solid #2a3a54}
+.bar{height:100%;width:0%;background:var(--acc);transition:.2s}
+.adm-panel{background:linear-gradient(135deg,#422006,#162032);border:2px solid var(--gld);display:none}
+.adm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.log{background:#060911;border:1px solid #2a3a54;border-radius:12px;padding:12px;height:130px;overflow-y:auto;font-family:monospace;font-size:.85rem;color:#cbd5e1}
+.log div{margin-bottom:4px}
+#token{position:fixed;top:-120px;left:50%;transform:translateX(-50%);width:85px;height:85px;background:radial-gradient(circle,#fef08a,#eab308,#ca8a04);border:4px solid #fff;border-radius:50%;box-shadow:0 0 35px #eab308;display:flex;align-items:center;justify-content:center;font-size:2.4rem;cursor:pointer;z-index:9999;transition:top 4s ease-in-out}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="token" onclick="grabToken()" title="Zlatý Token!">🪙</div>
+
+<div id="v-auth" class="wrap box auth">
+<h1>TechTycoon</h1>
+<p style="color:#94a3b8;font-size:.9rem;margin-top:0">Vybuduj technologické impérium a spoj se s Applem</p>
+<div class="tabs">
+<button type="button" class="tab on" id="t-in" onclick="tab('in')">Přihlásit</button>
+<button type="button" class="tab" id="t-reg" onclick="tab('reg')">Registrovat</button>
+<button type="button" class="tab adm" id="t-adm" onclick="tab('adm')">👑 Správce</button>
+</div>
+<div id="f-in">
+<input id="in-u" placeholder="Přezdívka" autocomplete="off">
+<input id="in-p" type="password" placeholder="Heslo">
+<button type="button" onclick="doIn()">🔑 Přihlásit se</button>
+</div>
+<div id="f-reg" class="hide">
+<input id="reg-u" placeholder="Nová přezdívka" autocomplete="off">
+<input id="reg-p" type="password" placeholder="Heslo">
+<button type="button" class="btn-g" onclick="doReg()">📝 Vytvořit účet</button>
+</div>
+<div id="f-adm" class="hide">
+<input id="adm-p" type="password" placeholder="Heslo správce">
+<button type="button" class="btn-y" onclick="doAdm()">👑 Vstoupit jako Správce</button>
+</div>
+<p id="err" style="color:#ef4444;font-size:.9rem;min-height:20px;margin-bottom:0"></p>
+</div>
+
+<div id="v-game" class="wrap hide">
+<div id="adm-box" class="box adm-panel">
+<strong style="color:var(--gld)">👑 PANEL SPRÁVCE</strong>
+<div class="adm-grid">
+<button type="button" class="btn-y" onclick="cheat('m')">+ $1,000,000</button>
+<button type="button" class="btn-y" onclick="cheat('r')">+ 1,000 RP</button>
+<button type="button" class="btn-y" onclick="cheat('h')">+ 1,000 Hype</button>
+<button type="button" class="btn-y" onclick="cheat('t')">🪙 Zlatý Token</button>
+</div>
+</div>
+
+<header class="box">
+<button type="button" class="btn-out" onclick="doOut()">Odhlásit</button>
+<div style="font-size:.85rem;color:#94a3b8">Hráč: <strong id="u-lbl" style="color:#fff"></strong></div>
+<h1>TechTycoon: Cesta k Applu</h1>
+</header>
+
+<div class="stats">
+<div class="stat"><div>Kapitál</div><div class="val" style="color:var(--grn)" id="s-m">$500</div></div>
+<div class="stat"><div>Výzkum (R&D)</div><div class="val" id="s-r">0 RP</div></div>
+<div class="stat"><div>Hype</div><div class="val" style="color:var(--gld)" id="s-h">10</div></div>
+<div class="stat"><div>Hodnota firmy</div><div class="val" id="s-v">$1,000</div></div>
+</div>
+
+<div class="grid">
+<div class="box">
+<h3 style="margin-top:0">🛠️ Vývoj & Výroba</h3>
+<p id="p-lbl" style="margin-bottom:5px">Projekt: <strong>iSound MP3</strong></p>
+<div class="bar-bg"><div class="bar" id="p-bar"></div></div>
+<button type="button" id="b-work" onclick="work()">💻 Pájet a programovat (+10%)</button>
+<button type="button" id="b-sell" onclick="sell()" disabled>🚀 Vydat na trh!</button>
+<hr style="border-color:#2a3a54;margin:12px 0">
+<button type="button" id="b-up" onclick="up()">Odemknout PearPhone ($5,000 | 100 RP)</button>
+</div>
+
+<div class="box">
+<h3 style="margin-top:0">🏢 Firma & Tým</h3>
+<button type="button" id="b-dev" onclick="hire()">👨‍💻 Najmout inženýra ($1,000)</button>
+<div style="font-size:.85rem;color:#94a3b8;margin-bottom:8px">Inženýrů v týmu: <strong id="d-lbl">0</strong></div>
+<button type="button" id="b-mkt" onclick="mkt()">📢 Keynote prezentace ($800) → +50 Hype</button>
+<button type="button" id="b-res" onclick="res()">🔬 Laboratoř ($1,200) → +50 RP</button>
+</div>
+</div>
+
+<div class="box" style="border-color:var(--pur)">
+<h3 style="margin-top:0">🍏 Strategická fúze: APPLE INC.</h3>
+<p id="a-lbl" style="margin-bottom:5px">Cíl: Hodnota firmy <strong>$250,000</strong> a <strong>500 Hype</strong></p>
+<div class="bar-bg"><div class="bar" id="a-bar" style="background:linear-gradient(90deg,#ec4899,#8b5cf6)"></div></div>
+<button type="button" id="b-app" class="btn-a" onclick="merge()" disabled>🤝 Jednat o fúzi s Applem</button>
+</div>
+
+<div class="log" id="log"><div>> Vítej v garáži! Klikni na Pájet a programovat a vytvoř svůj první hit.</div></div>
+</div>
+
+<script>
+var user=null,admin=false,tok=false,dbU={},dbS={};
+var st={m:500,r:0,h:10,p:0,d:0,t:0,mg:false,car:false};
+var list=[
+{n:"iSound MP3 přehrávač",p:1200,nn:"PearPhone",nc:5000,nr:100},
+{n:"Dotykový PearPhone",p:8500,nn:"AirBook",nc:25000,nr:350},
+{n:"Ultra-tenký AirBook",p:35000,nn:"VisionX AR",nc:100000,nr:800},
+{n:"Chytré brýle VisionX AR",p:150000,nn:"???",nc:1e15,nr:1e15},
+{n:"⚡ ELEKTRICKÉ AUTO (Apple iCar)",p:1500000,nn:"MAX",nc:1e15,nr:1e15}
+];
+function tab(x){
+document.getElementById('err').innerText="";
+['in','reg','adm'].forEach(function(k){
+document.getElementById('t-'+k).classList.toggle('on',k===x);
+document.getElementById('f-'+k).classList.toggle('hide',k!==x);
+});
+}
+function doReg(){
+var u=document.getElementById('reg-u').value.trim(),p=document.getElementById('reg-p').value.trim(),e=document.getElementById('err');
+if(!u||!p){e.style.color="#ef4444";e.innerText="Vyplň přezdívku i heslo!";return}
+dbU[u]=p;try{localStorage.setItem('tt2_u_'+u,p)}catch(x){}
+e.style.color="#22c55e";e.innerText="Účet vytvořen! Nyní se přihlas.";
+setTimeout(function(){tab('in');document.getElementById('in-u').value=u},600);
+}
+function doIn(){
+var u=document.getElementById('in-u').value.trim(),p=document.getElementById('in-p').value.trim(),e=document.getElementById('err');
+if(!u||!p){e.style.color="#ef4444";e.innerText="Zadej přezdívku a heslo!";return}
+if(p==="Motor321"){boot(u,true);return}
+var sp=dbU[u];try{sp=localStorage.getItem('tt2_u_'+u)||sp}catch(x){}
+if(!sp){e.style.color="#ef4444";e.innerText="Účet neexistuje! Klikni nahoře na Registrovat.";return}
+if(sp!==p){e.style.color="#ef4444";e.innerText="Špatné heslo!";return}
+boot(u,false);
+}
+function doAdm(){
+if(document.getElementById('adm-p').value.trim()==="Motor321")boot("Správce",true);
+else{var e=document.getElementById('err');e.style.color="#ef4444";e.innerText="Špatné heslo správce!"}
+}
+function boot(u,isA){
+user=u;admin=isA;
+document.getElementById('adm-box').style.display=isA?"block":"none";
+var sv=dbS[u];try{var r=localStorage.getItem('tt2_s_'+u);if(r)sv=JSON.parse(r)}catch(x){}
+st=sv||{m:500,r:0,h:10,p:0,d:0,t:0,mg:false,car:false};
+document.getElementById('u-lbl').innerText=u+(isA?" 👑":"");
+document.getElementById('v-auth').classList.add('hide');
+document.getElementById('v-game').classList.remove('hide');
+render();
+}
+function doOut(){save();user=null;document.getElementById('v-game').classList.add('hide');document.getElementById('v-auth').classList.remove('hide')}
