@@ -1831,78 +1831,80 @@ function applySettings(){ applyLook(); if (composer && composer.setPixelRatio) c
 const NET = {peer:null, conns:[], host:false, code:null, others:{}, status:'off', err:'', chat:[], sendT:0};
 const ON_WEB = /github\.io$/.test(location.hostname);
 const WEB_URL = 'https://kamen006.github.io/techtycoon/magnat-3d/';
-function loadPeerJs(){ return new Promise((res, rej) => { if (window.Peer) return res();
-  const sc = document.createElement('script'); sc.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; sc.onload = () => res(); sc.onerror = () => rej(new Error('load')); document.head.appendChild(sc); }); }
+// Online play goes through a public MQTT message server over a secure WebSocket (wss),
+// so it works on the same Wi-Fi, different networks and behind routers that block direct (WebRTC) links.
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+function loadMqtt(){ return new Promise((res, rej) => { if (window.mqtt) return res();
+  const sc = document.createElement('script'); sc.src = 'https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js';
+  sc.onload = () => window.mqtt ? res() : rej(new Error('nolib')); sc.onerror = () => rej(new Error('load')); document.head.appendChild(sc); }); }
 const myNetId = () => profileId || 'anon';
 const renderPhoneIfOpen = () => { if (!$('#pPhone').hidden && phApp === 'online') renderPhone(); };
-function netFail(text){ NET.status = 'error'; NET.err = text; renderPhoneIfOpen(); }
+function netFail(text){ const cl = NET.peer; NET.peer = null; NET.conns = []; if (cl){ try { cl.end(true); } catch(e){} }
+  NET.status = 'error'; NET.err = text; renderPhoneIfOpen(); }
+function tryBroker(i){ return new Promise((res, rej) => {
+  if (i >= BROKERS.length) return rej(new Error('none'));
+  NET.step = `Připojuji se k online serveru (pokus ${i+1} ze ${BROKERS.length})…`; renderPhoneIfOpen();
+  let cl, done = false;
+  const next = () => { if (done) return; done = true; clearTimeout(to); try { cl && cl.end(true); } catch(e){} tryBroker(i+1).then(res, rej); };
+  const to = setTimeout(next, 8000);
+  try { cl = mqtt.connect(BROKERS[i], {clientId:'magnat3d_' + Math.random().toString(36).slice(2,10), clean:true, connectTimeout:7000, reconnectPeriod:0, keepalive:30}); }
+  catch(e){ return next(); }
+  cl.on('connect', () => { if (done) return; done = true; clearTimeout(to); res(cl); });
+  cl.on('error', next); }); }
 async function netStart(host, code){
-  netStop(true); NET.status = 'connecting'; NET.err = ''; renderPhoneIfOpen();
-  try { await loadPeerJs(); } catch(e){ return netFail('Nepodařilo se načíst online část hry. Hraj na webu ' + WEB_URL); }
-  if (host) NET.code = Array.from({length:5}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
-  const PEER_OPTS = {debug:1, config:{iceServers:[
-    {urls:'stun:stun.l.google.com:19302'}, {urls:'stun:stun1.l.google.com:19302'}, {urls:'stun:global.stun.twilio.com:3478'},
-    {urls:'turn:openrelay.metered.ca:80', username:'openrelayproject', credential:'openrelayproject'},
-    {urls:'turn:openrelay.metered.ca:443', username:'openrelayproject', credential:'openrelayproject'},
-    {urls:'turn:openrelay.metered.ca:443?transport=tcp', username:'openrelayproject', credential:'openrelayproject'} ]}};
-  NET.step = 'Připojuji se k online serveru…'; renderPhoneIfOpen();
-  let peer; try { peer = host ? new Peer('magnat3d-' + NET.code, PEER_OPTS) : new Peer(PEER_OPTS); } catch(e){ return netFail('Tenhle prohlížeč online hraní neumí. Zkus Chrome nebo Edge.'); }
-  NET.peer = peer; NET.host = host;
-  const guard = setTimeout(() => { if (NET.status !== 'connecting') return;
-    if (!ON_WEB) return netFail('Tady v Claude se k internetu připojit nejde. Otevři hru na webu ' + WEB_URL);
-    netFail(NET.step && NET.step.startsWith('Hledám') ? 'Kamaráda jsem našel, ale vaše sítě nás nepustily k sobě. Zkuste: 1) oba stejnou Wi-Fi, 2) jeden z vás mobilní data, 3) prohlížeč Chrome. Pak to zkuste znovu s novým kódem.'
-      : 'Nepodařilo se připojit k online serveru. Zkontroluj internet a zkus to znovu.'); }, 20000);
-  peer.on('disconnected', () => { if (NET.peer === peer && !peer.destroyed){ try { peer.reconnect(); } catch(e){} } });
-  peer.on('open', () => {
-    if (host){ clearTimeout(guard); NET.status = 'hosting'; toast(`🌐 Hra je otevřená. Kód pro kamaráda: ${NET.code}`, '#c79bff'); renderPhoneIfOpen(); }
-    else { NET.code = code; NET.step = 'Hledám kamaráda s kódem ' + code + '…'; renderPhoneIfOpen(); setupConn(peer.connect('magnat3d-' + code, {reliable:true}), guard); } });
-  peer.on('connection', c => { if (!NET.host){ c.close(); return; } setupConn(c); });
-  peer.on('error', e => { clearTimeout(guard);
-    const t = e.type;
-    netFail(t === 'peer-unavailable' ? 'Hra s tímhle kódem neexistuje. Zkontroluj kód, nebo ať kamarád hru znovu otevře.'
-      : t === 'unavailable-id' ? 'Tenhle kód je zrovna obsazený. Zkus to znovu.'
-      : (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'browser-incompatible' || t === 'webrtc') ? (ON_WEB ? 'Nepodařilo se připojit. Zkontroluj internet a zkus to znovu.' : 'Tady se nejde připojit k internetu. Online hraní funguje na webu ' + WEB_URL)
-      : 'Chyba připojení (' + t + ').'); });
+  netStop(true); NET.status = 'connecting'; NET.err = ''; NET.found = false; renderPhoneIfOpen();
+  const offWeb = 'Tady v Claude online hraní nejde. Otevři hru na webu ' + WEB_URL;
+  try { await loadMqtt(); } catch(e){ return netFail(ON_WEB ? 'Nepodařilo se načíst online část hry. Obnov stránku a zkus to znovu.' : offWeb); }
+  NET.code = host ? Array.from({length:5}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('') : code;
+  let cl; try { cl = await tryBroker(0); }
+  catch(e){ return netFail(ON_WEB ? 'Nepodařilo se připojit k online serveru. Zkontroluj internet. Ve škole může síť online hry blokovat, pak zkuste jinou Wi-Fi nebo mobilní data.' : offWeb); }
+  if (NET.status !== 'connecting'){ try { cl.end(true); } catch(e){} return; } // cancelled meanwhile
+  NET.peer = cl; NET.host = host; NET.topic = 'magnat3d/v1/' + NET.code;
+  cl.options.reconnectPeriod = 2000;               // from now on reconnect by itself
+  cl.on('message', (tp, payload) => { let d; try { d = JSON.parse(payload.toString()); } catch(e){ return; } onNet(d); });
+  cl.on('connect', () => { if (NET.peer === cl) cl.subscribe(NET.topic); });   // after a reconnect
+  cl.on('offline', () => { if (NET.peer === cl) toast('🌐 Spojení vypadlo, připojuji znovu…', '#ff9b42'); });
+  cl.subscribe(NET.topic, {qos:0}, err => {
+    if (err) return netFail('Nepodařilo se připojit do hry. Zkus to znovu.');
+    NET.conns = [cl];
+    if (host){ NET.status = 'hosting'; toast(`🌐 Hra je otevřená. Kód pro kamaráda: ${NET.code}`, '#c79bff');
+      netSend({t:'hello', id:myNetId(), name:S.name, co:S.co, city:S.city}); renderPhoneIfOpen(); }
+    else { NET.step = 'Hledám kamaráda s kódem ' + NET.code + '…'; renderPhoneIfOpen();
+      netSend({t:'hello', id:myNetId(), name:S.name, co:S.co, city:S.city});
+      setTimeout(() => { if (NET.peer === cl && !NET.found && NET.status === 'connecting')
+        netFail(`Hru s kódem ${NET.code} teď nikdo nehraje. Zkontroluj kód a ať kamarád má otevřenou hru, ve které dal „Založit online hru“.`); }, 9000); }
+  });
 }
-function setupConn(c, guard){
-  c.on('open', () => { if (guard) clearTimeout(guard); NET.conns.push(c); NET.status = NET.host ? 'hosting' : 'joined';
-    c.send({t:'hello', id:myNetId(), name:S.name, co:S.co, city:S.city}); if (!NET.host) toast('🌐 Připojeno ke kamarádovi!', '#c79bff'); renderPhoneIfOpen(); });
-  c.on('data', d => onNet(d, c));
-  c.on('close', () => { NET.conns = NET.conns.filter(x => x !== c);
-    for (const k in NET.others) if (NET.others[k].conn === c){ toast(`🌐 ${NET.others[k].name} se odpojil.`, '#c79bff'); removeOther(k); }
-    if (!NET.host && NET.status === 'joined') netFail('Spojení s kamarádem se přerušilo.'); renderPhoneIfOpen(); });
-  c.on('error', () => {});
-}
-function netSend(d, except){ NET.conns.forEach(c => { if (c !== except && c.open){ try { c.send(d); } catch(e){} } }); }
+function netSend(d){ const cl = NET.peer; if (cl && cl.connected && NET.topic){ try { cl.publish(NET.topic, JSON.stringify(d), {qos:0}); } catch(e){} } }
 function netStop(quiet){
-  if (NET.peer){ netSend({t:'bye', id:myNetId()}); NET.conns.forEach(c => { try { c.close(); } catch(e){} }); try { NET.peer.destroy(); } catch(e){} }
-  NET.peer = null; NET.conns = []; NET.status = 'off'; for (const k in NET.others) removeOther(k); if (!quiet) renderPhoneIfOpen(); }
-function onNet(d, c){
-  if (!d || !d.t) return;
-  if (NET.host) netSend(d, c); // the host passes everything on to the other players
-  if (d.id === myNetId()) return;
-  if (d.t === 'hello'){ toast(`🌐 ${d.name} (${d.co}) se připojil!`, '#c79bff'); sfx('quest'); ensureOther(d.id, d, c);
-    if (NET.host) c.send({t:'hello2', id:myNetId(), name:S.name, co:S.co, city:S.city}); renderPhoneIfOpen(); }
-  if (d.t === 'hello2'){ ensureOther(d.id, d, c); renderPhoneIfOpen(); }
-  if (d.t === 's'){ const o = ensureOther(d.id, d, c); Object.assign(o.st, d); o.last = performance.now(); }
+  const cl = NET.peer;
+  if (cl){ netSend({t:'bye', id:myNetId()}); setTimeout(() => { try { cl.end(true); } catch(e){} }, 150); }
+  NET.peer = null; NET.conns = []; NET.topic = null; NET.status = 'off'; for (const k in NET.others) removeOther(k); if (!quiet) renderPhoneIfOpen(); }
+function onNet(d){
+  if (!d || !d.t || d.id === myNetId()) return;
+  const meet = () => { if (!NET.host && NET.status === 'connecting'){ NET.found = true; NET.status = 'joined'; toast('🌐 Připojeno ke kamarádovi!', '#c79bff'); sfx('quest'); } };
+  if (d.t === 'hello'){ toast(`🌐 ${d.name} (${d.co}) se připojil!`, '#c79bff'); sfx('quest'); ensureOther(d.id, d);
+    netSend({t:'hello2', id:myNetId(), name:S.name, co:S.co, city:S.city}); meet(); renderPhoneIfOpen(); }
+  if (d.t === 'hello2'){ ensureOther(d.id, d); meet(); renderPhoneIfOpen(); }
+  if (d.t === 's'){ const o = ensureOther(d.id, d); Object.assign(o.st, d); o.last = performance.now(); meet(); }
   if (d.t === 'chat'){ NET.chat.push({name:d.name, text:d.text}); if (NET.chat.length > 30) NET.chat.shift(); toast(`💬 ${d.name}: ${d.text}`, '#c79bff'); sfx('click'); renderPhoneIfOpen(); }
   if (d.t === 'gift' && d.to === myNetId()){ S.money += d.amount; toast(`🎁 ${d.name} ti poslal ${fmt(d.amount)}!`, '#4fe3b0'); msg(d.name, `Poslal ti dárek ${fmt(d.amount)}.`); }
   if (d.t === 'honk' && d.city === S.city && mode === 'city'){ sfx('horn'); }
   if (d.t === 'bye'){ const o = NET.others[d.id]; if (o){ toast(`🌐 ${o.name} odešel ze hry.`, '#c79bff'); removeOther(d.id); renderPhoneIfOpen(); } }
 }
 const FRIEND_SUITS = [0x7b2cbf, 0xc2185b, 0x1b8a5a, 0xd35400, 0x1565c0];
-function ensureOther(id, d, conn){
+function ensureOther(id, d){
   let o = NET.others[id]; if (o){ if (d.name) o.name = d.name; if (d.co) o.co = d.co; return o; }
   const col = FRIEND_SUITS[Object.keys(NET.others).length % FRIEND_SUITS.length];
   const person = makePerson(col, col, 0xf0c8a0, 0x3a2618); scene.add(person); person.visible = false;
   const lab = label(d.name || 'Kamarád', '#c79bff'); lab.scale.set(5, 1.25, 1); scene.add(lab); lab.visible = false;
-  o = NET.others[id] = {id, name:d.name || 'Kamarád', co:d.co || '', st:{city:d.city}, person, lab, car:null, carKey:'', conn, last:performance.now(), cur:null, ph:0, col};
+  o = NET.others[id] = {id, name:d.name || 'Kamarád', co:d.co || '', st:{city:d.city}, person, lab, car:null, carKey:'', last:performance.now(), cur:null, ph:0, col};
   return o; }
 function removeOther(id){ const o = NET.others[id]; if (!o) return; scene.remove(o.person); scene.remove(o.lab); if (o.car) scene.remove(o.car); if (o.heliM) scene.remove(o.heliM); delete NET.others[id]; }
 function updateOnline(dt){
   if (!NET.peer && !Object.keys(NET.others).length) return;
   NET.sendT += dt;
-  if (NET.conns.length && NET.sendT > 0.1 && running){ NET.sendT = 0;
+  if (NET.conns.length && NET.sendT > 0.15 && running){ NET.sendT = 0;
     const inC = P.inCar, px = inC ? car.position.x : P.x, pz = inC ? car.position.z : P.z;
     netSend({t:'s', id:myNetId(), name:S.name, co:S.co, city:S.city, mode, world, x:px, z:pz, r: inC ? car.rotation.y : P.rot, inCar:inC, heli:!!P.inHeli, y: P.inHeli ? heli.position.y : 0, car:S.car, col:S.carColor, sp:Math.abs(P.speed), money:Math.floor(S.money)}); }
   const now = performance.now();

@@ -43,4 +43,4 @@ Hraj na webu https://kamen006.github.io/techtycoon/magnat-3d/ (GitHub Pages mus�
 2. Druhý hráč otevře stejnou adresu, v mobilu dá **Kamarád**, napíše kód a **Připojit se**.
 3. Když jste ve stejném městě, vidíte se. Můžete si psát v chatu a posílat peníze.
 
-Spojení je přímo mezi prohlížeči (PeerJS / WebRTC). Uvnitř Claude artifactu online hraní nefunguje.
+Hráči se spojují přes veřejný MQTT server (broker.emqx.io, broker.hivemq.com nebo test.mosquitto.org) přes zabezpečený WebSocket. Zprávy v chatu proto nejsou soukromé. Uvnitř Claude artifactu online hraní nefunguje.
