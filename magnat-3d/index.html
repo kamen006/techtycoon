@@ -964,6 +964,9 @@ function renderMap(){
     if (here){ // "you are here" pin
       g.fillStyle = '#ff4d6d'; g.beginPath(); g.moveTo(x, y - r - 2); g.lineTo(x - 8, y - r - 16); g.arc(x, y - r - 20, 9, Math.PI*0.8, Math.PI*0.2); g.closePath(); g.fill();
       g.fillStyle = '#fff'; g.font = 'bold 9px Manrope, sans-serif'; g.fillText('TY', x, y - r - 20); } });
+  // friends online
+  Object.values(NET.others).forEach(o => { const c = CITIES[o.st.city]; if (!c || regionOf(c.id) !== reg) return; const [x,y] = pt(c);
+    g.fillStyle = '#c79bff'; g.strokeStyle = '#0d1117'; g.lineWidth = 2; g.beginPath(); g.arc(x - 14, y - 14, 9, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#0d1117'; g.font = 'bold 11px Manrope, sans-serif'; g.textAlign = 'center'; g.fillText((o.name||'?')[0].toUpperCase(), x - 14, y - 13); });
   // legend
   g.textAlign = 'left'; g.fillStyle = 'rgba(13,17,23,.82)'; g.fillRect(10, H-74, 210, 64);
   g.font = '12px Manrope, sans-serif';
@@ -1160,6 +1163,7 @@ function buildInteriors(){ intDyn = [];
 // ================= input =================
 const keys = {}; let uiOpen = false, paused = false;
 addEventListener('keydown', e => { const k = e.key.toLowerCase();
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')){ if (e.key === 'Enter' && e.target.id === 'chatIn') sendChat(); if (e.key === 'Enter' && e.target.id === 'codeIn') phoneAct('join'); if (k !== 'escape') return; }
   if (uiOpen){ if (k==='escape' || (k==='p' && paused) || (k==='t' && !$('#pPhone').hidden)) closeAll(); return; }
   if ((k==='p' || k==='escape') && running){ pauseGame(); return; }
   if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
@@ -1511,6 +1515,8 @@ function drawMinimap(){ const W = mm.width; mg.clearRect(0,0,W,W);
   zones.forEach(z => { const x = tx(z.x), y = tx(z.z); mg.fillStyle = '#0d1117'; mg.beginPath(); mg.arc(x, y, 8, 0, 7); mg.fill();
     mg.fillStyle = z.color; mg.beginPath(); mg.arc(x, y, 6.5, 0, 7); mg.fill(); mg.fillStyle = '#0d1117'; mg.fillText(z.text[0], x, y + 0.5); });
   const m = upcoming(); if (m){ const z = zones.find(q => q.id === m.loc); if (z){ blink += 0.1; mg.strokeStyle = '#f5c04a'; mg.lineWidth = 3; mg.beginPath(); mg.arc(tx(z.x), tx(z.z), 13 + Math.sin(blink)*3, 0, 7); mg.stroke(); } }
+  Object.values(NET.others).forEach(o => { const st = o.st; if (st.x == null || st.city !== S.city || st.world !== 'city') return; const x = tx(st.x), y = tx(st.z);
+    mg.fillStyle = '#c79bff'; mg.strokeStyle = '#0d1117'; mg.lineWidth = 2; mg.beginPath(); mg.arc(x, y, 7, 0, 7); mg.fill(); mg.stroke(); mg.fillStyle = '#0d1117'; mg.font = 'bold 10px Manrope, sans-serif'; mg.fillText((o.name||'?')[0].toUpperCase(), x, y + 0.5); });
   if (job){ const tg = job.stage===0 ? job.a : job.b; mg.fillStyle = '#4fe3b0'; mg.strokeStyle = '#0d1117'; mg.lineWidth = 2; mg.beginPath(); mg.arc(tx(tg.x), tx(tg.z), 7 + Math.sin(performance.now()/150)*2, 0, 7); mg.fill(); mg.stroke(); }
   mg.fillStyle = '#6cb6ff'; mg.strokeStyle = '#0d1117'; mg.lineWidth = 2; mg.beginPath(); mg.arc(tx(car.position.x), tx(car.position.z), 5, 0, 7); mg.fill(); mg.stroke();
   const px = P.inCar?car.position.x:P.x, pz = P.inCar?car.position.z:P.z, r = P.inCar?car.rotation.y:P.rot;
@@ -1542,7 +1548,7 @@ function pauseGame(){ if (!running) return; if (uiOpen) closeAll(); paused = tru
 $('#pauseBtn').onclick = () => { if (paused) closeAll(); else pauseGame(); };
 $('#resumeBtn').onclick = closeAll;
 $('#saveBtn').onclick = () => { save(); toast('Hra uložena.', '#4fe3b0'); };
-$('#menuBtn').onclick = () => { save(); closeAll(); running = false;
+$('#menuBtn').onclick = () => { netStop(true); save(); closeAll(); running = false;
   if (mode !== 'city'){ mode = 'city'; city.visible = true; car.visible = true; }
   $('#prompt').hidden = true; renderAccounts(); $('#intro').hidden = false; };
 
@@ -1579,7 +1585,7 @@ function sfx(k){
 }
 function horn(){
   if (mode !== 'city') return;
-  if (P.inCar){ sfx('horn'); } else sfx(S.pet ? 'bark' : 'whistle');
+  if (P.inCar){ sfx('horn'); if (NET.conns.length) netSend({t:'honk', id:myNetId(), city:S.city}); } else sfx(S.pet ? 'bark' : 'whistle');
   const px = P.inCar ? car.position.x : P.x, pz = P.inCar ? car.position.z : P.z;
   peds.forEach(p => { if (Math.hypot(p.position.x-px, p.position.z-pz) < 18) p.userData.b.scare = 1.6; });
 }
@@ -1786,7 +1792,7 @@ function tickExtras(dt){
   extraT += dt; if (extraT > 1){ extraT = 0; checkQuests(); renderTracker(); }
 }
 function animateExtras(dt, t){
-  updateWeather(dt, t); updateDog(dt); if (running) updateJob(dt);
+  updateWeather(dt, t); updateDog(dt); updateOnline(dt); if (running) updateJob(dt);
   if (actx && engGain){ const on = S.sound && running && P.inCar && mode === 'city' && !uiOpen && !paused;
     engGain.gain.setTargetAtTime(on ? 0.03 + Math.abs(P.speed)*0.001 : 0, actx.currentTime, 0.1);
     engOsc.frequency.setTargetAtTime(38 + Math.abs(P.speed)*3.2, actx.currentTime, 0.1);
@@ -1794,11 +1800,124 @@ function animateExtras(dt, t){
 }
 function applySettings(){ sun.castShadow = S.shadows !== false; renderer.setPixelRatio(S.lowq ? 1 : Math.min(devicePixelRatio, 2)); resize(); }
 
+// ---------- online multiplayer (peer-to-peer through PeerJS) ----------
+const NET = {peer:null, conns:[], host:false, code:null, others:{}, status:'off', err:'', chat:[], sendT:0};
+const ON_WEB = /github\.io$/.test(location.hostname);
+const WEB_URL = 'https://kamen006.github.io/techtycoon/magnat-3d/';
+function loadPeerJs(){ return new Promise((res, rej) => { if (window.Peer) return res();
+  const sc = document.createElement('script'); sc.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; sc.onload = () => res(); sc.onerror = () => rej(new Error('load')); document.head.appendChild(sc); }); }
+const myNetId = () => profileId || 'anon';
+const renderPhoneIfOpen = () => { if (!$('#pPhone').hidden && phApp === 'online') renderPhone(); };
+function netFail(text){ NET.status = 'error'; NET.err = text; renderPhoneIfOpen(); }
+async function netStart(host, code){
+  netStop(true); NET.status = 'connecting'; NET.err = ''; renderPhoneIfOpen();
+  try { await loadPeerJs(); } catch(e){ return netFail('Nepodařilo se načíst online část hry. Hraj na webu ' + WEB_URL); }
+  if (host) NET.code = Array.from({length:5}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
+  let peer; try { peer = host ? new Peer('magnat3d-' + NET.code) : new Peer(); } catch(e){ return netFail('Tenhle prohlížeč online hraní neumí.'); }
+  NET.peer = peer; NET.host = host;
+  const guard = setTimeout(() => { if (NET.status === 'connecting') netFail(ON_WEB ? 'Připojení trvá moc dlouho. Zkontroluj internet a zkus to znovu.' : 'Tady se nejde připojit k internetu. Online hraní funguje na webu ' + WEB_URL); }, 12000);
+  peer.on('open', () => {
+    if (host){ clearTimeout(guard); NET.status = 'hosting'; toast(`🌐 Hra je otevřená. Kód pro kamaráda: ${NET.code}`, '#c79bff'); renderPhoneIfOpen(); }
+    else { NET.code = code; setupConn(peer.connect('magnat3d-' + code, {reliable:true}), guard); } });
+  peer.on('connection', c => { if (!NET.host){ c.close(); return; } setupConn(c); });
+  peer.on('error', e => { clearTimeout(guard);
+    const t = e.type;
+    netFail(t === 'peer-unavailable' ? 'Hra s tímhle kódem neexistuje. Zkontroluj kód, nebo ať kamarád hru znovu otevře.'
+      : t === 'unavailable-id' ? 'Tenhle kód je zrovna obsazený. Zkus to znovu.'
+      : (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'browser-incompatible' || t === 'webrtc') ? (ON_WEB ? 'Nepodařilo se připojit. Zkontroluj internet a zkus to znovu.' : 'Tady se nejde připojit k internetu. Online hraní funguje na webu ' + WEB_URL)
+      : 'Chyba připojení (' + t + ').'); });
+}
+function setupConn(c, guard){
+  c.on('open', () => { if (guard) clearTimeout(guard); NET.conns.push(c); NET.status = NET.host ? 'hosting' : 'joined';
+    c.send({t:'hello', id:myNetId(), name:S.name, co:S.co, city:S.city}); if (!NET.host) toast('🌐 Připojeno ke kamarádovi!', '#c79bff'); renderPhoneIfOpen(); });
+  c.on('data', d => onNet(d, c));
+  c.on('close', () => { NET.conns = NET.conns.filter(x => x !== c);
+    for (const k in NET.others) if (NET.others[k].conn === c){ toast(`🌐 ${NET.others[k].name} se odpojil.`, '#c79bff'); removeOther(k); }
+    if (!NET.host && NET.status === 'joined') netFail('Spojení s kamarádem se přerušilo.'); renderPhoneIfOpen(); });
+  c.on('error', () => {});
+}
+function netSend(d, except){ NET.conns.forEach(c => { if (c !== except && c.open){ try { c.send(d); } catch(e){} } }); }
+function netStop(quiet){
+  if (NET.peer){ netSend({t:'bye', id:myNetId()}); NET.conns.forEach(c => { try { c.close(); } catch(e){} }); try { NET.peer.destroy(); } catch(e){} }
+  NET.peer = null; NET.conns = []; NET.status = 'off'; for (const k in NET.others) removeOther(k); if (!quiet) renderPhoneIfOpen(); }
+function onNet(d, c){
+  if (!d || !d.t) return;
+  if (NET.host) netSend(d, c); // the host passes everything on to the other players
+  if (d.id === myNetId()) return;
+  if (d.t === 'hello'){ toast(`🌐 ${d.name} (${d.co}) se připojil!`, '#c79bff'); sfx('quest'); ensureOther(d.id, d, c);
+    if (NET.host) c.send({t:'hello2', id:myNetId(), name:S.name, co:S.co, city:S.city}); renderPhoneIfOpen(); }
+  if (d.t === 'hello2'){ ensureOther(d.id, d, c); renderPhoneIfOpen(); }
+  if (d.t === 's'){ const o = ensureOther(d.id, d, c); Object.assign(o.st, d); o.last = performance.now(); }
+  if (d.t === 'chat'){ NET.chat.push({name:d.name, text:d.text}); if (NET.chat.length > 30) NET.chat.shift(); toast(`💬 ${d.name}: ${d.text}`, '#c79bff'); sfx('click'); renderPhoneIfOpen(); }
+  if (d.t === 'gift' && d.to === myNetId()){ S.money += d.amount; toast(`🎁 ${d.name} ti poslal ${fmt(d.amount)}!`, '#4fe3b0'); msg(d.name, `Poslal ti dárek ${fmt(d.amount)}.`); }
+  if (d.t === 'honk' && d.city === S.city && mode === 'city'){ sfx('horn'); }
+  if (d.t === 'bye'){ const o = NET.others[d.id]; if (o){ toast(`🌐 ${o.name} odešel ze hry.`, '#c79bff'); removeOther(d.id); renderPhoneIfOpen(); } }
+}
+const FRIEND_SUITS = [0x7b2cbf, 0xc2185b, 0x1b8a5a, 0xd35400, 0x1565c0];
+function ensureOther(id, d, conn){
+  let o = NET.others[id]; if (o){ if (d.name) o.name = d.name; if (d.co) o.co = d.co; return o; }
+  const col = FRIEND_SUITS[Object.keys(NET.others).length % FRIEND_SUITS.length];
+  const person = makePerson(col, col, 0xf0c8a0, 0x3a2618); scene.add(person); person.visible = false;
+  const lab = label(d.name || 'Kamarád', '#c79bff'); lab.scale.set(5, 1.25, 1); scene.add(lab); lab.visible = false;
+  o = NET.others[id] = {id, name:d.name || 'Kamarád', co:d.co || '', st:{city:d.city}, person, lab, car:null, carKey:'', conn, last:performance.now(), cur:null, ph:0, col};
+  return o; }
+function removeOther(id){ const o = NET.others[id]; if (!o) return; scene.remove(o.person); scene.remove(o.lab); if (o.car) scene.remove(o.car); delete NET.others[id]; }
+function updateOnline(dt){
+  if (!NET.peer && !Object.keys(NET.others).length) return;
+  NET.sendT += dt;
+  if (NET.conns.length && NET.sendT > 0.1 && running){ NET.sendT = 0;
+    const inC = P.inCar, px = inC ? car.position.x : P.x, pz = inC ? car.position.z : P.z;
+    netSend({t:'s', id:myNetId(), name:S.name, co:S.co, city:S.city, mode, world, x:px, z:pz, r: inC ? car.rotation.y : P.rot, inCar:inC, car:S.car, col:S.carColor, sp:Math.abs(P.speed), money:Math.floor(S.money)}); }
+  const now = performance.now();
+  for (const id in NET.others){ const o = NET.others[id], st = o.st;
+    if (now - o.last > 15000 && st.x != null){ removeOther(id); continue; }
+    const vis = st.x != null && running && st.city === S.city && world === 'city' && mode === 'city' && st.mode === 'city' && st.world === 'city';
+    if (!vis){ o.person.visible = false; o.lab.visible = false; if (o.car) o.car.visible = false; continue; }
+    if (!o.cur) o.cur = {x:st.x, z:st.z, r:st.r};
+    const px = o.cur.x, pz = o.cur.z;
+    o.cur.x = lerp(o.cur.x, st.x, Math.min(1, dt*10)); o.cur.z = lerp(o.cur.z, st.z, Math.min(1, dt*10));
+    let dr = st.r - o.cur.r; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); o.cur.r += dr*Math.min(1, dt*10);
+    const moved = Math.hypot(o.cur.x - px, o.cur.z - pz) / Math.max(dt, 1e-3);
+    if (st.inCar){ const key = st.car + '|' + st.col;
+      if (o.carKey !== key){ if (o.car) scene.remove(o.car); o.car = makeCar(st.car|0, st.col || '#7b2cbf'); scene.add(o.car); o.carKey = key; }
+      o.car.visible = true; o.car.position.set(o.cur.x, 0, o.cur.z); o.car.rotation.y = o.cur.r; o.car.userData.wheels.forEach(w => w.rotation.x -= moved*dt/0.42);
+      o.person.visible = false; o.lab.visible = true; o.lab.position.set(o.cur.x, 4.2, o.cur.z); }
+    else { if (o.car) o.car.visible = false; o.person.visible = true;
+      o.person.position.set(o.cur.x, groundY(o.cur.x, o.cur.z), o.cur.z); o.person.rotation.y = o.cur.r;
+      o.ph += dt*moved*1.6; const sw = moved > 0.3 ? Math.sin(o.ph)*0.6 : 0;
+      o.person.userData.L[0].rotation.x = sw; o.person.userData.L[1].rotation.x = -sw; o.person.userData.A[0].rotation.x = -sw*0.8; o.person.userData.A[1].rotation.x = sw*0.8;
+      o.lab.visible = true; o.lab.position.set(o.cur.x, 3.1, o.cur.z); } }
+}
+function sendChat(){ const inp = $('#chatIn'); if (!inp) return; const text = inp.value.trim().slice(0, 120); if (!text) return;
+  netSend({t:'chat', id:myNetId(), name:S.name, text}); NET.chat.push({name:S.name + ' (ty)', text}); if (NET.chat.length > 30) NET.chat.shift(); inp.value = ''; renderPhone(); setTimeout(() => { const i = $('#chatIn'); if (i) i.focus(); }, 0); }
+function onlineApp(){
+  let h = phHead('Hrát s kamarádem');
+  const others = Object.values(NET.others);
+  if (!ON_WEB) h += `<div class="mini" style="border-color:rgba(245,192,74,.5)"><b>Online hraní funguje na webu</b><div class="d">Tady v Claude prohlížeč spojení mezi hráči nepovolí. Otevři hru na adrese níže a pošli ji i kamarádovi:</div><div style="font-weight:800;word-break:break-all;user-select:all">${WEB_URL}</div></div>`;
+  if (NET.status === 'off' || NET.status === 'error'){
+    if (NET.status === 'error') h += `<div class="mini" style="border-color:rgba(255,107,107,.6)"><b style="color:var(--red)">Nepovedlo se</b><div class="d">${NET.err}</div></div>`;
+    h += `<div class="mini"><b>1. Založ hru</b><div class="d">Dostaneš kód. Pošli ho kamarádovi.</div><button class="btn sm" data-act="host">Založit online hru</button></div>
+      <div class="mini"><b>2. Nebo se připoj</b><div class="d">Napiš kód, který ti poslal kamarád.</div><input type="text" id="codeIn" maxlength="5" placeholder="např. K7P2X" style="text-transform:uppercase;letter-spacing:.2em;font-weight:800" aria-label="Kód hry"><button class="btn sm" data-act="join">Připojit se</button></div>
+      <div class="d">Uvidíte se navzájem, když budete ve stejném městě. Můžete si psát a posílat peníze.</div>`;
+  } else if (NET.status === 'connecting'){ h += `<div class="mini"><b>Připojuji…</b><div class="d">Chvilku strpení.</div><button class="btn sm alt" data-act="leave">Zrušit</button></div>`; }
+  else {
+    if (NET.host) h += `<div class="widget"><div class="d">Kód tvé hry</div><div style="font-family:var(--display);font-size:40px;letter-spacing:.2em;color:var(--gold);user-select:all">${NET.code}</div><div class="d">Kamarád otevře hru, v mobilu dá „Hrát s kamarádem“ a napíše tenhle kód.</div></div>`;
+    else h += `<div class="widget"><div class="d">Jsi připojený do hry</div><div style="font-family:var(--display);font-size:30px;letter-spacing:.2em;color:var(--gold)">${NET.code}</div></div>`;
+    h += `<div class="mini"><b>Hráči (${others.length + 1})</b><div class="row2"><span>${S.name} · ${S.co} (ty)</span><span class="d">${CITIES[S.city].n}</span></div>` +
+      (others.length ? others.map(o => `<div class="row2"><span style="color:#c79bff;font-weight:800">${o.name}</span><span class="d">${o.co}${o.st.city && CITIES[o.st.city] ? ' · ' + CITIES[o.st.city].n : ''}</span></div>
+        <div class="row"><button class="btn sm alt" data-act="gift" data-v="${o.id}:100">Poslat $100</button><button class="btn sm alt" data-act="gift" data-v="${o.id}:1000">Poslat $1 000</button></div>`).join('') : '<div class="d">Čekám, až se někdo připojí…</div>') + `</div>`;
+    h += `<div class="mini"><b>Chat</b>${NET.chat.slice(-8).map(m => `<div class="d"><b style="color:var(--fg)">${m.name}:</b> ${m.text.replace(/</g,'&lt;')}</div>`).join('') || '<div class="d">Zatím nikdo nic nenapsal.</div>'}
+      <input type="text" id="chatIn" maxlength="120" placeholder="Napiš zprávu a dej Enter" aria-label="Zpráva do chatu"><button class="btn sm" data-act="chat">Poslat</button></div>
+      <button class="btn sm alt" data-act="leave">Odpojit se</button>`;
+  }
+  return h;
+}
+
 // ---------- phone ----------
 const APPS = [
   {id:'quests', n:'Úkoly', i:'🏆', c:'#c9972b'}, {id:'stocks', n:'Burza', i:'📈', c:'#1f7a6e'}, {id:'team', n:'Tým', i:'👥', c:'#2d6cb5'}, {id:'ads', n:'Reklama', i:'📣', c:'#c2447a'},
   {id:'jobs', n:'Zakázky', i:'📦', c:'#c96a1e'}, {id:'cal', n:'Kalendář', i:'📅', c:'#b8323c'}, {id:'msgs', n:'Zprávy', i:'💬', c:'#2a9d6f'}, {id:'bank', n:'Banka', i:'🏦', c:'#8a6d1c'},
-  {id:'map', n:'Mapa', i:'🗺', c:'#3a5f8a'}, {id:'stats', n:'Statistiky', i:'📊', c:'#5b4fa8'}, {id:'settings', n:'Nastavení', i:'⚙', c:'#4b5563'},
+  {id:'map', n:'Mapa', i:'🗺', c:'#3a5f8a'}, {id:'online', n:'Kamarád', i:'🌐', c:'#7b3fb5'}, {id:'stats', n:'Statistiky', i:'📊', c:'#5b4fa8'}, {id:'settings', n:'Nastavení', i:'⚙', c:'#4b5563'},
 ];
 let phApp = 'home';
 function openPhone(){ if (!running) return; if (uiOpen) closeAll(); openPanel('#pPhone'); phApp = 'home'; renderPhone(); sfx('click'); }
@@ -1847,7 +1966,10 @@ function renderPhone(){
       <div class="row2"><span>Stíny</span><button class="btn sm ${S.shadows!==false?'':'alt'}" data-act="shadows">${S.shadows!==false ? 'Zapnuté' : 'Vypnuté'}</button></div>
       <div class="row2"><span>Rychlejší grafika (pro slabší počítač)</span><button class="btn sm ${S.lowq?'':'alt'}" data-act="lowq">${S.lowq ? 'Zapnutá' : 'Vypnutá'}</button></div></div>
       <div class="d">Ovládání: W A S D chůze a jízda · E použít · F auto · M mapa · T mobil · H klakson · P pauza</div>`; }
+  if (phApp === 'online') h = onlineApp();
+  const keepChat = $('#chatIn') ? $('#chatIn').value : '', keepCode = $('#codeIn') ? $('#codeIn').value : '';
   sc.innerHTML = h;
+  if ($('#chatIn')) $('#chatIn').value = keepChat; if ($('#codeIn')) $('#codeIn').value = keepCode;
 }
 function phoneAct(act, v){
   if (act === 'buy'){ const [sym, q] = v.split(':'); const cost = S.mkt[sym].p * +q; if (spend(cost)){ S.stocks[sym] = (S.stocks[sym]||0) + +q; sfx('click'); } }
@@ -1868,6 +1990,11 @@ function phoneAct(act, v){
   if (act === 'sound'){ S.sound = !S.sound; if (S.sound) initAudio(); }
   if (act === 'shadows'){ S.shadows = S.shadows === false; applySettings(); }
   if (act === 'lowq'){ S.lowq = !S.lowq; applySettings(); }
+  if (act === 'host'){ netStart(true); }
+  if (act === 'join'){ const c = ($('#codeIn') ? $('#codeIn').value : '').trim().toUpperCase(); if (c.length < 4){ toast('Napiš kód hry od kamaráda.', '#ff9b42'); return; } netStart(false, c); }
+  if (act === 'leave'){ netStop(); toast('Odpojeno.'); }
+  if (act === 'chat'){ sendChat(); return; }
+  if (act === 'gift'){ const [id, amt] = v.split(':'); const a = +amt; const o = NET.others[id]; if (o && spend(a)){ netSend({t:'gift', id:myNetId(), name:S.name, to:id, amount:a}); toast(`🎁 Poslal jsi ${o.name} ${fmt(a)}.`, '#c79bff'); } }
   renderPhone();
 }
 $('#phScreen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return;
