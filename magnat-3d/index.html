@@ -1840,12 +1840,22 @@ async function netStart(host, code){
   netStop(true); NET.status = 'connecting'; NET.err = ''; renderPhoneIfOpen();
   try { await loadPeerJs(); } catch(e){ return netFail('Nepodařilo se načíst online část hry. Hraj na webu ' + WEB_URL); }
   if (host) NET.code = Array.from({length:5}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
-  let peer; try { peer = host ? new Peer('magnat3d-' + NET.code) : new Peer(); } catch(e){ return netFail('Tenhle prohlížeč online hraní neumí.'); }
+  const PEER_OPTS = {debug:1, config:{iceServers:[
+    {urls:'stun:stun.l.google.com:19302'}, {urls:'stun:stun1.l.google.com:19302'}, {urls:'stun:global.stun.twilio.com:3478'},
+    {urls:'turn:openrelay.metered.ca:80', username:'openrelayproject', credential:'openrelayproject'},
+    {urls:'turn:openrelay.metered.ca:443', username:'openrelayproject', credential:'openrelayproject'},
+    {urls:'turn:openrelay.metered.ca:443?transport=tcp', username:'openrelayproject', credential:'openrelayproject'} ]}};
+  NET.step = 'Připojuji se k online serveru…'; renderPhoneIfOpen();
+  let peer; try { peer = host ? new Peer('magnat3d-' + NET.code, PEER_OPTS) : new Peer(PEER_OPTS); } catch(e){ return netFail('Tenhle prohlížeč online hraní neumí. Zkus Chrome nebo Edge.'); }
   NET.peer = peer; NET.host = host;
-  const guard = setTimeout(() => { if (NET.status === 'connecting') netFail(ON_WEB ? 'Připojení trvá moc dlouho. Zkontroluj internet a zkus to znovu.' : 'Tady se nejde připojit k internetu. Online hraní funguje na webu ' + WEB_URL); }, 12000);
+  const guard = setTimeout(() => { if (NET.status !== 'connecting') return;
+    if (!ON_WEB) return netFail('Tady v Claude se k internetu připojit nejde. Otevři hru na webu ' + WEB_URL);
+    netFail(NET.step && NET.step.startsWith('Hledám') ? 'Kamaráda jsem našel, ale vaše sítě nás nepustily k sobě. Zkuste: 1) oba stejnou Wi-Fi, 2) jeden z vás mobilní data, 3) prohlížeč Chrome. Pak to zkuste znovu s novým kódem.'
+      : 'Nepodařilo se připojit k online serveru. Zkontroluj internet a zkus to znovu.'); }, 20000);
+  peer.on('disconnected', () => { if (NET.peer === peer && !peer.destroyed){ try { peer.reconnect(); } catch(e){} } });
   peer.on('open', () => {
     if (host){ clearTimeout(guard); NET.status = 'hosting'; toast(`🌐 Hra je otevřená. Kód pro kamaráda: ${NET.code}`, '#c79bff'); renderPhoneIfOpen(); }
-    else { NET.code = code; setupConn(peer.connect('magnat3d-' + code, {reliable:true}), guard); } });
+    else { NET.code = code; NET.step = 'Hledám kamaráda s kódem ' + code + '…'; renderPhoneIfOpen(); setupConn(peer.connect('magnat3d-' + code, {reliable:true}), guard); } });
   peer.on('connection', c => { if (!NET.host){ c.close(); return; } setupConn(c); });
   peer.on('error', e => { clearTimeout(guard);
     const t = e.type;
@@ -1928,8 +1938,9 @@ function onlineApp(){
     if (NET.status === 'error') h += `<div class="mini" style="border-color:rgba(255,107,107,.6)"><b style="color:var(--red)">Nepovedlo se</b><div class="d">${NET.err}</div></div>`;
     h += `<div class="mini"><b>1. Založ hru</b><div class="d">Dostaneš kód. Pošli ho kamarádovi.</div><button class="btn sm" data-act="host">Založit online hru</button></div>
       <div class="mini"><b>2. Nebo se připoj</b><div class="d">Napiš kód, který ti poslal kamarád.</div><input type="text" id="codeIn" maxlength="5" placeholder="např. K7P2X" style="text-transform:uppercase;letter-spacing:.2em;font-weight:800" aria-label="Kód hry"><button class="btn sm" data-act="join">Připojit se</button></div>
-      <div class="d">Uvidíte se navzájem, když budete ve stejném městě. Můžete si psát a posílat peníze.</div>`;
-  } else if (NET.status === 'connecting'){ h += `<div class="mini"><b>Připojuji…</b><div class="d">Chvilku strpení.</div><button class="btn sm alt" data-act="leave">Zrušit</button></div>`; }
+      <div class="d">Uvidíte se navzájem, když budete ve stejném městě. Můžete si psát a posílat peníze.</div>
+      <div class="mini"><b>Když to nejde</b><div class="d">• Hru založí jen jeden z vás, druhý se jen připojí kódem.<br>• Ten, kdo hru založil, musí mít hru pořád otevřenou.<br>• Oba musíte hrát na webu ${WEB_URL}, ne v Claude.<br>• Zkuste prohlížeč Chrome nebo Edge.<br>• Pomůže, když jste na stejné Wi-Fi.</div></div>`;
+  } else if (NET.status === 'connecting'){ h += `<div class="mini"><b>Připojuji…</b><div class="d">${NET.step || 'Chvilku strpení.'} Může to trvat až 20 sekund.</div><button class="btn sm alt" data-act="leave">Zrušit</button></div>`; }
   else {
     if (NET.host) h += `<div class="widget"><div class="d">Kód tvé hry</div><div style="font-family:var(--display);font-size:40px;letter-spacing:.2em;color:var(--gold);user-select:all">${NET.code}</div><div class="d">Kamarád otevře hru, v mobilu dá „Hrát s kamarádem“ a napíše tenhle kód.</div></div>`;
     else h += `<div class="widget"><div class="d">Jsi připojený do hry</div><div style="font-family:var(--display);font-size:30px;letter-spacing:.2em;color:var(--gold)">${NET.code}</div></div>`;
