@@ -11,6 +11,8 @@ Otevři `index.html` v prohlížeči (potřebuje internet kvůli knihovně three
 - **F** – nasednout do auta / vystoupit
 - **M** – mapa
 - **P** nebo **Esc** – pauza
+- **T** – mobil (úkoly, burza, tým, reklama, zakázky…)
+- **H** – klakson
 - **myš** – táhni = rozhlížení
 
 ## Co ve hře je
@@ -21,3 +23,8 @@ Otevři `index.html` v prohlížeči (potřebuje internet kvůli knihovně three
 - domov, dílna a kancelář, do kterých se dá vejít
 - schůzky s klienty a vyjednávání o ceně
 - chodci, provoz, střídání dne a noci
+- mobil s aplikacemi: úkoly s odměnami, burza s akciemi, zaměstnanci, reklama a billboardy, zakázky (balíky a taxi), kalendář, zprávy, banka, statistiky
+- počasí a roční období (déšť, sníh, mlha – ve sněhu auto klouže)
+- zvuky motoru, klaksonu, radaru a sirény
+- náhodné události (konkurence, virální video, výpadek proudu…)
+- pes, který s tebou chodí všude
