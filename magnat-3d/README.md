@@ -17,6 +17,8 @@ Otevři `index.html` v prohlížeči (potřebuje internet kvůli knihovně three
 
 ## Co ve hře je
 
+- více hráčů (účtů) – každý má svou uloženou hru, vybírá se na úvodní obrazovce
+
 - 36 měst: všechna krajská města Česka, Německo, Slovensko, Rakousko, Polsko, USA, Japonsko a Emiráty
 - dálnice mezi městy, hraniční přechody, letiště
 - radary a policie (limit 50 km/h ve městě, 130 km/h na dálnici)

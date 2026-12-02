@@ -102,6 +102,16 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 #intro h1{font-family:var(--display);font-size:clamp(38px,8vw,64px);margin:0;line-height:1;letter-spacing:.02em;
   background:linear-gradient(180deg,#fff,#f5c04a);-webkit-background-clip:text;background-clip:text;color:transparent}
 #intro p{color:var(--dim)}
+#intro .card{max-height:calc(100% - 8px);overflow:auto}
+.acc-h{font-family:var(--display);font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+#accList{display:grid;gap:8px;margin-top:8px}
+.acc{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:rgba(255,255,255,.04)}
+.acc .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:18px;color:#0d1117;flex:none}
+.acc .info{flex:1;min-width:0;display:grid;gap:2px}
+.acc .info b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc .info span{font-size:12px;color:var(--dim)}
+.acc .del{background:none;border:1px solid var(--line);color:var(--dim);border-radius:9px;padding:8px 10px;font-weight:700;min-width:86px}
+.acc .del.sure{background:var(--red);color:#fff;border-color:var(--red)}
 label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:grid;gap:6px}
 input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:11px 12px;font-size:16px;font-family:var(--body)}
 #fade{position:fixed;inset:0;background:#000;z-index:40;opacity:0;pointer-events:none;transition:opacity .5s;display:flex;align-items:center;justify-content:center;
@@ -204,10 +214,11 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
   <div class="card"><div class="body">
     <h1>MAGNÁT 3D</h1>
     <p>Začínáš s pár dolary, malým bytem a starým autem. Pracuj v dílně, choď na schůzky a dobře vyjednávej, vymýšlej telefony a počítače, cestuj po světě a spoj se s největšími firmami. Nakonec koupíš celou zemi.</p>
+    <div id="accWrap" hidden><div class="acc-h">Vyber hráče</div><div id="accList"></div></div>
+    <div class="acc-h" id="newH">Nový hráč</div>
     <label for="inName">Tvoje jméno<input type="text" id="inName" maxlength="18" value="Šimon"></label>
     <label for="inCo">Název tvé firmy<input type="text" id="inCo" maxlength="16" value="Jablko"></label>
-    <button class="btn" id="startBtn" style="font-size:18px;padding:14px">Začít podnikat</button>
-    <button class="btn alt" id="contBtn" hidden>Pokračovat v uložené hře</button>
+    <button class="btn" id="startBtn" style="font-size:18px;padding:14px">Začít podnikat jako nový hráč</button>
   </div></div>
 </div>
 
@@ -263,7 +274,7 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
     <button class="btn" id="resumeBtn" style="font-size:17px;padding:13px">Pokračovat ve hře</button>
     <button class="btn alt" id="saveBtn">Uložit hru</button>
     <button class="btn alt" id="sndBtn">Zvuk: zapnutý</button>
-    <button class="btn alt" id="menuBtn">Uložit a jít do hlavního menu</button></div>
+    <button class="btn alt" id="menuBtn">Uložit a přepnout hráče / hlavní menu</button></div>
 </div></div>
 
 <div class="panel" id="pPhone" hidden><div class="phone">
@@ -1533,7 +1544,7 @@ $('#resumeBtn').onclick = closeAll;
 $('#saveBtn').onclick = () => { save(); toast('Hra uložena.', '#4fe3b0'); };
 $('#menuBtn').onclick = () => { save(); closeAll(); running = false;
   if (mode !== 'city'){ mode = 'city'; city.visible = true; car.visible = true; }
-  $('#prompt').hidden = true; $('#contBtn').hidden = false; $('#intro').hidden = false; };
+  $('#prompt').hidden = true; renderAccounts(); $('#intro').hidden = false; };
 
 // ================= EXTRAS: sound, weather, dog, quests, stocks, staff, ads, jobs, events, phone =================
 // ---------- sound (synthesised, no files) ----------
@@ -1872,7 +1883,31 @@ $('#phoneBtn').onclick = () => { if (!$('#pPhone').hidden) closeAll(); else open
 $('#sndBtn').onclick = () => { S.sound = !S.sound; if (S.sound) initAudio(); $('#sndBtn').textContent = 'Zvuk: ' + (S.sound ? 'zapnutý' : 'vypnutý'); };
 
 // ================= save / start =================
-function save(){ store.set('magnat3d', S); }
+// ---------- player accounts (each has its own save) ----------
+let profileId = null;
+const accIndex = () => { const l = store.get('magnat3d_profiles'); return Array.isArray(l) ? l : []; };
+function save(){ if (!profileId) return; store.set('magnat3d_p_' + profileId, S);
+  const l = accIndex(); const e = {id:profileId, name:S.name, co:S.co, money:Math.floor(S.money), day:S.day, city:S.city, ts:Date.now()};
+  const i = l.findIndex(x => x.id === profileId); if (i >= 0) l[i] = e; else l.push(e); store.set('magnat3d_profiles', l); }
+// move an old single save into the account list
+{ const old = store.get('magnat3d'); if (old && old.co && !accIndex().length){ const id = 'p' + Date.now().toString(36);
+    store.set('magnat3d_p_' + id, old); store.set('magnat3d_profiles', [{id, name:old.name, co:old.co, money:Math.floor(old.money||0), day:old.day||1, city:old.city||'praha', ts:Date.now()}]); } }
+function renderAccounts(){
+  const l = accIndex().sort((a,b) => b.ts - a.ts); $('#accWrap').hidden = !l.length;
+  $('#newH').textContent = l.length ? 'Nebo začni jako nový hráč' : 'Nový hráč';
+  $('#accList').innerHTML = l.map(a => `<div class="acc"><div class="av" style="background:${AV_COLS[(a.name||'').length % AV_COLS.length]}">${(a.name||'?')[0].toUpperCase()}</div>
+    <div class="info"><b>${a.name} · ${a.co}</b><span>${fmt(a.money)} · den ${a.day} · ${(CITIES[a.city]||CITIES.praha).n}</span></div>
+    <button class="btn" data-play="${a.id}">Hrát</button><button class="del" data-del="${a.id}" aria-label="Smazat hráče ${a.name}">Smazat</button></div>`).join('');
+}
+function loadProfile(id){ const saved = store.get('magnat3d_p_' + id); if (!saved){ toast('Tuhle uloženou hru se nepodařilo načíst.', '#ff6b6b'); return; }
+  initAudio(); profileId = id; S = Object.assign(fresh(), saved);
+  if (!CITIES[S.city]) S.city = CAPITAL[saved.country] || 'praha';
+  const nb = {}; Object.keys(S.branches || {}).forEach(k => nb[CITIES[k] ? k : (CAPITAL[k] || 'praha')] = 1); nb.praha = 1; S.branches = nb;
+  (S.meets||[]).forEach(m => { if (!m.city) m.city = S.city; }); startGame(); }
+$('#accList').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.play) loadProfile(b.dataset.play);
+  if (b.dataset.del){ if (!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent = 'Opravdu?'; setTimeout(() => { if (b.isConnected){ b.classList.remove('sure'); b.textContent = 'Smazat'; } }, 6000); return; }
+    const id = b.dataset.del; try { localStorage.removeItem('magnat3d_p_' + id); } catch(err){} store.set('magnat3d_profiles', accIndex().filter(x => x.id !== id)); renderAccounts(); } });
 function startGame(){ $('#intro').hidden = true; buildCity(); buildInteriors(); spawnCar(false); placePlayerStart();
   if (S.city !== HOME_CITY){ const hz = zones.find(z => z.id==='hotel') || zones[0]; P.x = hz.x; P.z = hz.z + 4; car.position.set(hz.x + 6, 0, hz.z + 4); }
   if (!WEATHERS[S.weather]) rollWeather(); applySettings(); S.lastH = null;
@@ -1880,12 +1915,9 @@ function startGame(){ $('#intro').hidden = true; buildCity(); buildInteriors(); 
   toast(`Vítej, ${S.name}! Zajdi do DÍLNY vydělat první peníze.`, '#ff9b42');
   setTimeout(()=>toast('Pak v KANCELÁŘI u počítače vyvin první telefon.', '#4fe3b0'), 4500);
   setTimeout(()=>toast('Nezapomeň na schůzky! Čas a místo vidíš nahoře.', '#f5c04a'), 9000); }
-{ const sv = store.get('magnat3d'); if (sv && sv.co) $('#contBtn').hidden = false; }
-$('#startBtn').onclick = () => { initAudio(); S = fresh(); S.name = $('#inName').value.trim() || 'Podnikatel'; S.co = $('#inCo').value.trim() || 'Jablko'; startGame(); };
-$('#contBtn').onclick = () => { initAudio(); const saved = store.get('magnat3d') || {}; S = Object.assign(fresh(), saved);
-  if (!CITIES[S.city]) S.city = CAPITAL[saved.country] || 'praha';
-  const nb = {}; Object.keys(S.branches || {}).forEach(k => nb[CITIES[k] ? k : (CAPITAL[k] || 'praha')] = 1); nb.praha = 1; S.branches = nb;
-  (S.meets||[]).forEach(m => { if (!m.city) m.city = S.city; }); startGame(); };
+renderAccounts();
+$('#startBtn').onclick = () => { initAudio(); S = fresh(); S.name = $('#inName').value.trim() || 'Podnikatel'; S.co = $('#inCo').value.trim() || 'Jablko';
+  profileId = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,5); startGame(); save(); };
 
 // ================= loop =================
 let running = false, lastT = performance.now(), saveT = 0, meetT = 0;
