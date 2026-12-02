@@ -273,6 +273,7 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
   <div class="body"><p class="d">Hra stojí. Čas, peníze ani auta se nehýbou.</p>
     <button class="btn" id="resumeBtn" style="font-size:17px;padding:13px">Pokračovat ve hře</button>
     <button class="btn alt" id="saveBtn">Uložit hru</button>
+    <button class="btn alt" id="timeBtn">Čas: normální</button>
     <button class="btn alt" id="sndBtn">Zvuk: zapnutý</button>
     <button class="btn alt" id="menuBtn">Uložit a přepnout hráče / hlavní menu</button></div>
 </div></div>
@@ -309,7 +310,8 @@ const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catc
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
 
 // ================= data =================
-const DAY_LEN = 240; // real seconds per game day (1 game hour = 10 s)
+let DAY_LEN = 600; // real seconds per game day; set from the time-speed setting
+const TIME_SPEEDS = {slow:{len:1200, n:'Pomalý (den = 20 min)'}, normal:{len:600, n:'Normální (den = 10 min)'}, fast:{len:240, n:'Rychlý (den = 4 min)'}};
 const PRODUCTS = [
   {id:'phone',  n:'Telefon',     d:'Chytrý telefon s dotykovým displejem.', cost:800,     inc:500},
   {id:'laptop', n:'Laptop',      d:'Tenký hliníkový počítač.',              cost:7000,    inc:2600, req:'phone'},
@@ -382,7 +384,7 @@ function initMarket(){ const m = {}; STOCKS.forEach(st => { let p = st.p; const 
 const fresh = () => ({ name:'Šimon', co:'Jablko', money:300, t:0.32, day:1, energy:100, hunger:10, health:100, fuel:100, rep:50,
   country:'cz', city:'praha', prod:{}, factory:0, branches:{praha:1}, partners:{}, home:0, car:0, carsOwned:{0:1}, carColor:'#c0392b',
   tools:0, protos:0, won:false, sold:0, skill:0, groceries:2, savings:0, meets:[], meetDay:0, deals:0,
-  sound:true, shadows:true, lowq:false, weather:'jasno', temp:18, stats:{parts:0, km:0, jobs:0, cities:{praha:1}, fines:0}, quests:{}, stocks:{}, mkt:initMarket(),
+  sound:true, timeSpeed:'normal', shadows:true, lowq:false, weather:'jasno', temp:18, stats:{parts:0, km:0, jobs:0, cities:{praha:1}, fines:0}, quests:{}, stocks:{}, mkt:initMarket(),
   staff:{}, bill:{}, ads:{}, ev:null, msgs:[{d:1, from:'Máma', text:'Hodně štěstí s novou firmou! Zavolej, až budeš slavný. ❤'}], unread:1, pet:0, lastH:null });
 let S = fresh();
 
@@ -1544,7 +1546,7 @@ function faint(){ const hosp = zones.find(z => z.id==='hospital');
     toast(`Lékaři tě dali do pořádku. Účet: ${fmt(bill)}. Jez a spi pravidelně!`, '#ff6b8a'); }); }
 
 // ================= pause =================
-function pauseGame(){ if (!running) return; if (uiOpen) closeAll(); paused = true; openPanel('#pPause'); save(); if (engGain) engGain.gain.value = 0; if (rainGain) rainGain.gain.value = 0; $('#sndBtn').textContent = 'Zvuk: ' + (S.sound ? 'zapnutý' : 'vypnutý'); }
+function pauseGame(){ if (!running) return; if (uiOpen) closeAll(); paused = true; openPanel('#pPause'); save(); if (engGain) engGain.gain.value = 0; if (rainGain) rainGain.gain.value = 0; $('#sndBtn').textContent = 'Zvuk: ' + (S.sound ? 'zapnutý' : 'vypnutý'); $('#timeBtn').textContent = timeLabel(); }
 $('#pauseBtn').onclick = () => { if (paused) closeAll(); else pauseGame(); };
 $('#resumeBtn').onclick = closeAll;
 $('#saveBtn').onclick = () => { save(); toast('Hra uložena.', '#4fe3b0'); };
@@ -1798,7 +1800,7 @@ function animateExtras(dt, t){
     engOsc.frequency.setTargetAtTime(38 + Math.abs(P.speed)*3.2, actx.currentTime, 0.1);
     rainGain.gain.setTargetAtTime(S.sound && running && mode === 'city' && !paused && S.weather === 'dest' ? 0.05 : 0, actx.currentTime, 0.4); }
 }
-function applySettings(){ sun.castShadow = S.shadows !== false; renderer.setPixelRatio(S.lowq ? 1 : Math.min(devicePixelRatio, 2)); resize(); }
+function applySettings(){ DAY_LEN = (TIME_SPEEDS[S.timeSpeed] || TIME_SPEEDS.normal).len; sun.castShadow = S.shadows !== false; renderer.setPixelRatio(S.lowq ? 1 : Math.min(devicePixelRatio, 2)); resize(); }
 
 // ---------- online multiplayer (peer-to-peer through PeerJS) ----------
 const NET = {peer:null, conns:[], host:false, code:null, others:{}, status:'off', err:'', chat:[], sendT:0};
@@ -1963,6 +1965,7 @@ function renderPhone(){
       <div class="row2"><span>Součástky z dílny</span><b>${S.stats.parts}</b></div><div class="row2"><span>Pokuty</span><b>${S.stats.fines}</b></div><div class="row2"><span>Pobočky</span><b>${Object.keys(S.branches).length}</b></div></div>
       <div class="d">Navštívená města: ${Object.keys(S.stats.cities).map(c => (CITIES[c]||{}).n).filter(Boolean).join(', ')}</div>`; }
   if (phApp === 'settings'){ h = phHead('Nastavení') + `<div class="mini"><div class="row2"><span>Zvuk</span><button class="btn sm ${S.sound?'':'alt'}" data-act="sound">${S.sound ? 'Zapnutý' : 'Vypnutý'}</button></div>
+      <div class="row2"><span>Rychlost času</span><button class="btn sm" data-act="time">${(TIME_SPEEDS[S.timeSpeed] || TIME_SPEEDS.normal).n}</button></div>
       <div class="row2"><span>Stíny</span><button class="btn sm ${S.shadows!==false?'':'alt'}" data-act="shadows">${S.shadows!==false ? 'Zapnuté' : 'Vypnuté'}</button></div>
       <div class="row2"><span>Rychlejší grafika (pro slabší počítač)</span><button class="btn sm ${S.lowq?'':'alt'}" data-act="lowq">${S.lowq ? 'Zapnutá' : 'Vypnutá'}</button></div></div>
       <div class="d">Ovládání: W A S D chůze a jízda · E použít · F auto · M mapa · T mobil · H klakson · P pauza</div>`; }
@@ -1990,6 +1993,7 @@ function phoneAct(act, v){
   if (act === 'sound'){ S.sound = !S.sound; if (S.sound) initAudio(); }
   if (act === 'shadows'){ S.shadows = S.shadows === false; applySettings(); }
   if (act === 'lowq'){ S.lowq = !S.lowq; applySettings(); }
+  if (act === 'time'){ const order = ['slow','normal','fast']; S.timeSpeed = order[(order.indexOf(S.timeSpeed || 'normal') + 1) % 3]; applySettings(); toast('Rychlost času: ' + TIME_SPEEDS[S.timeSpeed].n, '#9fb0c8'); }
   if (act === 'host'){ netStart(true); }
   if (act === 'join'){ const c = ($('#codeIn') ? $('#codeIn').value : '').trim().toUpperCase(); if (c.length < 4){ toast('Napiš kód hry od kamaráda.', '#ff9b42'); return; } netStart(false, c); }
   if (act === 'leave'){ netStop(); toast('Odpojeno.'); }
@@ -2007,6 +2011,8 @@ $('#phScreen').addEventListener('click', e => { const b = e.target.closest('butt
 $('#phHome').onclick = () => { phApp = 'home'; renderPhone(); };
 $('#phClose').onclick = closeAll;
 $('#phoneBtn').onclick = () => { if (!$('#pPhone').hidden) closeAll(); else openPhone(); };
+const timeLabel = () => ({slow:'Čas: pomalý (den = 20 min)', normal:'Čas: normální (den = 10 min)', fast:'Čas: rychlý (den = 4 min)'})[S.timeSpeed || 'normal'];
+$('#timeBtn').onclick = () => { const order = ['slow','normal','fast']; S.timeSpeed = order[(order.indexOf(S.timeSpeed || 'normal') + 1) % 3]; applySettings(); $('#timeBtn').textContent = timeLabel(); };
 $('#sndBtn').onclick = () => { S.sound = !S.sound; if (S.sound) initAudio(); $('#sndBtn').textContent = 'Zvuk: ' + (S.sound ? 'zapnutý' : 'vypnutý'); };
 
 // ================= save / start =================
