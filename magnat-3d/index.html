@@ -196,7 +196,7 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
 <div id="where">Česko</div>
 <canvas id="minimap" width="320" height="320"></canvas>
 <div id="prompt" hidden></div>
-<div id="help"><kbd>W A S D</kbd> chůze / jízda · <kbd>Shift</kbd> rychleji · <kbd>E</kbd> vstoupit / použít · <kbd>F</kbd> auto · <kbd>M</kbd> mapa · <kbd>T</kbd> mobil · <kbd>H</kbd> klakson · <kbd>P</kbd> pauza · <kbd>myš</kbd> táhni = rozhlížení</div>
+<div id="help"><kbd>W A S D</kbd> chůze / jízda · <kbd>Shift</kbd> rychleji · <kbd>E</kbd> vstoupit / použít · <kbd>F</kbd> auto · <kbd>M</kbd> mapa · <kbd>T</kbd> mobil · <kbd>H</kbd> klakson · <kbd>N</kbd> nitro · <kbd>P</kbd> pauza · <kbd>myš</kbd> táhni = rozhlížení</div>
 <div id="toasts"></div>
 <div id="flash"></div>
 <div id="fade"></div>
@@ -207,7 +207,7 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
     <span></span><button data-k="w">▲</button><span></span>
     <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
   </div>
-  <div class="acts"><button data-k="t">📱</button><button data-k="h">📯</button><button data-k="m">M</button><button data-k="f">F</button><button data-k="e">E</button></div>
+  <div class="acts"><button data-k="n">N</button><button data-k=" " aria-label="Výš">⤒</button><button data-k="c" aria-label="Níž">⤓</button><button data-k="t">📱</button><button data-k="h">📯</button><button data-k="m">M</button><button data-k="f">F</button><button data-k="e">E</button></div>
 </div>
 
 <div id="intro">
@@ -385,7 +385,7 @@ const fresh = () => ({ name:'Šimon', co:'Jablko', money:300, t:0.32, day:1, ene
   country:'cz', city:'praha', prod:{}, factory:0, branches:{praha:1}, partners:{}, home:0, car:0, carsOwned:{0:1}, carColor:'#c0392b',
   tools:0, protos:0, won:false, sold:0, skill:0, groceries:2, savings:0, meets:[], meetDay:0, deals:0,
   sound:true, timeSpeed:'normal', shadows:true, lowq:false, weather:'jasno', temp:18, stats:{parts:0, km:0, jobs:0, cities:{praha:1}, fines:0}, quests:{}, stocks:{}, mkt:initMarket(),
-  staff:{}, bill:{}, ads:{}, ev:null, msgs:[{d:1, from:'Máma', text:'Hodně štěstí s novou firmou! Zavolej, až budeš slavný. ❤'}], unread:1, pet:0, lastH:null });
+  staff:{}, bill:{}, ads:{}, ev:null, coins:{}, coinsTotal:0, racesWon:0, nitroKit:0, nitro:100, heli:0, look:{suit:'#1f2a3a', hat:'none', hats:{none:1}}, msgs:[{d:1, from:'Máma', text:'Hodně štěstí s novou firmou! Zavolej, až budeš slavný. ❤'}], unread:1, pet:0, lastH:null });
 let S = fresh();
 
 function income(){
@@ -1061,7 +1061,7 @@ function spawnCar(keepPos){ const old = car ? {x:car.position.x, z:car.position.
 
 let mode = 'city';
 const P = { x:0, z:0, rot:0, inCar:false, speed:0, walk:0, camYaw:0 };
-function placePlayerStart(){ P.x = blockC(0)+6; P.z = blockC(0)+BLOCK/2+10; P.rot = 0.6; P.inCar=false; P.speed=0; mode='city'; }
+function placePlayerStart(){ P.x = blockC(0)+6; P.z = blockC(0)+BLOCK/2+10; P.rot = 0.6; P.inCar=false; P.inHeli=false; P.speed=0; mode='city'; }
 
 // ================= interiors =================
 const INT = {};
@@ -1182,6 +1182,8 @@ const key = (...ks) => ks.some(k => keys[k]);
 
 function toggleCar(){
   if (mode !== 'city') return;
+  if (P.inHeli){ heliLand(); return; }
+  if (!P.inCar && S.heli && heli.visible && heli.position.y < 0.5 && Math.hypot(heli.position.x-P.x, heli.position.z-P.z) < 5.5){ heliEnter(); return; }
   if (P.inCar && world === 'highway'){ toast('Na dálnici se nevystupuje! Dojeď do města.', '#ff6b6b'); return; }
   if (P.inCar){ P.inCar = false; const a = car.rotation.y; P.x = car.position.x + Math.cos(a)*2.4; P.z = car.position.z - Math.sin(a)*2.4; P.speed = 0; P.rot = car.rotation.y; return; }
   if (Math.hypot(car.position.x-P.x, car.position.z-P.z) < 4.5){ P.inCar = true; P.speed = 0; toast('Nasedl jsi do auta: ' + CARS[S.car].n); }
@@ -1189,7 +1191,7 @@ function toggleCar(){
 }
 const actZones = () => mode==='city' ? zones : INT[mode].zones;
 const actCols = () => mode==='city' ? colliders : INT[mode].col;
-function nearZone(){ const px = P.inCar ? car.position.x : P.x, pz = P.inCar ? car.position.z : P.z;
+function nearZone(){ if (P.inHeli) return null; const px = P.inCar ? car.position.x : P.x, pz = P.inCar ? car.position.z : P.z;
   return actZones().find(z => Math.hypot(z.x-px, z.z-pz) < z.r); }
 function interact(){ const z = nearZone(); if (!z) return; openZone(z.id); }
 function collide(x,z,r){ for (const c of actCols()){ if (x > c.minX-r && x < c.maxX+r && z > c.minZ-r && z < c.maxZ+r) return true; }
@@ -1292,8 +1294,8 @@ function renderFood(){ const menu = [['Párek v rohlíku',8,25],['Svíčková',2
     b => b.querySelectorAll('[data-i]').forEach(x => x.onclick = () => { const m = menu[+x.dataset.i]; if (spend(m[1])) { S.hunger = Math.max(0, S.hunger - m[2]); S.energy = Math.min(100, S.energy + 5); toast('Mňam! ' + m[0]); } })); }
 function renderCars(){ generic('Autosalon', '<div class="grid">' + CARS.map((c,i)=>{ const own = S.carsOwned[i]; const lock = c.partner && !S.partners[c.partner];
     return `<div class="item ${own?'done':''} ${lock?'locked':''}"><div class="t">${c.n}</div><div class="d">Max. rychlost ${Math.round(c.speed*4.5)} km/h · spotřeba ${c.eco<0.6?'malá (elektro)':c.eco>1.1?'velká':'střední'}</div>
-    ${lock?`<div class="d">Odemkne spojení s ${PARTNERS.find(p=>p.id===c.partner).n}</div>`: own ? `<button class="btn ${S.car===i?'alt':''}" data-u="${i}">${S.car===i?'Řídíš ho':'Vzít si ho'}</button>` : `<button class="btn" data-b="${i}">Koupit · ${fmt(c.price)}</button>`}</div>`; }).join('') + '</div>',
-    b => { b.querySelectorAll('[data-b]').forEach(x => x.onclick = () => { const i = +x.dataset.b; if (spend(CARS[i].price)) { S.carsOwned[i]=1; S.car=i; S.fuel = 100; spawnCar(true); buildInteriors(); toast('Nové auto: '+CARS[i].n,'#6cb6ff'); renderCars(); } });
+    ${lock?`<div class="d">Odemkne spojení s ${PARTNERS.find(p=>p.id===c.partner).n}</div>`: own ? `<button class="btn ${S.car===i?'alt':''}" data-u="${i}">${S.car===i?'Řídíš ho':'Vzít si ho'}</button>` : `<button class="btn" data-b="${i}">Koupit · ${fmt(c.price)}</button>`}</div>`; }).join('') + '</div>' + carExtrasHtml(),
+    b => { bindCarExtras(b); b.querySelectorAll('[data-b]').forEach(x => x.onclick = () => { const i = +x.dataset.b; if (spend(CARS[i].price)) { S.carsOwned[i]=1; S.car=i; S.fuel = 100; spawnCar(true); buildInteriors(); toast('Nové auto: '+CARS[i].n,'#6cb6ff'); renderCars(); } });
       b.querySelectorAll('[data-u]').forEach(x => x.onclick = () => { S.car = +x.dataset.u; spawnCar(true); buildInteriors(); renderCars(); }); }); }
 function renderBranch(){ const CI = CITIES[S.city]; const own = S.branches[S.city]; const cost = branchCost(S.city);
   generic('Pobočka · ' + CI.n, own ? `<p>Tvoje pobočka ve městě ${CI.n} prodává naplno. Zákazníci stojí frontu na nový ${S.co} Telefon.</p>` :
@@ -1488,7 +1490,7 @@ function updateHud(){
   $('#hRep').textContent = Math.round(S.rep) + ' ★';
   const m = upcoming(); $('#hMeet').textContent = m ? `${hh(m.h)} · ${MEET_PLACES[m.loc].split(' ')[0]}` : 'žádná dnes';
   const sc = $('#hSpeedChip'); sc.hidden = !P.inCar || mode !== 'city';
-  if (P.inCar){ const kmh = Math.round(Math.abs(P.speed)*4.5), lim = world==='highway' ? 130 : 50; $('#hSpeed').textContent = kmh + ' km/h'; $('#hLimit').textContent = 'Limit ' + lim; sc.classList.toggle('over', kmh > lim + 4); }
+  if (P.inCar){ const kmh = Math.round(Math.abs(P.speed)*4.5), lim = world==='highway' ? 130 : 50; $('#hSpeed').textContent = kmh + ' km/h'; $('#hLimit').textContent = 'Limit ' + lim + (S.nitroKit ? ' · Nitro ' + Math.round(S.nitro) + ' %' : ''); sc.classList.toggle('over', kmh > lim + 4); }
   $('#hWx').textContent = `${(WEATHERS[S.weather]||WEATHERS.jasno).i} ${S.temp} °C`; $('#hSeason').textContent = SEASONS[season()];
   $('#energy i').style.width = S.energy+'%'; $('#hunger i').style.width = S.hunger+'%'; $('#health i').style.width = S.health+'%'; $('#fuel i').style.width = S.fuel+'%';
 }
@@ -1510,6 +1512,9 @@ function drawMinimap(){ const W = mm.width; mg.clearRect(0,0,W,W);
   mg.fillRect(tx(EXT), tx(-CELL/2)-ROAD*s/2, 95*s, ROAD*s);
   const BC = {bld:'#6b7480', park:'#4f9a45', sp:'#8a96a6', air:'#9aa7b6', land:'#c9a27e'};
   mapBlocks.forEach(b => { mg.fillStyle = BC[b.t]; mg.fillRect(tx(b.x-BLOCK/2)+1, tx(b.z-BLOCK/2)+1, BLOCK*s-2, BLOCK*s-2); });
+  coinMeshes.forEach(c => { mg.fillStyle = '#ffd34d'; mg.beginPath(); mg.arc(tx(c.position.x), tx(c.position.z), 2.6, 0, 7); mg.fill(); });
+  if (S.heli && helipad && world === 'city'){ mg.fillStyle = '#f5c04a'; mg.font = 'bold 13px Manrope, sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText('H', tx(helipad.userData.x), tx(helipad.userData.z)); }
+  if (P.inHeli){ mg.strokeStyle = '#f5c04a'; mg.lineWidth = 2; mg.beginPath(); mg.arc(tx(heli.position.x), tx(heli.position.z), 9, 0, 7); mg.stroke(); }
   radars.forEach(r => { mg.fillStyle = '#ff3b3b'; mg.fillRect(tx(r.x)-3, tx(r.z)-3, 6, 6); });
   const tick = performance.now()/200;
   patrols.forEach(p => { const w = new THREE.Vector3(); p.getWorldPosition(w); mg.fillStyle = Math.sin(tick) > 0 ? '#3d7fff' : '#ff3b3b'; mg.beginPath(); mg.arc(tx(w.x), tx(w.z), 4, 0, 7); mg.fill(); });
@@ -1641,7 +1646,7 @@ const dog = new THREE.Group(); scene.add(dog); dog.visible = false;
   dog.userData.legs = [[-0.14,-0.3],[0.14,-0.3],[-0.14,0.3],[0.14,0.3]].map(([x,z]) => limb(0.1,0.38,0.1,fur,x,0.38,z,dog)); }
 let dogPh = 0;
 function updateDog(dt){
-  dog.visible = !!S.pet && running && !P.inCar && world === 'city';
+  dog.visible = !!S.pet && running && !P.inCar && !P.inHeli && world === 'city';
   if (!dog.visible){ if (running) dog.position.set(P.x + 1.5, 0, P.z + 1.5); return; }
   const tx = P.x + Math.sin(P.rot)*1.6 + Math.cos(P.rot)*0.9, tz = P.z + Math.cos(P.rot)*1.6 - Math.sin(P.rot)*0.9;
   const dx = tx - dog.position.x, dz = tz - dog.position.z, d = Math.hypot(dx, dz);
@@ -1698,6 +1703,11 @@ const QUESTS = [
   {id:'orig',   n:'První spojení', d:'Spoj se s Originál Studio.', p:()=>[S.partners.orig?1:0,1], r:20000},
   {id:'far',    n:'Letec', d:'Doleť do USA, Japonska nebo Emirátů.', p:()=>[Object.keys(S.stats.cities).some(c=>CITIES[c] && COUNTRIES[CITIES[c].c].reg!=='eu')?1:0,1], r:5000},
   {id:'mil',    n:'Milionář', d:'Měj u sebe 1 000 000 $.', p:()=>[Math.floor(Math.min(S.money,1e6)),1e6], r:50000},
+  {id:'coins',  n:'Sběratel', d:'Seber 10 zlatých mincí na ulicích (jsou i na minimapě).', p:()=>[S.coinsTotal||0,10], r:1000},
+  {id:'style',  n:'Fešák', d:'Kup si v mobilu (Šatník) nový oblek nebo čepici.', p:()=>[(S.look && (S.look.suit !== '#1f2a3a' || Object.keys(S.look.hats).length > 1)) ? 1 : 0, 1], r:200},
+  {id:'nitro',  n:'Turbo', d:'Kup v autosalonu nitro.', p:()=>[S.nitroKit?1:0,1], r:1500},
+  {id:'race',   n:'Závodník', d:'Vyhraj pouliční závod (mobil → Závody).', p:()=>[S.racesWon||0,1], r:2000},
+  {id:'heli',   n:'Pilot', d:'Kup si vrtulník v autosalonu.', p:()=>[S.heli?1:0,1], r:10000},
   {id:'land',   n:'Vládce', d:'Kup celou zemi.', p:()=>[S.partners.land?1:0,1], r:0},
 ];
 function checkQuests(){ for (const q of QUESTS){ if (S.quests[q.id]) continue; const [a,b] = q.p();
@@ -1744,7 +1754,7 @@ function billboard(x, z, map, parent){ const g = grp(x, z, parent);
   const back = face.clone(); back.rotation.y = Math.PI; back.position.z = -0.22; g.add(back); }
 function cityExtras(){
   if (running) S.stats.cities[S.city] = 1;
-  job = null; jobOffers = [];
+  job = null; jobOffers = []; moreCity();
   if (S.bill[S.city]){ const map = billboardTex(); const cand = mapBlocks.filter(b => b.t === 'bld');
     for (let i=0; i<Math.min(4, cand.length); i++){ const b = cand[(i*7 + 3) % cand.length]; billboard(b.x + (i%2 ? 7 : -7), b.z + BLOCK/2 - 1.3, map, city); } }
 }
@@ -1794,13 +1804,13 @@ function tickExtras(dt){
   extraT += dt; if (extraT > 1){ extraT = 0; checkQuests(); renderTracker(); }
 }
 function animateExtras(dt, t){
-  updateWeather(dt, t); updateDog(dt); updateOnline(dt); if (running) updateJob(dt);
-  if (actx && engGain){ const on = S.sound && running && P.inCar && mode === 'city' && !uiOpen && !paused;
+  updateWeather(dt, t); updateDog(dt); updateOnline(dt); moreAnimate(dt, t); if (running) updateJob(dt);
+  if (actx && engGain){ const on = S.sound && running && (P.inCar || P.inHeli) && mode === 'city' && !uiOpen && !paused;
     engGain.gain.setTargetAtTime(on ? 0.03 + Math.abs(P.speed)*0.001 : 0, actx.currentTime, 0.1);
     engOsc.frequency.setTargetAtTime(38 + Math.abs(P.speed)*3.2, actx.currentTime, 0.1);
     rainGain.gain.setTargetAtTime(S.sound && running && mode === 'city' && !paused && S.weather === 'dest' ? 0.05 : 0, actx.currentTime, 0.4); }
 }
-function applySettings(){ DAY_LEN = (TIME_SPEEDS[S.timeSpeed] || TIME_SPEEDS.normal).len; sun.castShadow = S.shadows !== false; renderer.setPixelRatio(S.lowq ? 1 : Math.min(devicePixelRatio, 2)); resize(); }
+function applySettings(){ applyLook(); DAY_LEN = (TIME_SPEEDS[S.timeSpeed] || TIME_SPEEDS.normal).len; sun.castShadow = S.shadows !== false; renderer.setPixelRatio(S.lowq ? 1 : Math.min(devicePixelRatio, 2)); resize(); }
 
 // ---------- online multiplayer (peer-to-peer through PeerJS) ----------
 const NET = {peer:null, conns:[], host:false, code:null, others:{}, status:'off', err:'', chat:[], sendT:0};
@@ -1863,24 +1873,27 @@ function ensureOther(id, d, conn){
   const lab = label(d.name || 'Kamarád', '#c79bff'); lab.scale.set(5, 1.25, 1); scene.add(lab); lab.visible = false;
   o = NET.others[id] = {id, name:d.name || 'Kamarád', co:d.co || '', st:{city:d.city}, person, lab, car:null, carKey:'', conn, last:performance.now(), cur:null, ph:0, col};
   return o; }
-function removeOther(id){ const o = NET.others[id]; if (!o) return; scene.remove(o.person); scene.remove(o.lab); if (o.car) scene.remove(o.car); delete NET.others[id]; }
+function removeOther(id){ const o = NET.others[id]; if (!o) return; scene.remove(o.person); scene.remove(o.lab); if (o.car) scene.remove(o.car); if (o.heliM) scene.remove(o.heliM); delete NET.others[id]; }
 function updateOnline(dt){
   if (!NET.peer && !Object.keys(NET.others).length) return;
   NET.sendT += dt;
   if (NET.conns.length && NET.sendT > 0.1 && running){ NET.sendT = 0;
     const inC = P.inCar, px = inC ? car.position.x : P.x, pz = inC ? car.position.z : P.z;
-    netSend({t:'s', id:myNetId(), name:S.name, co:S.co, city:S.city, mode, world, x:px, z:pz, r: inC ? car.rotation.y : P.rot, inCar:inC, car:S.car, col:S.carColor, sp:Math.abs(P.speed), money:Math.floor(S.money)}); }
+    netSend({t:'s', id:myNetId(), name:S.name, co:S.co, city:S.city, mode, world, x:px, z:pz, r: inC ? car.rotation.y : P.rot, inCar:inC, heli:!!P.inHeli, y: P.inHeli ? heli.position.y : 0, car:S.car, col:S.carColor, sp:Math.abs(P.speed), money:Math.floor(S.money)}); }
   const now = performance.now();
   for (const id in NET.others){ const o = NET.others[id], st = o.st;
     if (now - o.last > 15000 && st.x != null){ removeOther(id); continue; }
     const vis = st.x != null && running && st.city === S.city && world === 'city' && mode === 'city' && st.mode === 'city' && st.world === 'city';
-    if (!vis){ o.person.visible = false; o.lab.visible = false; if (o.car) o.car.visible = false; continue; }
+    if (!vis){ o.person.visible = false; o.lab.visible = false; if (o.car) o.car.visible = false; if (o.heliM) o.heliM.visible = false; continue; }
     if (!o.cur) o.cur = {x:st.x, z:st.z, r:st.r};
     const px = o.cur.x, pz = o.cur.z;
     o.cur.x = lerp(o.cur.x, st.x, Math.min(1, dt*10)); o.cur.z = lerp(o.cur.z, st.z, Math.min(1, dt*10));
     let dr = st.r - o.cur.r; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); o.cur.r += dr*Math.min(1, dt*10);
     const moved = Math.hypot(o.cur.x - px, o.cur.z - pz) / Math.max(dt, 1e-3);
-    if (st.inCar){ const key = st.car + '|' + st.col;
+    if (o.heliM && !st.heli) o.heliM.visible = false;
+    if (st.heli){ if (!o.heliM){ o.heliM = makeHeli(); scene.add(o.heliM); } o.heliM.visible = true; o.heliM.position.set(o.cur.x, st.y || 0, o.cur.z); o.heliM.rotation.y = o.cur.r; o.heliM.userData.rotor.rotation.y += dt*28;
+      if (o.car) o.car.visible = false; o.person.visible = false; o.lab.visible = true; o.lab.position.set(o.cur.x, (st.y || 0) + 5, o.cur.z); }
+    else if (st.inCar){ const key = st.car + '|' + st.col;
       if (o.carKey !== key){ if (o.car) scene.remove(o.car); o.car = makeCar(st.car|0, st.col || '#7b2cbf'); scene.add(o.car); o.carKey = key; }
       o.car.visible = true; o.car.position.set(o.cur.x, 0, o.cur.z); o.car.rotation.y = o.cur.r; o.car.userData.wheels.forEach(w => w.rotation.x -= moved*dt/0.42);
       o.person.visible = false; o.lab.visible = true; o.lab.position.set(o.cur.x, 4.2, o.cur.z); }
@@ -1915,11 +1928,197 @@ function onlineApp(){
   return h;
 }
 
+// ================= MORE: coins, nitro, helicopter, street races, wardrobe =================
+// ---------- coins ----------
+let coinMeshes = [];
+const COIN_GEO = new THREE.CylinderGeometry(0.7, 0.7, 0.16, 24); COIN_GEO.rotateX(Math.PI/2);
+const coinMat = M(0xffd34d, {emissive:0xffb000, emissiveIntensity:.55, metalness:.9, roughness:.25});
+const COINS_PER_CITY = 12;
+function spawnCoins(){
+  coinMeshes = []; if (world !== 'city') return;
+  const got = S.coins[S.city] || []; let sd = 7; for (const ch of S.city) sd = (sd*31 + ch.charCodeAt(0)) % 2147483647;
+  const r = () => (sd = (sd*16807 + 11) % 2147483647) / 2147483647;
+  for (let i=0; i<COINS_PER_CITY; i++){
+    const lane = Math.floor(r()*(2*N+2)) - N, along = (r()*2-1)*(EXT-10), vert = r() < 0.5, off = (r() < 0.5 ? -1 : 1)*3;
+    const x = vert ? (lane-0.5)*CELL + off : along, z = vert ? along : (lane-0.5)*CELL + off;
+    if (got.includes(i)) continue;
+    const m = new THREE.Mesh(COIN_GEO, coinMat); m.position.set(x, 1.3, z); m.castShadow = true; m.userData.i = i; city.add(m); coinMeshes.push(m); }
+}
+function updateCoins(dt, t){
+  if (world !== 'city' || mode !== 'city' || !running) return;
+  const px = P.inHeli ? heli.position.x : P.inCar ? car.position.x : P.x, pz = P.inHeli ? heli.position.z : P.inCar ? car.position.z : P.z;
+  const low = !P.inHeli || heli.position.y < 4;
+  for (let k = coinMeshes.length-1; k >= 0; k--){ const m = coinMeshes[k];
+    m.rotation.y += dt*3; m.position.y = 1.3 + Math.sin(t*2 + m.userData.i)*0.25;
+    if (low && Math.hypot(m.position.x-px, m.position.z-pz) < 2.8){
+      if (m.parent) m.parent.remove(m); coinMeshes.splice(k, 1);
+      (S.coins[S.city] = S.coins[S.city] || []).push(m.userData.i); S.coinsTotal = (S.coinsTotal||0) + 1;
+      const v = Math.round(40*(1 + S.day*0.15)); S.money += v; sfx('cash');
+      const left = COINS_PER_CITY - S.coins[S.city].length;
+      toast(`🪙 Mince! +${fmt(v)} · ${left ? 've městě zbývá ' + left : 'všechny mince v tomhle městě jsou tvoje!'}`, '#f3d36b'); } }
+}
+
+// ---------- nitro ----------
+let nitroActive = false;
+const nitroFx = new THREE.Group(); scene.add(nitroFx); nitroFx.visible = false;
+{ const fm = new THREE.MeshBasicMaterial({color:0x5fd0ff, transparent:true, opacity:.85}), fm2 = new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.9});
+  for (const sx of [-0.45, 0.45]){ const c = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.6, 12), fm); c.rotation.x = -Math.PI/2; c.position.set(sx, 0.55, 0.8); nitroFx.add(c);
+    const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.9, 10), fm2); c2.rotation.x = -Math.PI/2; c2.position.set(sx, 0.55, 0.55); nitroFx.add(c2); } }
+function updateNitro(dt){
+  if (!P.inCar || mode !== 'city') nitroActive = false;
+  if (nitroActive) S.nitro = Math.max(0, S.nitro - 28*dt); else S.nitro = Math.min(100, (S.nitro||0) + 5*dt);
+  nitroFx.visible = nitroActive;
+  if (nitroActive){ const C = CARS[S.car], a = car.rotation.y; nitroFx.position.set(car.position.x + Math.sin(a)*C.l/2, 0, car.position.z + Math.cos(a)*C.l/2); nitroFx.rotation.y = a;
+    nitroFx.scale.set(1, 1, 0.8 + Math.random()*0.5); }
+  const fov = nitroActive ? 74 : 60; if (Math.abs(camera.fov - fov) > 0.1){ camera.fov = lerp(camera.fov, fov, Math.min(1, dt*4)); camera.updateProjectionMatrix(); }
+}
+
+// ---------- helicopter ----------
+function makeHeli(){
+  const g = new THREE.Group(); const gold = M(0xf5c04a, {metalness:.7, roughness:.3}), dark = cm(0x22262c), glass = M(0x1a2633, {metalness:.9, roughness:.05});
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1.6, 24, 16), gold); body.scale.set(1, 0.9, 1.5); body.position.y = 1.6; body.castShadow = true; g.add(body);
+  const win = new THREE.Mesh(new THREE.SphereGeometry(1.25, 20, 14, 0, Math.PI*2, 0, Math.PI/2), glass); win.rotation.x = -Math.PI/2; win.position.set(0, 1.8, -1.2); win.scale.set(1, 1.2, 0.8); g.add(win);
+  box(0.45, 0.45, 5, gold, 0, 1.9, 3.6, g); box(0.15, 1.4, 0.8, gold, 0, 2.5, 6, g);
+  const tr = new THREE.Group(); tr.position.set(0.3, 2.5, 6.1); g.add(tr); box(0.05, 1.6, 0.18, dark, 0, 0, 0, tr);
+  for (const sx of [-1, 1]){ box(0.15, 0.15, 3.6, dark, sx*1.1, 0.12, 0, g); box(0.12, 0.7, 0.12, dark, sx*1.0, 0.45, -0.9, g); box(0.12, 0.7, 0.12, dark, sx*1.0, 0.45, 0.9, g); }
+  box(0.25, 0.5, 0.25, dark, 0, 3.0, 0, g);
+  const rotor = new THREE.Group(); rotor.position.set(0, 3.3, 0); g.add(rotor); box(12, 0.08, 0.45, dark, 0, 0, 0, rotor); box(0.45, 0.08, 12, dark, 0, 0, 0, rotor);
+  g.userData.rotor = rotor; g.userData.tail = tr; g.userData.body = body; return g; }
+const heli = makeHeli(); scene.add(heli); heli.visible = false;
+const HS = {alt:0, speed:0, landing:false};
+let helipad = null;
+function placeHeli(){
+  if (!S.heli || world !== 'city'){ heli.visible = false; return; }
+  const hx = EXT + 30, hz = -CELL/2 - 32;
+  helipad = new THREE.Mesh(new THREE.CircleGeometry(6, 40), new THREE.MeshStandardMaterial({roughness:.9, map: tex(128,128,(g,w,h)=>{ g.fillStyle = '#3a3f46'; g.fillRect(0,0,w,h);
+    g.strokeStyle = '#f5c04a'; g.lineWidth = 8; g.beginPath(); g.arc(64,64,54,0,7); g.stroke(); g.fillStyle = '#fff'; g.font = 'bold 70px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('H', 64, 68); })}));
+  helipad.rotation.x = -Math.PI/2; helipad.position.set(hx, 0.05, hz); helipad.receiveShadow = true; city.add(helipad); helipad.userData.x = hx; helipad.userData.z = hz;
+  if (!P.inHeli){ heli.position.set(hx, 0, hz); heli.rotation.set(0, 0, 0); HS.speed = 0; HS.alt = 0; }
+  heli.visible = true; }
+function heliEnter(){ P.inHeli = true; HS.alt = 26; HS.landing = false; HS.speed = 0; player.visible = false;
+  toast('Vzlétáš! W dopředu, A/D zatáčení, mezerník výš, C níž, F přistát.', '#6cb6ff'); }
+function heliLand(){ if (collide(heli.position.x, heli.position.z, 3)){ toast('Tady přistát nejde. Leť nad silnici, park nebo heliport.', '#ff9b42'); return; }
+  HS.landing = true; toast('Přistávám…', '#6cb6ff'); }
+function updateHeli(dt, fwd, back, left, right){
+  if (!HS.landing){ if (key(' ')) HS.alt = Math.min(110, HS.alt + 22*dt); if (key('c')) HS.alt = Math.max(4, HS.alt - 22*dt); }
+  else HS.alt = 0;
+  heli.position.y = lerp(heli.position.y, HS.alt, Math.min(1, dt*(HS.landing ? 1.2 : 1.6)));
+  const target = heli.position.y > 2.5 && !HS.landing ? (fwd - back*0.6)*36 : 0;
+  HS.speed = lerp(HS.speed, target, Math.min(1, dt*1.1));
+  heli.rotation.y += (left - right)*dt*1.7;
+  heli.position.x -= Math.sin(heli.rotation.y)*HS.speed*dt; heli.position.z -= Math.cos(heli.rotation.y)*HS.speed*dt;
+  const lim = EXT + 280; heli.position.x = clamp(heli.position.x, -lim, lim); heli.position.z = clamp(heli.position.z, -lim, lim);
+  heli.userData.body.rotation.x = lerp(heli.userData.body.rotation.x, -HS.speed*0.006, 0.1);
+  heli.userData.body.rotation.z = lerp(heli.userData.body.rotation.z, (left - right)*0.12, 0.1);
+  P.x = heli.position.x; P.z = heli.position.z; P.rot = heli.rotation.y; P.speed = HS.speed; player.visible = false;
+  S.stats.km += Math.abs(HS.speed)*dt/100;
+  if (HS.landing && heli.position.y < 0.12){ heli.position.y = 0; P.inHeli = false; HS.landing = false; HS.speed = 0; P.speed = 0; player.visible = true;
+    P.x = heli.position.x + Math.cos(heli.rotation.y)*3.2; P.z = heli.position.z - Math.sin(heli.rotation.y)*3.2; toast('Přistál jsi. Vrtulník tu na tebe počká.', '#6cb6ff'); }
+}
+function updateHeliFx(dt){
+  heli.visible = !!S.heli && world === 'city' && mode === 'city' && running;
+  const spin = P.inHeli || heli.position.y > 0.05 ? 28 : 0; heli.userData.rotor.rotation.y += dt*spin; heli.userData.tail.rotation.x += dt*spin*1.5; }
+
+// ---------- street races ----------
+let race = null;
+const GATE_GEO = new THREE.TorusGeometry(5.2, 0.45, 10, 40);
+function raceStops(){ const a = []; for (let i=-N; i<=N+1; i++) a.push((i-0.5)*CELL); return a; }
+function startRace(){
+  if (race){ toast('Už závodíš!'); return; }
+  if (world !== 'city' || mode !== 'city'){ toast('Závodit jde jen venku ve městě.', '#ff9b42'); return; }
+  if (!P.inCar){ toast('Na závod musíš sedět v autě!', '#ff9b42'); return; }
+  if (job){ toast('Nejdřív dokonči nebo zruš zakázku.', '#ff9b42'); return; }
+  if (!spend(100)) return;
+  const X = raceStops(); const nearest = v => X.reduce((b,c) => Math.abs(c-v) < Math.abs(b-v) ? c : b, X[0]);
+  let ix = X.indexOf(nearest(car.position.x)), iz = X.indexOf(nearest(car.position.z));
+  const start = {x:X[ix], z:X[iz]}; const pts = []; let axis = Math.random() < 0.5;
+  for (let k=0; k<8; k++){
+    for (let tr=0; tr<12; tr++){ const step = (1 + (Math.random()*2|0))*(Math.random() < 0.5 ? -1 : 1); const ni = (axis ? ix : iz) + step;
+      if (ni >= 0 && ni < X.length){ if (axis) ix = ni; else iz = ni; break; } }
+    pts.push({x:X[ix], z:X[iz], ax:axis}); axis = !axis; }
+  const gates = pts.map((p, i) => { const g = new THREE.Mesh(GATE_GEO, new THREE.MeshBasicMaterial({color: i === pts.length-1 ? 0x4fe3b0 : 0xf5c04a, transparent:true, opacity: i === 0 ? 0.95 : 0.25}));
+    g.position.set(p.x, 5.4, p.z); g.rotation.y = p.ax ? Math.PI/2 : 0; city.add(g); return g; });
+  const rival = makeCar(2, '#e63946'); rival.position.set(start.x + 3, 0, start.z + 3); city.add(rival);
+  const rl = label('SOUPEŘ', '#e63946'); rl.scale.set(5, 1.25, 1); city.add(rl);
+  race = {pts, gates, idx:0, rival, rl, ai:{seg:0, from:{x:rival.position.x, z:rival.position.z}, d:0}, count:3.5, t:0,
+    v: Math.max(20, CARS[S.car].speed*0.86), prize: Math.round((450 + S.day*40)*(1 + S.car*0.4))};
+  toast(`🏁 Závod! Projeď 8 bran dřív než soupeř. Výhra ${fmt(race.prize)}.`, '#f5c04a');
+}
+function endRace(won, why){
+  if (!race) return;
+  race.gates.forEach(g => g.parent && g.parent.remove(g)); if (race.rival.parent) race.rival.parent.remove(race.rival); if (race.rl.parent) race.rl.parent.remove(race.rl);
+  if (won){ S.money += race.prize; S.racesWon = (S.racesWon||0) + 1; S.rep = Math.min(100, S.rep + 2); sfx('quest'); toast(`🏆 Vyhrál jsi závod za ${race.t.toFixed(1).replace('.',',')} s! +${fmt(race.prize)}`, '#4fe3b0'); }
+  else if (why) toast(why, '#ff6b6b');
+  race = null; jobBeacon.visible = false; }
+function updateRace(dt){
+  if (!race) return;
+  if (world !== 'city' || mode !== 'city'){ race = null; return; }
+  if (!P.inCar){ endRace(false, 'Vystoupil jsi z auta. Závod skončil.'); return; }
+  const chip = $('#hJobChip');
+  if (race.count > 0){ const before = Math.ceil(race.count); race.count -= dt; const now = Math.ceil(race.count);
+    if (now !== before && now > 0){ toast(now + '…', '#f5c04a'); sfx('click'); } if (race.count <= 0){ toast('START!', '#4fe3b0'); sfx('horn'); }
+    chip.hidden = false; $('#hJob').textContent = 'Závod za ' + Math.max(0, Math.ceil(race.count)); }
+  else {
+    race.t += dt;
+    // rival follows the gates along the streets
+    const ai = race.ai; const to = race.pts[ai.seg];
+    if (to){ const dx = to.x - race.rival.position.x, dz = to.z - race.rival.position.z, d = Math.hypot(dx, dz), stepv = race.v*dt;
+      if (d <= stepv){ race.rival.position.x = to.x; race.rival.position.z = to.z; ai.seg++; }
+      else { race.rival.position.x += dx/d*stepv; race.rival.position.z += dz/d*stepv; race.rival.rotation.y = Math.atan2(-dx, -dz); }
+      race.rival.userData.wheels.forEach(w => w.rotation.x -= race.v*dt/0.42); }
+    race.rl.position.set(race.rival.position.x, 3.6, race.rival.position.z);
+    // player gates
+    const g = race.pts[race.idx];
+    if (Math.hypot(car.position.x - g.x, car.position.z - g.z) < 7.5){
+      race.gates[race.idx].material.opacity = 0.08; race.idx++; sfx('click');
+      if (race.idx >= race.pts.length){ endRace(ai.seg <= race.pts.length - 1 || ai.seg < race.pts.length, null); return; }
+      race.gates[race.idx].material.opacity = 0.95; }
+    if (ai.seg >= race.pts.length && race){ endRace(false, 'Soupeř dojel do cíle první. Zkus to znovu, nitro pomáhá!'); return; }
+    if (race.t > 150){ endRace(false, 'Závod trval moc dlouho a skončil.'); return; }
+    const ahead = race.idx > ai.seg || (race.idx === ai.seg && Math.hypot(car.position.x-g.x, car.position.z-g.z) < Math.hypot(race.rival.position.x-g.x, race.rival.position.z-g.z));
+    chip.hidden = false; $('#hJob').textContent = `Závod · brána ${race.idx+1}/8 · ${ahead ? '1.' : '2.'} místo`; chip.classList.toggle('over', !ahead); }
+  const ng = race.pts[race.idx]; if (ng){ jobBeacon.visible = true; jobBeacon.position.set(ng.x, 40, ng.z); jobBeacon.material.opacity = 0.35; }
+  race.gates.forEach(g => g.rotation.z += dt*0.6);
+}
+
+// ---------- wardrobe ----------
+const SUITS = [['#1f2a3a','Tmavě modrý'],['#111418','Černý'],['#7a1f2b','Vínový'],['#2e5e3a','Zelený'],['#c9a227','Zlatý'],['#f2f2f2','Bílý'],['#6b4fa8','Fialový'],['#d35400','Oranžový'],['#2a9d8f','Tyrkysový'],['#e75480','Růžový']];
+const HATS = [{id:'none', n:'Bez čepice', c:0}, {id:'cap', n:'Kšiltovka', c:30}, {id:'hat', n:'Klobouk', c:150}, {id:'top', n:'Cylindr', c:1200}, {id:'crown', n:'Koruna', c:0, req:'land'}];
+const hatGroup = new THREE.Group(); hatGroup.position.y = 2.25; player.add(hatGroup);
+function applyLook(){
+  const L = S.look || (S.look = {suit:'#1f2a3a', hat:'none', hats:{none:1}});
+  suit.color.set(L.suit);
+  while (hatGroup.children.length) hatGroup.remove(hatGroup.children[0]);
+  if (L.hat === 'cap'){ const m = M(0xe63946); const top = new THREE.Mesh(new THREE.SphereGeometry(0.35, 18, 10, 0, Math.PI*2, 0, Math.PI/2), m); top.position.y = 0.05; hatGroup.add(top); box(0.42, 0.05, 0.32, m, 0, 0.06, -0.38, hatGroup); }
+  if (L.hat === 'hat'){ const m = M(0x6b4a2f); cyl(0.3, 0.32, 0.32, m, 0, 0.2, 0, hatGroup, 18); cyl(0.55, 0.55, 0.04, m, 0, 0.05, 0, hatGroup, 24); }
+  if (L.hat === 'top'){ const m = M(0x111111); cyl(0.3, 0.3, 0.7, m, 0, 0.4, 0, hatGroup, 18); cyl(0.5, 0.5, 0.04, m, 0, 0.06, 0, hatGroup, 24); cyl(0.31, 0.31, 0.1, M(0xd23b3b), 0, 0.15, 0, hatGroup, 18); }
+  if (L.hat === 'crown'){ const m = M(0xf5c04a, {metalness:.9, roughness:.2, emissive:0x7a5a00, emissiveIntensity:.3}); cyl(0.3, 0.3, 0.2, m, 0, 0.15, 0, hatGroup, 18);
+    for (let i=0;i<6;i++){ const a = i/6*Math.PI*2; const sp = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.25, 6), m); sp.position.set(Math.cos(a)*0.27, 0.37, Math.sin(a)*0.27); hatGroup.add(sp); } }
+}
+function wardrobeApp(){ const L = S.look || {suit:'#1f2a3a', hat:'none', hats:{none:1}};
+  return phHead('Šatník') + `<div class="mini"><b>Barva obleku · $80</b><div class="d">Vyber barvu a hned ji uvidíš na sobě.</div>
+    <div class="row">${SUITS.map(([c,n]) => `<button class="sw ${L.suit===c?'on':''}" style="background:${c};width:38px;height:38px" data-act="suit" data-v="${c}" aria-label="${n} oblek" title="${n}"></button>`).join('')}</div></div>
+    <div class="mini"><b>Čepice a klobouky</b>${HATS.map(hh => { const own = L.hats[hh.id], on = L.hat === hh.id, lock = hh.req && !S.partners[hh.req];
+      return `<div class="row2"><span>${hh.n}${hh.req ? ' (jen pro vládce země)' : ''}</span>${on ? '<span class="d" style="color:var(--mint)">Nosíš ✓</span>' : lock ? '<span class="d">Zamčeno</span>' : `<button class="btn sm ${own?'alt':''}" data-act="hat" data-v="${hh.id}">${own ? 'Nasadit' : 'Koupit · ' + fmt(hh.c)}</button>`}</div>`; }).join('')}</div>`; }
+function raceApp(){ return phHead('Závody') + `<div class="widget"><div class="d">Vyhrané závody</div><b style="font-size:30px;color:var(--gold)">${S.racesWon||0}</b></div>
+  <div class="mini"><b>🏁 Pouliční závod</b><div class="d">Sedni do auta, začni závod a projeď 8 bran dřív než červené auto soupeře. Další bránu ukazuje zelený paprsek. Startovné $100, výhra se zvětšuje s lepším autem. Nitro (N) hodně pomůže, ale pozor na radary!</div>
+  ${race ? '<button class="btn sm alt" data-act="raceQuit">Vzdát závod</button>' : '<button class="btn sm" data-act="race">Začít závod · $100</button>'}</div>`; }
+
+// ---------- hooks ----------
+function moreCity(){ race = null; spawnCoins(); placeHeli(); }
+function moreAnimate(dt, t){ updateCoins(dt, t); updateNitro(dt); updateHeliFx(dt); if (running) updateRace(dt); }
+function carExtrasHtml(){ return `<div class="grid" style="margin-top:12px">
+  <div class="item ${S.nitroKit?'done':''}"><div class="t">Nitro</div><div class="d">Při jízdě drž N: obrovské zrychlení a modré plameny z výfuku. Nádrž s nitrem se sama doplňuje.</div>${S.nitroKit ? '<div class="d" style="color:var(--mint)">Namontováno ✓</div>' : '<button class="btn" id="buyNitro">Koupit · $5 000</button>'}</div>
+  <div class="item ${S.heli?'done':''}"><div class="t">Vrtulník</div><div class="d">Létej nad městem! Stojí na heliportu u dálnice (žluté H na minimapě). W dopředu, A/D zatáčení, mezerník výš, C níž, F přistát.</div>${S.heli ? '<div class="d" style="color:var(--mint)">Tvůj ✓</div>' : '<button class="btn" id="buyHeli">Koupit · $250 000</button>'}</div></div>`; }
+function bindCarExtras(b){
+  const n = b.querySelector('#buyNitro'); if (n) n.onclick = () => { if (spend(5000)){ S.nitroKit = 1; S.nitro = 100; toast('Nitro namontováno! Při jízdě drž N.', '#6cb6ff'); renderCars(); } };
+  const h = b.querySelector('#buyHeli'); if (h) h.onclick = () => { if (spend(250000)){ S.heli = 1; placeHeli(); toast('Máš vrtulník! Stojí na heliportu u dálnice.', '#6cb6ff'); renderCars(); } }; }
+
 // ---------- phone ----------
 const APPS = [
   {id:'quests', n:'Úkoly', i:'🏆', c:'#c9972b'}, {id:'stocks', n:'Burza', i:'📈', c:'#1f7a6e'}, {id:'team', n:'Tým', i:'👥', c:'#2d6cb5'}, {id:'ads', n:'Reklama', i:'📣', c:'#c2447a'},
   {id:'jobs', n:'Zakázky', i:'📦', c:'#c96a1e'}, {id:'cal', n:'Kalendář', i:'📅', c:'#b8323c'}, {id:'msgs', n:'Zprávy', i:'💬', c:'#2a9d6f'}, {id:'bank', n:'Banka', i:'🏦', c:'#8a6d1c'},
-  {id:'map', n:'Mapa', i:'🗺', c:'#3a5f8a'}, {id:'online', n:'Kamarád', i:'🌐', c:'#7b3fb5'}, {id:'stats', n:'Statistiky', i:'📊', c:'#5b4fa8'}, {id:'settings', n:'Nastavení', i:'⚙', c:'#4b5563'},
+  {id:'map', n:'Mapa', i:'🗺', c:'#3a5f8a'}, {id:'online', n:'Kamarád', i:'🌐', c:'#7b3fb5'}, {id:'race', n:'Závody', i:'🏁', c:'#a8323a'}, {id:'wardrobe', n:'Šatník', i:'👔', c:'#3d6b4f'}, {id:'stats', n:'Statistiky', i:'📊', c:'#5b4fa8'}, {id:'settings', n:'Nastavení', i:'⚙', c:'#4b5563'},
 ];
 let phApp = 'home';
 function openPhone(){ if (!running) return; if (uiOpen) closeAll(); openPanel('#pPhone'); phApp = 'home'; renderPhone(); sfx('click'); }
@@ -1962,7 +2161,7 @@ function renderPhone(){
   if (phApp === 'stats'){ h = phHead('Statistiky') + `<div class="mini">
       <div class="row2"><span>Ujeto</span><b>${Math.floor(S.stats.km)} km</b></div><div class="row2"><span>Navštívená města</span><b>${Object.keys(S.stats.cities).length} / ${Object.keys(CITIES).length}</b></div>
       <div class="row2"><span>Obchody na schůzkách</span><b>${S.deals}</b></div><div class="row2"><span>Zakázky</span><b>${S.stats.jobs}</b></div><div class="row2"><span>Prodané obrazy</span><b>${S.sold}</b></div>
-      <div class="row2"><span>Součástky z dílny</span><b>${S.stats.parts}</b></div><div class="row2"><span>Pokuty</span><b>${S.stats.fines}</b></div><div class="row2"><span>Pobočky</span><b>${Object.keys(S.branches).length}</b></div></div>
+      <div class="row2"><span>Součástky z dílny</span><b>${S.stats.parts}</b></div><div class="row2"><span>Sebrané mince</span><b>${S.coinsTotal||0}</b></div><div class="row2"><span>Vyhrané závody</span><b>${S.racesWon||0}</b></div><div class="row2"><span>Pokuty</span><b>${S.stats.fines}</b></div><div class="row2"><span>Pobočky</span><b>${Object.keys(S.branches).length}</b></div></div>
       <div class="d">Navštívená města: ${Object.keys(S.stats.cities).map(c => (CITIES[c]||{}).n).filter(Boolean).join(', ')}</div>`; }
   if (phApp === 'settings'){ h = phHead('Nastavení') + `<div class="mini"><div class="row2"><span>Zvuk</span><button class="btn sm ${S.sound?'':'alt'}" data-act="sound">${S.sound ? 'Zapnutý' : 'Vypnutý'}</button></div>
       <div class="row2"><span>Rychlost času</span><button class="btn sm" data-act="time">${(TIME_SPEEDS[S.timeSpeed] || TIME_SPEEDS.normal).n}</button></div>
@@ -1970,6 +2169,8 @@ function renderPhone(){
       <div class="row2"><span>Rychlejší grafika (pro slabší počítač)</span><button class="btn sm ${S.lowq?'':'alt'}" data-act="lowq">${S.lowq ? 'Zapnutá' : 'Vypnutá'}</button></div></div>
       <div class="d">Ovládání: W A S D chůze a jízda · E použít · F auto · M mapa · T mobil · H klakson · P pauza</div>`; }
   if (phApp === 'online') h = onlineApp();
+  if (phApp === 'race') h = raceApp();
+  if (phApp === 'wardrobe') h = wardrobeApp();
   const keepChat = $('#chatIn') ? $('#chatIn').value : '', keepCode = $('#codeIn') ? $('#codeIn').value : '';
   sc.innerHTML = h;
   if ($('#chatIn')) $('#chatIn').value = keepChat; if ($('#codeIn')) $('#codeIn').value = keepCode;
@@ -1993,6 +2194,10 @@ function phoneAct(act, v){
   if (act === 'sound'){ S.sound = !S.sound; if (S.sound) initAudio(); }
   if (act === 'shadows'){ S.shadows = S.shadows === false; applySettings(); }
   if (act === 'lowq'){ S.lowq = !S.lowq; applySettings(); }
+  if (act === 'race'){ closeAll(); startRace(); return; }
+  if (act === 'raceQuit'){ endRace(false, 'Vzdal jsi závod.'); }
+  if (act === 'suit'){ if (S.look.suit !== v && spend(80)){ S.look.suit = v; applyLook(); toast('Nový oblek ti sluší!', '#4fe3b0'); } }
+  if (act === 'hat'){ const ht = HATS.find(x => x.id === v); if (S.look.hats[v]){ S.look.hat = v; applyLook(); } else if (spend(ht.c)){ S.look.hats[v] = 1; S.look.hat = v; applyLook(); toast(`Nová pokrývka hlavy: ${ht.n}!`, '#4fe3b0'); } }
   if (act === 'time'){ const order = ['slow','normal','fast']; S.timeSpeed = order[(order.indexOf(S.timeSpeed || 'normal') + 1) % 3]; applySettings(); toast('Rychlost času: ' + TIME_SPEEDS[S.timeSpeed].n, '#9fb0c8'); }
   if (act === 'host'){ netStart(true); }
   if (act === 'join'){ const c = ($('#codeIn') ? $('#codeIn').value : '').trim().toUpperCase(); if (c.length < 4){ toast('Napiš kód hry od kamaráda.', '#ff9b42'); return; } netStart(false, c); }
@@ -2090,11 +2295,14 @@ function update(dt){
     animWalk(sp, dt);
     camPos.lerp(V.set(P.x, 9.5, P.z + 7.5), 1 - Math.pow(0.01, dt)); camera.position.copy(camPos);
     camLook.lerp(V.set(P.x, 0.8, P.z - 1), 0.2); camera.lookAt(camLook);
+  } else if (P.inHeli){
+    updateHeli(dt, fwd, back, left, right);
   } else if (P.inCar){
-    const C = CARS[S.car]; let max = C.speed * (key('shift')?1.2:1); if (S.fuel <= 0) max = 3;
+    const C = CARS[S.car]; nitroActive = !!S.nitroKit && key('n') && S.nitro > 1 && fwd > 0 && S.fuel > 0;
+    let max = C.speed * (key('shift')?1.2:1) * (nitroActive ? 1.65 : 1); if (S.fuel <= 0) max = 3;
     const target = (fwd - back*0.5) * max;
     const grip = S.weather==='snih' ? 0.5 : S.weather==='dest' ? 0.8 : 1;
-    P.speed = lerp(P.speed, target, dt * (target===0 ? 1.2 : 1.6) * grip);
+    P.speed = lerp(P.speed, target, dt * (target===0 ? 1.2 : 1.6) * grip * (nitroActive ? 2.3 : 1));
     const steer = (left - right) * dt * 1.9 * (0.6 + 0.4*grip) * clamp(Math.abs(P.speed)/10, 0, 1) * Math.sign(P.speed||1);
     car.rotation.y += steer;
     const nx = car.position.x - Math.sin(car.rotation.y)*P.speed*dt, nz = car.position.z - Math.cos(car.rotation.y)*P.speed*dt;
@@ -2119,15 +2327,17 @@ function update(dt){
   }
   if (mode === 'city'){
     if (!drag) P.camYaw = lerp(P.camYaw, 0, dt*1.5);
-    const tgt = P.inCar ? car.position : player.position; const yaw = (P.inCar ? car.rotation.y : P.rot) + P.camYaw;
-    const dist = P.inCar ? 13 + Math.abs(P.speed)*0.12 : 10, hgt = P.inCar ? 6 : 5.5;
+    const tgt = P.inHeli ? heli.position : P.inCar ? car.position : player.position; const yaw = (P.inHeli ? heli.rotation.y : P.inCar ? car.rotation.y : P.rot) + P.camYaw;
+    const dist = P.inHeli ? 17 : P.inCar ? 13 + Math.abs(P.speed)*0.12 : 10, hgt = P.inHeli ? heli.position.y + 7 : P.inCar ? 6 : 5.5;
     camPos.lerp(V.set(tgt.x + Math.sin(yaw)*dist, hgt, tgt.z + Math.cos(yaw)*dist), 1 - Math.pow(0.002, dt));
-    camera.position.copy(camPos); camLook.lerp(V.set(tgt.x, 2.6, tgt.z), 0.25); camera.lookAt(camLook);
+    camera.position.copy(camPos); camLook.lerp(V.set(tgt.x, P.inHeli ? heli.position.y + 1.5 : 2.6, tgt.z), 0.25); camera.lookAt(camLook);
   }
   // prompt
   const z = nearZone(); const pr = $('#prompt'); const am = activeMeeting();
   if (z){ const isMeet = am && ((am.loc === z.id && z.id !== 'office') || (z.id === 'meet' && am.loc === 'office'));
     pr.hidden = false; pr.innerHTML = `<kbd>E</kbd>${isMeet ? 'Schůzka: ' + am.who : z.text.charAt(0) + z.text.slice(1).toLowerCase()}`; }
+  else if (mode==='city' && P.inHeli){ pr.hidden = false; pr.innerHTML = `<kbd>F</kbd>Přistát · <kbd>Mezerník</kbd> výš · <kbd>C</kbd> níž`; }
+  else if (mode==='city' && !P.inCar && S.heli && heli.visible && heli.position.y < 0.5 && Math.hypot(heli.position.x-P.x, heli.position.z-P.z) < 5.5){ pr.hidden = false; pr.innerHTML = `<kbd>F</kbd>Nastoupit do vrtulníku`; }
   else if (mode==='city' && !P.inCar && Math.hypot(car.position.x-P.x, car.position.z-P.z) < 4.5){ pr.hidden = false; pr.innerHTML = `<kbd>F</kbd>Nasednout do auta`; }
   else pr.hidden = true;
   saveT += dt; if (saveT > 8){ saveT = 0; save(); }
