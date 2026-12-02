@@ -33,6 +33,7 @@ Otevři `index.html` v prohlížeči (potřebuje internet kvůli knihovně three
 - náhodné události (konkurence, virální video, výpadek proudu…)
 - pes, který s tebou chodí všude
 - úrovně a XP (od Začátečníka po Legendu), ohňostroje, mraky, záře světel v noci a hudba na pozadí
+- sídla partnerů: Originál Studio v Los Angeles, Volta Motors v Berlíně a NOVA Space v Miami – spojení se domlouvá osobně
 - zlaté mince po ulicích, pouliční závody s branami, nitro, vrtulník a šatník (oblek a čepice)
 
 ## Hraní s kamarádem online

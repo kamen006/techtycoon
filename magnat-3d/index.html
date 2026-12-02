@@ -487,6 +487,33 @@ function box(w,h,d,mat,x=0,y=0,z=0,parent){ const m = new THREE.Mesh(BOX, mat); 
   m.castShadow = true; m.receiveShadow = true; if (parent) parent.add(m); return m; }
 function cyl(rt,rb,h,mat,x,y,z,parent,seg=16){ const m = new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg), mat); m.position.set(x,y,z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; }
 function limb(w,h,d,mat,x,y,z,parent){ const p = new THREE.Group(); p.position.set(x,y,z); parent.add(p); box(w,h,d,mat,0,-h/2,0,p); return p; }
+// ---------- rounded shapes (less blocky look) ----------
+const GEO = {}; const gk = (k, f) => GEO[k] || (GEO[k] = f());
+function rlimb(r, h, mat, x, y, z, parent, endMat){ const p = new THREE.Group(); p.position.set(x, y, z); parent.add(p);
+  const c = new THREE.Mesh(gk('c'+r+'_'+h, () => new THREE.CylinderGeometry(r, r*0.88, h, 12)), mat); c.position.y = -h/2; c.castShadow = true; p.add(c);
+  const top = new THREE.Mesh(gk('s'+r, () => new THREE.SphereGeometry(r, 12, 8)), mat); p.add(top);
+  const end = new THREE.Mesh(gk('s'+r, () => new THREE.SphereGeometry(r, 12, 8)), endMat || mat); end.position.y = -h; end.scale.setScalar(endMat ? 1.1 : 0.9); end.castShadow = true; p.add(end);
+  return p; }
+function torso(rTop, rBot, h, mat, y, parent){
+  const c = new THREE.Mesh(gk('t'+rTop+'_'+rBot+'_'+h, () => new THREE.CylinderGeometry(rTop, rBot, h, 18)), mat); c.position.y = y; c.scale.z = 0.62; c.castShadow = true; parent.add(c);
+  const sh = new THREE.Mesh(gk('sh'+rTop, () => new THREE.SphereGeometry(rTop, 18, 10, 0, Math.PI*2, 0, Math.PI/2)), mat); sh.position.y = y + h/2; sh.scale.set(1, 0.45, 0.62); sh.castShadow = true; parent.add(sh);
+  const bt = new THREE.Mesh(gk('sh'+rBot+'b', () => new THREE.SphereGeometry(rBot, 18, 10, 0, Math.PI*2, Math.PI/2, Math.PI/2)), mat); bt.position.y = y - h/2; bt.scale.set(1, 0.35, 0.62); parent.add(bt);
+  return c; }
+function roundRect(x0, y0, w, h, r){ const s = new THREE.Shape(); r = Math.min(r, w/2, h/2);
+  s.moveTo(x0+r, y0); s.lineTo(x0+w-r, y0); s.quadraticCurveTo(x0+w, y0, x0+w, y0+r); s.lineTo(x0+w, y0+h-r); s.quadraticCurveTo(x0+w, y0+h, x0+w-r, y0+h);
+  s.lineTo(x0+r, y0+h); s.quadraticCurveTo(x0, y0+h, x0, y0+h-r); s.lineTo(x0, y0+r); s.quadraticCurveTo(x0, y0, x0+r, y0); return s; }
+function extrudeAcross(shape, width, bevel){ // shape drawn in side view (x = towards the front), extruded across the car's width
+  const d = Math.max(0.05, width - bevel*2);
+  const geo = new THREE.ExtrudeGeometry(shape, {depth:d, bevelEnabled:true, bevelThickness:bevel, bevelSize:bevel, bevelSegments:3, curveSegments:10});
+  geo.translate(0, 0, -d/2); geo.rotateY(Math.PI/2); return geo; }
+function carGeos(type){ return gk('car'+type, () => { const C = CARS[type], b = 0.12;
+  const bh = C.h*0.7, y0 = 0.75 - bh/2;
+  const body = extrudeAcross(roundRect(-C.l/2 + b, y0 + b, C.l - 2*b, bh - 2*b, 0.32), C.w, b);
+  const cl = C.l*(type>=2 ? 0.42 : 0.52), ox = -(type>=2 ? 0.25 : 0.1), cy0 = 0.75 + bh/2 - 0.08, cy1 = 0.75 + C.h*0.93;
+  const s = new THREE.Shape(); s.moveTo(-cl/2 + ox, cy0); s.lineTo(cl/2 + ox, cy0); s.lineTo(cl/2 + ox - cl*0.3, cy1 - b); s.lineTo(-cl/2 + ox + cl*0.12, cy1 - b); s.closePath();
+  const cabin = extrudeAcross(s, C.w*0.84, b);
+  return {body, cabin}; }); }
+
 function sign(text,color,x,y,z,p,sx=12){ const l = label(text,color); l.position.set(x,y,z); l.scale.set(sx,sx/4,1); p.add(l); return l; }
 
 // ================= world =================
@@ -522,7 +549,7 @@ function tree(x,z,col,palm,parent){
   if (palm){ const trunk = box(0.5,7,0.5,cm(0x8a6a44),0,3.5,0,g); trunk.rotation.z = 0.1;
     for(let i=0;i<6;i++){ const a = i*Math.PI/3; const leaf = box(4,0.15,0.9,cm(col),Math.cos(a)*1.6,7,-Math.sin(a)*1.6,g); leaf.rotation.y = a; leaf.rotation.z = -0.35; } }
   else { box(0.45,2.4,0.45,cm(0x6b4a2f),0,1.2,0,g);
-    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.8,1), M(col,{flatShading:true})); crown.position.y = 3.6; crown.castShadow = true; g.add(crown);
+    const crown = new THREE.Mesh(gk('crown', () => new THREE.SphereGeometry(1.8, 14, 10)), cm(col)); crown.position.y = 3.6; crown.castShadow = true; g.add(crown);
     const c2 = crown.clone(); c2.scale.setScalar(0.7); c2.position.set(0.8,4.6,0.3); g.add(c2); }
   g.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = false; } });
   parent.add(g);
@@ -713,9 +740,9 @@ const SKINS = [0xf0c8a0,0xe0ac7e,0xc68642,0x8d5524,0xf6d5b8];
 const HEADG = new THREE.SphereGeometry(0.28,14,10), HAIRG = new THREE.SphereGeometry(0.3,14,8,0,Math.PI*2,0,Math.PI/2);
 function makePerson(shirt, pants, skinC, hairC){
   const g = new THREE.Group(); const sm = cm(shirt), pm = cm(pants), km = cm(skinC);
-  const L = [limb(0.26,0.85,0.26,pm,-0.15,0.85,0,g), limb(0.26,0.85,0.26,pm,0.15,0.85,0,g)];
-  box(0.66,0.85,0.38,sm,0,1.27,0,g);
-  const A = [limb(0.18,0.78,0.2,sm,-0.43,1.68,0,g), limb(0.18,0.78,0.2,sm,0.43,1.68,0,g)];
+  const L = [rlimb(0.13,0.8,pm,-0.15,0.86,0,g), rlimb(0.13,0.8,pm,0.15,0.86,0,g)];
+  torso(0.34, 0.29, 0.7, sm, 1.27, g);
+  const A = [rlimb(0.085,0.66,sm,-0.41,1.62,0,g,km), rlimb(0.085,0.66,sm,0.41,1.62,0,g,km)];
   const h = new THREE.Mesh(HEADG, km); h.position.y = 1.98; h.castShadow = true; g.add(h);
   const hr = new THREE.Mesh(HAIRG, cm(hairC)); hr.position.y = 2.02; g.add(hr);
   g.userData.L = L; g.userData.A = A; return g;
@@ -772,6 +799,7 @@ function buildCity(){
   if (cz && S.partners.nova) special[`${-N},${-N}`] = 'rocket';
   if (CI.air) special[`${N},${N}`] = 'airport';
   special[`${-N},${N}`] = 'landmark';
+  const phq = partnerHere(); if (phq) special['0,-2'] = 'partner';
   for(let bx=-N;bx<=N;bx++) for(let bz=-N;bz<=N;bz++){
     const x = blockC(bx), z = blockC(bz);
     const sd = side.clone(); sd.position.set(x,0.15,z); sd.receiveShadow = true; city.add(sd);
@@ -794,6 +822,7 @@ function buildCity(){
       if (sp==='market'){ buildMarket(x,z-4,city); Z('market','SUPERMARKET','#f28c28'); }
       if (sp==='police'){ buildPolice(x,z-2,city); }
       if (sp==='cinema'){ buildCinema(x,z-2,city); Z('cinema','KINO','#ff4fa0'); }
+      if (sp==='partner'){ buildPartnerHQ(phq, x, z-3, city); zone('partner', 'SÍDLO ' + PARTNERS.find(q => q.id === phq).n.toUpperCase(), x, front, PARTNER_HQ[phq].hex); }
       if (sp==='rocket'){ buildRocket(x,z,city); Z('rocket','RAKETA','#2f6bff'); }
       if (sp==='branch'){ buildStore(x,z-4,city,!!S.branches[S.city]); Z('branch','POBOČKA','#4fe3b0'); }
       if (sp==='airport'){ buildAirport(x,z,city); zone('airport','LETIŠTĚ',x-BLOCK/2-4,z+12,'#f5c04a'); }
@@ -825,7 +854,7 @@ function buildCity(){
     radar(vert ? off : mid, vert ? mid : off, 50, city); }
   countryside(C, city);
   for(let i=0;i<120;i++){ const a = rnd()*Math.PI*2, r = EXT + 30 + rnd()*260; tree(Math.cos(a)*r, Math.sin(a)*r, C.tree, C.palm, city); }
-  for(let i=0;i<12;i++){ const a = i/12*Math.PI*2, r = EXT + 420; const hill = new THREE.Mesh(new THREE.SphereGeometry(100+rnd()*70, 16, 10), M(S.country==='ae'?0xcaa66d:0x3f6a35,{flatShading:true,roughness:1}));
+  for(let i=0;i<12;i++){ const a = i/12*Math.PI*2, r = EXT + 420; const hill = new THREE.Mesh(new THREE.SphereGeometry(100+rnd()*70, 24, 14), M(S.country==='ae'?0xcaa66d:0x3f6a35,{roughness:1}));
     hill.scale.y = 0.4; hill.position.set(Math.cos(a)*r, -8, Math.sin(a)*r); city.add(hill); }
   if (S.partners.land){ for(let i=-N;i<=N;i+=2){ const g = grp(i*CELL+CELL/2-ROAD/2-1, CELL/2+2, city);
       box(0.2,12,0.2,cm(0xdddddd),0,6,0,g); flags.push(box(4,2.6,0.05,M(0x4fe3b0,{emissive:0x4fe3b0,emissiveIntensity:.3}),2,10.5,0,g)); } }
@@ -897,7 +926,7 @@ function startTrip(to, drive){
 }
 function arrive(to, air){
   fadeDo(CITIES[to].n + ' · ' + COUNTRIES[CITIES[to].c].n, () => {
-    S.city = to; buildCity();
+    if (mode !== 'city'){ mode = 'city'; } car.visible = true; S.city = to; buildCity();
     if (air){ const ap = zones.find(z=>z.id==='airport'); P.inCar = false; P.x = ap.x-6; P.z = ap.z; P.rot = Math.PI/2; car.position.set(ap.x-6,0,ap.z+8); car.rotation.set(0,Math.PI/2,0); camPos.set(P.x+10,6,P.z); }
     else { const hz = zones.find(z=>z.id==='highway'); car.position.set(EXT+22,0,hz.z+3); car.rotation.set(0,Math.PI/2,0); P.inCar = true; P.speed = 0; P.x = car.position.x; P.z = car.position.z; camPos.set(car.position.x+13,6,car.position.z); }
     P.camYaw = 0; genMeetings(true); save(); },
@@ -977,6 +1006,7 @@ function renderMap(){
     let ix = x + r + 4;
     g.font = '13px sans-serif'; g.textAlign = 'left';
     if (c.air){ g.fillStyle = '#cfe3ff'; g.fillText('✈', ix, y - r - 2); ix += 14; }
+    { const ph = Object.keys(PARTNER_HQ).find(k => PARTNER_HQ[k].city === c.id); if (ph){ g.fillStyle = PARTNER_HQ[ph].hex; g.font = 'bold 15px sans-serif'; g.fillText('★', ix, y - r - 2); g.font = '13px sans-serif'; ix += 15; } }
     if (S.branches[c.id]){ g.fillStyle = '#4fe3b0'; g.fillRect(ix, y - r - 8, 9, 9); }
     g.textAlign = 'center';
     const fs = c.size >= 4 ? 14 : c.size === 3 ? 12.5 : 11.5; g.font = `${c.size>=3?'700':'600'} ${fs}px Manrope, sans-serif`;
@@ -1047,9 +1077,9 @@ function makeCar(type, color){
   const C = CARS[type]; const g = new THREE.Group();
   const paint = M(color,{metalness:.6, roughness:.28}); const dark = cm(0x15181c,{roughness:.6});
   const glass = M(0x1a2633,{metalness:.9, roughness:.05});
-  box(C.w, C.h*0.7, C.l, paint, 0, 0.75, 0, g);
-  box(C.w*0.86, C.h*0.62, C.l*(type>=2?0.42:0.52), glass, 0, 0.75+C.h*0.62, type>=2?0.25:0.1, g);
-  if (type===0) box(C.w*0.88,0.12,C.l*0.5,paint,0,0.75+C.h*0.95,0.1,g);
+  const CG = carGeos(type);
+  const bodyM = new THREE.Mesh(CG.body, paint); bodyM.castShadow = bodyM.receiveShadow = true; g.add(bodyM);
+  const cabM = new THREE.Mesh(CG.cabin, glass); cabM.castShadow = true; g.add(cabM);
   if (type===4){ box(0.2,0.9,1.2,paint,0,1.6,C.l/2-0.6,g); box(C.w*1.5,0.08,0.8,paint,0,1.3,C.l/2-0.4,g); }
   const wheelG = new THREE.CylinderGeometry(0.42,0.42,0.32,16); wheelG.rotateZ(Math.PI/2);
   g.userData.wheels = [];
@@ -1064,12 +1094,12 @@ function makeCar(type, color){
 }
 const player = new THREE.Group(); scene.add(player);
 const suit = M(0x1f2a3a), skin = M(0xf0c8a0), shirt = M(0xffffff), tie = M(0xd23b3b);
-const legs = [limb(0.32,0.9,0.32,suit,-0.18,0.9,0,player), limb(0.32,0.9,0.32,suit,0.18,0.9,0,player)];
-box(0.8,1.0,0.45,suit,0,1.4,0,player); box(0.3,0.75,0.02,shirt,0,1.5,-0.235,player); box(0.1,0.6,0.03,tie,0,1.48,-0.25,player);
-const arms = [limb(0.22,0.85,0.25,suit,-0.52,1.82,0,player), limb(0.22,0.85,0.25,suit,0.52,1.82,0,player)];
+const legs = [rlimb(0.155,0.86,suit,-0.18,0.9,0,player), rlimb(0.155,0.86,suit,0.18,0.9,0,player)];
+torso(0.41, 0.35, 0.8, suit, 1.4, player); box(0.24,0.6,0.02,shirt,0,1.52,-0.245,player); box(0.08,0.5,0.03,tie,0,1.5,-0.26,player);
+const arms = [rlimb(0.105,0.76,suit,-0.5,1.78,0,player,skin), rlimb(0.105,0.76,suit,0.5,1.78,0,player,skin)];
 const head = new THREE.Mesh(new THREE.SphereGeometry(0.32,20,14), skin); head.position.y = 2.2; head.castShadow=true; player.add(head);
 const hair = new THREE.Mesh(new THREE.SphereGeometry(0.34,20,10,0,Math.PI*2,0,Math.PI/2), M(0x3a2618)); hair.position.y = 2.25; player.add(hair);
-box(0.5,0.35,0.12,M(0x5a3a22),0,-0.75,-0.1,arms[1]);
+box(0.5,0.35,0.12,M(0x5a3a22),0,-0.95,-0.1,arms[1]);
 
 let car = null; const carLight = new THREE.SpotLight(0xfff1d0, 0, 45, 0.5, 0.5, 1.2); scene.add(carLight); scene.add(carLight.target);
 function spawnCar(keepPos){ const old = car ? {x:car.position.x, z:car.position.z, r:car.rotation.y} : null;
@@ -1253,6 +1283,7 @@ function openZone(id){
   if (id==='lathe'||id==='weld'||id==='print'){ openWorkshop('mach', id); return; }
   if (id==='booth'){ openWorkshop('car'); return; }
   if (id==='airport'){ openPanel('#pTravel'); renderFlights(); return; }
+  if (id==='partner'){ renderPartnerVisit(); return; }
   if (id==='highway'){ if (!P.inCar){ toast('Na dálnici musíš autem. Nasedni do auta (F).', '#2a9d8f'); return; } openMap(true); return; }
   if (id==='hotel') { generic('Hotel', `<p>Pokoj na noc stojí ${fmt(200)}. Vyspíš se a ráno budeš plný energie.</p><button class="btn" id="sl">Vyspat se</button>`, b => b.querySelector('#sl').onclick = () => { if (spend(200)) { closeAll(); sleep(); } }); return; }
   if (id==='food') return renderFood();
@@ -1292,7 +1323,11 @@ function renderOffice(){
     h += `<div class="item"><div class="t">Pověst firmy · ${Math.round(S.rep)}/100</div><div class="d">Dobrá pověst zvyšuje příjem až o 20 %. Zvedneš ji dobrými obchody na schůzkách. Zmeškaná schůzka ji sníží.</div></div>`; }
   if (offTab==='part'){ PARTNERS.forEach(p => { const has = S.partners[p.id]; const locked = p.req && !S.partners[p.req];
       h += `<div class="item ${has?'done':''} ${locked?'locked':''}"><div class="t">${p.id==='land'?'Koupit celou zemi':'Spojit se s '+p.n}</div><div class="d">${p.d}</div>
-        ${has?'<div class="d" style="color:var(--mint)">Hotovo ✓</div>':locked?'<div class="d">Nejdřív předchozí krok.</div>':`<button class="btn" data-m="${p.id}">Spojit · ${fmt(p.cost)}</button>`}</div>`; }); }
+        ${PARTNER_HQ[p.id] ? `<div class="d">Sídlo: <b style="color:var(--fg)">${CITIES[PARTNER_HQ[p.id].city].n}</b> (${COUNTRIES[CITIES[PARTNER_HQ[p.id].city].c].n}). Spojení se domlouvá osobně v jejich sídle.</div>` : ''}
+        ${has ? '<div class="d" style="color:var(--mint)">Hotovo ✓ Jste spolusprávci.</div>' : locked ? '<div class="d">Nejdřív předchozí krok.</div>'
+          : !PARTNER_HQ[p.id] ? `<button class="btn" data-m="${p.id}">Spojit · ${fmt(p.cost)}</button>`
+          : S.city === PARTNER_HQ[p.id].city ? '<div class="d" style="color:var(--gold)">Jsi ve správném městě! Jdi do jejich sídla (kruh „SÍDLO“, je i na minimapě).</div>'
+          : `<button class="btn" data-fly="${p.id}">✈ Letět do ${CITIES[PARTNER_HQ[p.id].city].n} · ${fmt(flightCost(PARTNER_HQ[p.id].city))}</button>`}</div>`; }); }
   if (offTab==='cal'){ const list = S.meets.filter(m => m.day >= S.day - 1).slice(-8);
     if (!list.length) h += `<div class="item"><div class="t">Žádné schůzky</div><div class="d">Nové schůzky přibývají každé ráno.</div></div>`;
     list.forEach(m => { const st = m.state==='won' ? 'Obchod uzavřen ✓' : m.state==='lost' ? 'Klient odešel' : m.state==='missed' ? 'Zmeškáno' : m.state==='cancel' ? 'Zrušeno' : 'Čeká na tebe';
@@ -1301,6 +1336,7 @@ function renderOffice(){
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = PRODUCTS.find(x=>x.id===b.dataset.p); if (spend(prodCost(p))) {
       S.prod[p.id] = (S.prod[p.id]||0)+1; if (S.protos) S.protos--; if (S.ev && S.ev.n==='Konkurence'){ S.ev = null; setTimeout(()=>toast('Předběhl jsi konkurenci Hruška Inc.!', '#f3d36b'), 600); } toast(`${S.co} ${p.n} ${S.prod[p.id]} je na trhu!`,'#4fe3b0'); renderOffice(); } });
   const f = B.querySelector('#fup'); if (f) f.onclick = () => { if (spend(factoryCost())) { S.factory++; toast('Továrna rozšířena!','#4fe3b0'); rebuildKeepPos(); renderOffice(); } };
+  B.querySelectorAll('[data-fly]').forEach(b => b.onclick = () => { const c = PARTNER_HQ[b.dataset.fly].city; if (spend(flightCost(c))) travel(c); });
   B.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const p = PARTNERS.find(x=>x.id===b.dataset.m); if (spend(p.cost)) { S.partners[p.id] = 1;
       rebuildKeepPos(); buildInteriors();
       if (p.id==='land'){ S.won = true; closeAll(); celebrate(); } else { toast(`${S.co} + ${p.n} = jedna firma!`,'#f5c04a'); renderOffice(); } } });
@@ -1718,7 +1754,7 @@ const QUESTS = [
   {id:'bill',   n:'Reklamní hvězda', d:'Postav billboardy v nějakém městě (mobil → Reklama).', p:()=>[Object.keys(S.bill).length,1], r:2000},
   {id:'branch', n:'Síť obchodů', d:'Měj 3 pobočky.', p:()=>[Object.keys(S.branches).length,3], r:5000},
   {id:'rep',    n:'Slavný', d:'Získej pověst 80.', p:()=>[Math.round(S.rep),80], r:10000},
-  {id:'orig',   n:'První spojení', d:'Spoj se s Originál Studio.', p:()=>[S.partners.orig?1:0,1], r:20000},
+  {id:'orig',   n:'První spojení', d:'Leť do Los Angeles a spoj se s Originál Studio.', p:()=>[S.partners.orig?1:0,1], r:20000},
   {id:'far',    n:'Letec', d:'Doleť do USA, Japonska nebo Emirátů.', p:()=>[Object.keys(S.stats.cities).some(c=>CITIES[c] && COUNTRIES[CITIES[c].c].reg!=='eu')?1:0,1], r:5000},
   {id:'mil',    n:'Milionář', d:'Měj u sebe 1 000 000 $.', p:()=>[Math.floor(Math.min(S.money,1e6)),1e6], r:50000},
   {id:'coins',  n:'Sběratel', d:'Seber 10 zlatých mincí na ulicích (jsou i na minimapě).', p:()=>[S.coinsTotal||0,10], r:1000},
@@ -2230,6 +2266,56 @@ function updateBloom(){ if (!bloomPass) return; const n = night();
   bloomPass.strength = lerp(0.12, 0.9, n) + (nitroActive ? 0.25 : 0); bloomPass.threshold = lerp(0.93, 0.62, n); bloomPass.radius = 0.55; }
 
 function maxAnimate(dt, t){ updateFireworks(dt); updateClouds(dt); updateBloom(); }
+
+// ---------- partner companies: merging happens in person at their headquarters ----------
+const PARTNER_HQ = {orig:{city:'losangeles', col:0xff8fb1, hex:'#ff8fb1', label:'ORIGINÁL STUDIO'},
+                    volta:{city:'berlin', col:0xe03b3b, hex:'#ff6b6b', label:'VOLTA MOTORS'},
+                    nova:{city:'miami', col:0x2f6bff, hex:'#6c9bff', label:'NOVA SPACE'}};
+const partnerHere = () => Object.keys(PARTNER_HQ).find(k => PARTNER_HQ[k].city === S.city);
+function buildPartnerHQ(id, x, z, p){
+  const g = grp(x, z, p); const H = PARTNER_HQ[id];
+  if (id === 'orig'){
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(11, 3, 16, 56), M(0xeef3f8, {roughness:.2}));
+    ring.rotation.x = Math.PI/2; ring.scale.z = 2.2; ring.position.y = 6.6; ring.castShadow = ring.receiveShadow = true; g.add(ring);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(11, 3.05, 8, 56), M(0x9cc6ea, {roughness:.1, emissive:0x335577, emissiveIntensity:.25})); band.rotation.x = Math.PI/2; band.scale.z = 0.6; band.position.y = 6.6; g.add(band);
+    cyl(8, 8, 0.3, cm(0x5d9a45), 0, 0.3, 0, g, 40); for (let i=0;i<6;i++) tree(Math.cos(i)*4.5, Math.sin(i)*4.5, 0x3c8d2f, false, g);
+    addCollider(x, z, 30, 30); }
+  if (id === 'volta'){
+    box(32, 10, 22, M(0xf4f6f8, {roughness:.4}), 0, 5, 0, g); box(32.2, 1.4, 22.2, M(H.col), 0, 7.5, 0, g);
+    for (let i=-12;i<=12;i+=6){ const r = box(5.6, 2.2, 22, cm(0xdfe6ee), i, 11, 0, g); r.rotation.z = 0.35; }
+    for (let i=-12;i<=12;i+=4){ box(0.5, 1.6, 0.5, cm(0x1d232b), i, 0.8, 13, g); box(0.4, 0.3, 0.06, M(0x111111, {emissive:0x4fe3b0, emissiveIntensity:.8}), i, 1.3, 12.73, g); }
+    const ev = makeCar(3, '#e03b3b'); ev.position.set(-6, 0, 15.5); ev.rotation.y = 0.5; g.add(ev); dynamic.push({obj:ev, kind:'spin'});
+    addCollider(x, z, 32, 22); }
+  if (id === 'nova'){
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16, 0, Math.PI*2, 0, Math.PI/2), M(0xe8eef4, {roughness:.25})); dome.castShadow = true; g.add(dome);
+    box(4, 34, 4, M(0xc33b2f), 10, 17, -6, g); box(10, 0.6, 1.2, M(0xc33b2f), 7, 26, -6, g);
+    const w = M(0xf2f4f7, {roughness:.35}); cyl(1.8, 1.8, 24, w, 4, 13, -6, g, 20); cyl(0.01, 1.8, 6, w, 4, 28, -6, g, 20);
+    for (let i=0;i<4;i++){ const f = box(0.25, 5, 2.4, M(H.col), 4 + Math.cos(i*Math.PI/2)*2.1, 2.6, -6 + Math.sin(i*Math.PI/2)*2.1, g); f.rotation.y = -i*Math.PI/2; }
+    addCollider(x, z, 22, 22); addCollider(x + 6, z - 6, 10, 6); }
+  sign(H.label, H.hex, 0, id === 'nova' ? 38 : 17, 6, g, 18);
+}
+function renderPartnerVisit(){
+  const id = partnerHere(); if (!id) return; const p = PARTNERS.find(x => x.id === id), H = PARTNER_HQ[id];
+  if (S.partners[id]) return generic(p.n, `<div class="bubble">Vítej zpátky, šéfe! ${p.n} je teď součástí firmy ${S.co}. Jsme spolusprávci a vyděláváme spolu.</div>`);
+  if (p.req && !S.partners[p.req]){ const r = PARTNERS.find(x => x.id === p.req);
+    return generic(p.n, `<div class="bubble">Rádi vás vidíme! Ale nejdřív se spojte s ${r.n}. Jejich sídlo je v ${CITIES[PARTNER_HQ[p.req].city].n}.</div>`); }
+  const tried = S.mergeTry && S.mergeTry[id] === S.day;
+  generic('Jednání: ' + p.n, `<div class="neg"><div class="avatar" style="background:${H.hex}">${p.n[0]}</div><div><b>Vedení firmy ${p.n}</b><div class="d">Sídlo · ${CITIES[H.city].n}, ${COUNTRIES[CITIES[H.city].c].n}</div></div></div>
+    <div class="bubble">Vítejte v našem sídle! Spojení s firmou ${S.co} nás láká. Chceme za to ${fmt(p.cost)}. Co nabízíte?</div>
+    <p class="d">${p.d}</p>
+    <div class="row"><button class="btn" data-o="1">Nabídnout plnou cenu · ${fmt(p.cost)}</button>
+      <button class="btn alt" data-o="0.9" ${tried ? 'disabled' : ''}>O 10 % levněji · ${fmt(p.cost*0.9)}</button>
+      <button class="btn alt" data-o="0.75" ${tried ? 'disabled' : ''}>O 25 % levněji · ${fmt(p.cost*0.75)}</button></div>
+    <p class="d">${tried ? 'Dnes už slevu nedají. Přijď zítra, nebo zaplať plnou cenu.' : `Šance na slevu je větší s lepší pověstí (teď ${Math.round(S.rep)}) a vyšší úrovní. Slevu můžeš zkusit jednou za den.`}</p>`,
+    b => b.querySelectorAll('[data-o]').forEach(x => x.onclick = () => { const f = +x.dataset.o, price = Math.round(p.cost*f);
+      if (f < 1){ if (S.money < price){ spend(price); return; } S.mergeTry = S.mergeTry || {}; S.mergeTry[id] = S.day;
+        const chance = (f === 0.9 ? 0.35 : 0.12) + S.rep/250 + (S.level||1)*0.01;
+        if (Math.random() > chance){ toast('Vedení slevu odmítlo. Zkus plnou cenu, nebo přijď zítra.', '#ff9b42'); renderPartnerVisit(); return; } }
+      if (spend(price)) doMerge(id, f < 1); }));
+}
+function doMerge(id, discounted){ const p = PARTNERS.find(x => x.id === id); S.partners[id] = 1; closeAll(); rebuildKeepPos(); buildInteriors(); fireworks(8); sfx('quest');
+  toast(`🤝 ${S.co} + ${p.n} = jedna firma!${discounted ? ' A se slevou!' : ''} Teď jste spolusprávci.`, '#f5c04a');
+  msg(p.n, `Vítej v rodině! Od dneška jsme spolusprávci firmy ${S.co}.`); }
 
 // ---------- phone ----------
 const APPS = [
