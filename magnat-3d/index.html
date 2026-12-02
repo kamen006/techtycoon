@@ -113,7 +113,8 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
 #touch .pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:6px;pointer-events:auto}
 #touch button{background:var(--glass);border:1px solid var(--line);color:var(--fg);border-radius:12px;font-size:20px;font-weight:800;touch-action:none;user-select:none}
 #touch .acts{display:flex;gap:8px;align-items:flex-end;pointer-events:auto}
-#touch .acts button{width:64px;height:64px}
+#touch .acts{flex-wrap:wrap;justify-content:flex-end;max-width:180px}
+#touch .acts button{width:52px;height:52px}
 @media (pointer:coarse){#touch{display:flex}#help{display:none}}
 @media (max-width:640px){.chip b{font-size:15px}.bar{width:56px}.bars{grid-template-columns:auto 56px}#minimap{width:110px;height:110px}#where{bottom:calc(134px + env(safe-area-inset-bottom,0px))}}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}.spindle.run{animation:none}}
@@ -121,6 +122,32 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
 #pauseBtn{pointer-events:auto;cursor:pointer;color:var(--fg);font-family:var(--display);font-size:18px;font-weight:700;justify-content:center;align-items:center;min-width:46px}
 #pauseBtn:hover{border-color:var(--gold)}
 #pPause .card{max-width:420px}
+#phoneBtn{pointer-events:auto;cursor:pointer;color:var(--fg);font-size:20px;justify-content:center;align-items:center;min-width:46px}
+#phoneBtn:hover{border-color:var(--gold)}
+.phone{width:min(390px,100%);height:min(740px,100%);background:#05070b;border-radius:42px;padding:12px 12px 10px;box-shadow:0 30px 80px rgba(0,0,0,.6), inset 0 0 0 2px #2a3342;display:flex;flex-direction:column;gap:8px}
+.pbar{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#cfdbea;padding:2px 16px 0;font-weight:800}
+.pbar button{background:none;border:0;color:#cfdbea;font-size:16px;font-weight:800;padding:2px 6px}
+.pscreen{flex:1;border-radius:30px;overflow:auto;background:linear-gradient(165deg,#1d3557 0%,#152238 45%,#0d1117 100%);padding:16px;display:grid;align-content:start;gap:12px;min-height:0}
+.phome{align-self:center;width:120px;height:6px;border-radius:3px;background:#cfdbea;border:0;opacity:.7;padding:0}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 6px;margin-top:6px}
+.app{background:none;border:0;color:#fff;display:grid;justify-items:center;gap:6px;font-size:11px;font-weight:700;position:relative;padding:0}
+.app i{width:56px;height:56px;border-radius:17px;display:grid;place-items:center;font-style:normal;font-size:26px;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.badge{position:absolute;top:-5px;right:4px;background:#ff3b3b;color:#fff;border-radius:10px;font-size:11px;padding:1px 6px}
+.ph-h{display:flex;align-items:center;gap:10px;position:sticky;top:-16px;background:#18273f;margin:-16px -16px 0;padding:14px 16px;z-index:1}
+.ph-h h3{margin:0;font-family:var(--display);font-size:20px}
+.back{background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:10px;padding:6px 10px;font-weight:700}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mini{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:6px;min-width:0}
+.mini.done{border-color:rgba(79,227,176,.5)}
+.btn.sm{padding:6px 10px;font-size:12px}
+.up{color:var(--mint);font-weight:800} .down{color:var(--red);font-weight:800}
+.widget{background:rgba(255,255,255,.08);border-radius:20px;padding:14px 16px;display:grid;gap:4px}
+.sw2{display:flex;justify-content:space-between;align-items:center}
+.qb{height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden} .qb i{display:block;height:100%;background:var(--gold)}
+#quest{position:fixed;left:max(16px,env(safe-area-inset-left,0px));z-index:5;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:grid;gap:8px;width:min(270px,calc(100vw - 32px));pointer-events:none}
+#quest small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+#quest .q{display:grid;gap:3px} #quest .q b{font-size:13px} #quest .q span{font-size:12px;color:var(--dim);line-height:1.35}
+@media (max-width:640px){#quest{display:none}}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:39;transition:opacity .6s}
 #flash.on{opacity:.85;transition:none}
 .speed b{font-size:22px}
@@ -138,12 +165,15 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
 
 <div id="hud">
   <button class="chip" id="pauseBtn" aria-label="Pauza" title="Pauza (P)">❚❚</button>
+  <button class="chip" id="phoneBtn" aria-label="Mobil" title="Mobil (T)">📱</button>
   <div class="chip money"><small>Peníze</small><b id="hMoney">$0</b></div>
   <div class="chip"><small>Příjem / den</small><b id="hIncome">$0</b></div>
   <div class="chip"><small id="hCompanyLbl">Firma</small><b id="hCompany">—</b></div>
   <div class="chip"><small>Den · čas</small><b id="hDay">1 · 08:00</b></div>
   <div class="chip"><small>Pověst</small><b id="hRep">50</b></div>
+  <div class="chip"><small id="hSeason">Počasí</small><b id="hWx">☀ 20 °C</b></div>
   <div class="chip meet" id="hMeetChip"><small>Další schůzka</small><b id="hMeet">—</b></div>
+  <div class="chip speed" id="hJobChip" hidden><small>Zakázka</small><b id="hJob"></b></div>
   <div class="chip speed" id="hSpeedChip" hidden><small id="hLimit">Limit 50</small><b id="hSpeed">0 km/h</b></div>
   <div class="chip"><div class="bars">
     <small>Energie</small><div class="bar" id="energy"><i></i></div>
@@ -152,10 +182,11 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
     <small>Palivo</small><div class="bar" id="fuel"><i></i></div>
   </div></div>
 </div>
+<div id="quest" hidden></div>
 <div id="where">Česko</div>
 <canvas id="minimap" width="320" height="320"></canvas>
 <div id="prompt" hidden></div>
-<div id="help"><kbd>W A S D</kbd> chůze / jízda · <kbd>Shift</kbd> rychleji · <kbd>E</kbd> vstoupit / použít · <kbd>F</kbd> auto · <kbd>M</kbd> mapa · <kbd>P</kbd> pauza · <kbd>myš</kbd> táhni = rozhlížení</div>
+<div id="help"><kbd>W A S D</kbd> chůze / jízda · <kbd>Shift</kbd> rychleji · <kbd>E</kbd> vstoupit / použít · <kbd>F</kbd> auto · <kbd>M</kbd> mapa · <kbd>T</kbd> mobil · <kbd>H</kbd> klakson · <kbd>P</kbd> pauza · <kbd>myš</kbd> táhni = rozhlížení</div>
 <div id="toasts"></div>
 <div id="flash"></div>
 <div id="fade"></div>
@@ -166,7 +197,7 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
     <span></span><button data-k="w">▲</button><span></span>
     <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
   </div>
-  <div class="acts"><button data-k="m">M</button><button data-k="f">F</button><button data-k="e">E</button></div>
+  <div class="acts"><button data-k="t">📱</button><button data-k="h">📯</button><button data-k="m">M</button><button data-k="f">F</button><button data-k="e">E</button></div>
 </div>
 
 <div id="intro">
@@ -231,7 +262,14 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
   <div class="body"><p class="d">Hra stojí. Čas, peníze ani auta se nehýbou.</p>
     <button class="btn" id="resumeBtn" style="font-size:17px;padding:13px">Pokračovat ve hře</button>
     <button class="btn alt" id="saveBtn">Uložit hru</button>
+    <button class="btn alt" id="sndBtn">Zvuk: zapnutý</button>
     <button class="btn alt" id="menuBtn">Uložit a jít do hlavního menu</button></div>
+</div></div>
+
+<div class="panel" id="pPhone" hidden><div class="phone">
+  <div class="pbar"><span id="phTime">08:00</span><span id="phCo"></span><button id="phClose" aria-label="Zavřít mobil">✕</button></div>
+  <div class="pscreen" id="phScreen"></div>
+  <button class="phome" id="phHome" aria-label="Domovská obrazovka"></button>
 </div></div>
 
 <div class="panel" id="pGeneric" hidden><div class="card">
@@ -255,7 +293,7 @@ const pick = a => a[(Math.random()*a.length)|0];
 let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const hh = h => String(Math.floor(h)).padStart(2,'0') + ':' + String(Math.round((h%1)*60)).padStart(2,'0');
 function toast(msg, color){ const t = document.createElement('div'); t.className='toast'; t.textContent = msg;
-  if (color) t.style.borderLeftColor = color; const box = $('#toasts'); box.appendChild(t); while (box.children.length > 4) box.firstChild.remove(); setTimeout(()=>t.remove(), 4200); }
+  if (color) t.style.borderLeftColor = color; if (color==='#4fe3b0') sfx('cash'); else if (color==='#ff6b6b') sfx('err'); const box = $('#toasts'); box.appendChild(t); while (box.children.length > 4) box.firstChild.remove(); setTimeout(()=>t.remove(), 4200); }
 const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
 
@@ -326,10 +364,15 @@ function kmBetween(a,b){ const A = CITIES[a], B = CITIES[b], R = 6371, r = Math.
 const branchCost = id => Math.round(COUNTRIES[CITIES[id].c].branch * CITIES[id].size / 3 / 100) * 100;
 const MEET_PLACES = {office:'Kancelář (tvoje firma)', cafe:'Kavárna', bank:'Banka', townhall:'Radnice', hotel:'Hotel'};
 
+const STOCKS = [ {s:'KOLO', n:'Kolo s.r.o.', p:12, v:0.03}, {s:'MEGA', n:'MegaMarket', p:45, v:0.02}, {s:'VOLT', n:'Volta Motors', p:120, v:0.045},
+  {s:'SAKU', n:'Sakura Trade', p:60, v:0.025}, {s:'DSRT', n:'Desert Group', p:85, v:0.03}, {s:'PIXL', n:'Pixel Games', p:22, v:0.06}, {s:'HRSK', n:'Hruška Inc. (konkurence)', p:150, v:0.035} ];
+function initMarket(){ const m = {}; STOCKS.forEach(st => { let p = st.p; const h = []; for (let i=0;i<24;i++){ p *= 1 + (Math.random()-0.5)*st.v; h.push(p); } m[st.s] = {p, h}; }); return m; }
 // ================= state =================
 const fresh = () => ({ name:'Šimon', co:'Jablko', money:300, t:0.32, day:1, energy:100, hunger:10, health:100, fuel:100, rep:50,
   country:'cz', city:'praha', prod:{}, factory:0, branches:{praha:1}, partners:{}, home:0, car:0, carsOwned:{0:1}, carColor:'#c0392b',
-  tools:0, protos:0, won:false, sold:0, skill:0, groceries:2, savings:0, meets:[], meetDay:0, deals:0 });
+  tools:0, protos:0, won:false, sold:0, skill:0, groceries:2, savings:0, meets:[], meetDay:0, deals:0,
+  sound:true, shadows:true, lowq:false, weather:'jasno', temp:18, stats:{parts:0, km:0, jobs:0, cities:{praha:1}, fines:0}, quests:{}, stocks:{}, mkt:initMarket(),
+  staff:{}, bill:{}, ads:{}, ev:null, msgs:[{d:1, from:'Máma', text:'Hodně štěstí s novou firmou! Zavolej, až budeš slavný. ❤'}], unread:1, pet:0, lastH:null });
 let S = fresh();
 
 function income(){
@@ -339,6 +382,9 @@ function income(){
   m *= 1 + 0.15*(Object.keys(S.branches).length - 1);
   if (S.partners.orig) m *= 1.5;
   if (S.partners.land) m *= 3;
+  m *= 1 + 0.1*((S.staff||{}).sales||0) + 0.08*Object.keys(S.bill||{}).length;
+  if (((S.ads||{}).tv||0) >= S.day) m *= 1.25; if (((S.ads||{}).celeb||0) >= S.day) m *= 1.5;
+  if (S.ev && S.ev.until >= S.day) m *= S.ev.mult;
   m *= 0.8 + S.rep/250;
   return base * m;
 }
@@ -661,7 +707,7 @@ function updatePeds(dt){
   const carNear = mode==='city' && P.inCar && Math.abs(P.speed) > 3;
   for (const p of peds){ const b = p.userData.b;
     if (b.wait > 0){ b.wait -= dt; } else { b.u += b.v*dt*b.dir; if (Math.random() < dt*0.02) b.wait = 1 + Math.random()*3; }
-    let scared = false;
+    let scared = false; if (b.scare > 0){ b.scare -= dt; scared = true; }
     if (carNear){ const dx = car.position.x - p.position.x, dz = car.position.z - p.position.z; if (dx*dx+dz*dz < 30) scared = true; }
     b.off = lerp(b.off, scared ? 4 : 0, dt*6);
     const hs = b.hs - b.off;
@@ -758,6 +804,7 @@ function buildCity(){
     Object.assign(c.userData, {vert, dir, pos:(lane-0.5)*CELL + dir*3.2, s:(rnd()*2-1)*EXT, v:8+rnd()*8});
     city.add(c); dynamic.push({obj:c, kind:'traffic'}); }
   spawnPeds();
+  cityExtras();
   $('#where').textContent = CI.n + ' · ' + C.n;
 }
 
@@ -767,7 +814,7 @@ const hwTex = tex(128,128,(g,w,h)=>{ g.fillStyle='#2e3136'; g.fillRect(0,0,w,h);
 function buildHighway(from, to, kmv){
   if (city) scene.remove(city);
   city = new THREE.Group(); scene.add(city); colliders = []; zones = []; windowMats = []; dynamic = []; peds = []; flags = []; mills = []; rocket = null; radars = []; patrols = [];
-  world = 'highway'; const L = clamp(kmv*2.2, 450, 1400);
+  world = 'highway'; job = null; const L = clamp(kmv*2.2, 450, 1400);
   const C1 = COUNTRIES[CITIES[from].c], C2 = COUNTRIES[CITIES[to].c]; const cross = C1 !== C2;
   trip = {from, to, km:kmv, L, border: cross ? -L/2 : null, crossed:false, arriving:false};
   seed = 99 + kmv; ground.material.color.setHex(C1.ground);
@@ -810,7 +857,7 @@ function buildHighway(from, to, kmv){
 }
 function leaveCity(){ S.meets.forEach(m => { if (!m.state && m.city === S.city) m.state = 'cancel'; }); }
 function startTrip(to, drive){
-  const d = kmBetween(S.city, to); const need = d*0.1*CARS[S.car].eco;
+  const d = kmBetween(S.city, to); S.stats.km += d; const need = d*0.1*CARS[S.car].eco;
   if (need > S.fuel){ const extra = Math.ceil((need - S.fuel)*1.6); if (!spend(extra)) return; S.fuel = 20; toast(`Cesta je dlouhá, po cestě tankuješ: −${fmt(extra)}`, '#6cb6ff'); }
   else S.fuel -= need;
   closeAll(); leaveCity();
@@ -940,9 +987,9 @@ $('#mapC').addEventListener('pointerup', e => { const d = mapDrag; mapDrag = nul
   if (best && best.id !== S.city){ mapSel = best.id; renderMap(); } });
 
 // ---------- police ----------
-function flashRadar(){ const f = $('#flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); }
+function flashRadar(){ sfx('flash'); const f = $('#flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); }
 function policeStop(kmh, limit){
-  P.speed = 0; const over = Math.round(kmh - limit); const fine = 60 + over*8; S.money -= Math.min(S.money, fine); S.rep = Math.max(0, S.rep - 2); policeCD = 40;
+  P.speed = 0; sfx('siren'); S.stats.fines++; const over = Math.round(kmh - limit); const fine = 60 + over*8; S.money -= Math.min(S.money, fine); S.rep = Math.max(0, S.rep - 2); policeCD = 40;
   generic('Policejní kontrola', `<div class="neg"><div class="avatar" style="background:#3d7fd0;color:#fff">P</div><div><div style="font-weight:800">Policie</div><div class="d">Silniční kontrola</div></div></div>
     <div class="bubble">Dobrý den, řidičský průkaz prosím. Jel jste ${Math.round(kmh)} km/h, povoleno je ${limit} km/h.</div>
     <p>Pokuta: <b style="color:var(--red)">${fmt(fine)}</b> · pověst −2</p>
@@ -956,7 +1003,7 @@ function checkPolice(dt){
   for (const r of radars){ r.cd -= dt;
     if (r.cd <= 0 && Math.hypot(r.x - car.position.x, r.z - car.position.z) < 10 && kmh > limit + 4){ r.cd = 8; flashRadar();
       const fine = 40 + Math.round(kmh - limit)*5; S.money -= Math.min(S.money, fine); S.rep = Math.max(0, S.rep - 1);
-      toast(`Radar tě vyfotil! ${Math.round(kmh)} km/h místo ${limit}. Pokuta ${fmt(fine)}`, '#ff6b6b'); } }
+      S.stats.fines++; toast(`Radar tě vyfotil! ${Math.round(kmh)} km/h místo ${limit}. Pokuta ${fmt(fine)}`, '#ff6b6b'); } }
   if (policeCD <= 0 && kmh > limit + 15){ for (const p of patrols){ const w = new THREE.Vector3(); p.getWorldPosition(w);
       if (Math.hypot(w.x - car.position.x, w.z - car.position.z) < 24){ policeStop(kmh, limit); break; } } }
 }
@@ -1102,13 +1149,13 @@ function buildInteriors(){ intDyn = [];
 // ================= input =================
 const keys = {}; let uiOpen = false, paused = false;
 addEventListener('keydown', e => { const k = e.key.toLowerCase();
-  if (uiOpen){ if (k==='escape' || (k==='p' && paused)) closeAll(); return; }
+  if (uiOpen){ if (k==='escape' || (k==='p' && paused) || (k==='t' && !$('#pPhone').hidden)) closeAll(); return; }
   if ((k==='p' || k==='escape') && running){ pauseGame(); return; }
   if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
-  keys[k] = true; if (k==='e' && !e.repeat) interact(); if (k==='f' && !e.repeat) toggleCar(); if (k==='m' && !e.repeat && running) openMap(false); });
+  keys[k] = true; if (k==='e' && !e.repeat) interact(); if (k==='f' && !e.repeat) toggleCar(); if (k==='m' && !e.repeat && running) openMap(false); if (k==='t' && !e.repeat && running) openPhone(); if (k==='h' && !e.repeat && running) horn(); });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 document.querySelectorAll('#touch button').forEach(b => { const k = b.dataset.k;
-  b.addEventListener('pointerdown', e => { e.preventDefault(); if (uiOpen) return; keys[k] = true; if (k==='e') interact(); if (k==='f') toggleCar(); if (k==='m' && running) openMap(false); });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); if (uiOpen) return; keys[k] = true; if (k==='e') interact(); if (k==='f') toggleCar(); if (k==='m' && running) openMap(false); if (k==='t' && running) openPhone(); if (k==='h' && running) horn(); });
   for (const ev of ['pointerup','pointerleave','pointercancel']) b.addEventListener(ev, () => keys[k] = false); });
 let drag = null;
 canvas.addEventListener('pointerdown', e => { drag = {x:e.clientX, yaw:P.camYaw}; });
@@ -1215,7 +1262,7 @@ function renderOffice(){
       h += `<div class="item ${m.state==='won'?'done':''} ${m.state==='missed'||m.state==='lost'?'late':''}"><div class="t">Den ${m.day} · ${hh(m.h)} · ${MEET_PLACES[m.loc]}</div><div class="d">${(CITIES[m.city]||{}).n||''}</div><div class="d">${m.who} (${m.firm})<br>${m.topic}</div><div class="d"><b style="color:var(--fg)">${st}</b></div></div>`; }); }
   B.innerHTML = h + '</div>';
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = PRODUCTS.find(x=>x.id===b.dataset.p); if (spend(prodCost(p))) {
-      S.prod[p.id] = (S.prod[p.id]||0)+1; if (S.protos) S.protos--; toast(`${S.co} ${p.n} ${S.prod[p.id]} je na trhu!`,'#4fe3b0'); renderOffice(); } });
+      S.prod[p.id] = (S.prod[p.id]||0)+1; if (S.protos) S.protos--; if (S.ev && S.ev.n==='Konkurence'){ S.ev = null; setTimeout(()=>toast('Předběhl jsi konkurenci Hruška Inc.!', '#f3d36b'), 600); } toast(`${S.co} ${p.n} ${S.prod[p.id]} je na trhu!`,'#4fe3b0'); renderOffice(); } });
   const f = B.querySelector('#fup'); if (f) f.onclick = () => { if (spend(factoryCost())) { S.factory++; toast('Továrna rozšířena!','#4fe3b0'); rebuildKeepPos(); renderOffice(); } };
   B.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const p = PARTNERS.find(x=>x.id===b.dataset.m); if (spend(p.cost)) { S.partners[p.id] = 1;
       rebuildKeepPos(); buildInteriors();
@@ -1248,9 +1295,11 @@ function renderFuel(){ const need = 100 - S.fuel; const ev = CARS[S.car].eco < 0
 function renderMarket(){ generic('Supermarket', `<p>Jídlo domů je levnější než restaurace. Doma ho najdeš v lednici. Teď máš doma <b>${S.groceries}</b> jídel.</p>
   <div class="grid"><div class="item"><div class="t">Nákup na 3 dny</div><div class="d">6 jídel do lednice.</div><button class="btn" data-g="6" data-c="30">Koupit · $30</button></div>
   <div class="item"><div class="t">Velký nákup</div><div class="d">15 jídel do lednice.</div><button class="btn" data-g="15" data-c="65">Koupit · $65</button></div>
-  <div class="item"><div class="t">Svačina</div><div class="d">Sníš hned: hlad −20 %.</div><button class="btn alt" id="sv">Koupit · $4</button></div></div>`,
+  <div class="item"><div class="t">Svačina</div><div class="d">Sníš hned: hlad −20 %.</div><button class="btn alt" id="sv">Koupit · $4</button></div>
+  <div class="item"><div class="t">Štěně</div><div class="d">Věrný kamarád, který s tebou bude chodit všude.</div>${S.pet ? '<div class="d" style="color:var(--mint)">Už máš psa ✓</div>' : '<button class="btn" id="dog">Koupit · $400</button>'}</div></div>`,
   b => { b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { if (spend(+x.dataset.c)){ S.groceries += +x.dataset.g; toast(`Nakoupeno. Doma máš ${S.groceries} jídel.`,'#f28c28'); renderMarket(); } });
-    b.querySelector('#sv').onclick = () => { if (spend(4)){ S.hunger = Math.max(0,S.hunger-20); toast('Svačina.'); } }; }); }
+    b.querySelector('#sv').onclick = () => { if (spend(4)){ S.hunger = Math.max(0,S.hunger-20); toast('Svačina.'); } };
+    const dg = b.querySelector('#dog'); if (dg) dg.onclick = () => { if (spend(400)){ S.pet = 1; sfx('bark'); toast('Máš psa! Bude s tebou chodit všude. Zmáčkni H a zaštěká.', '#f3d36b'); renderMarket(); } }; }); }
 function renderBank(){ generic('Banka', `<p>Spořicí účet: <b>${fmt(S.savings)}</b>. Každý den dostaneš 2 % úrok.</p>
   <div class="row"><button class="btn" id="dp">Uložit polovinu peněz</button><button class="btn alt" id="wd">Vybrat všechno</button></div>`,
   b => { b.querySelector('#dp').onclick = () => { const v = Math.floor(S.money/2); S.money -= v; S.savings += v; toast('Uloženo ' + fmt(v), '#f5c04a'); renderBank(); };
@@ -1277,7 +1326,7 @@ function sleep(){
     checkMeetings(); toast('Dobré ráno! Den ' + S.day + '. Firma přes noc vydělala ' + fmt(earned), '#c79bff'); }); }
 function newDay(quiet){ S.day++; if (S.savings > 0){ const i = S.savings*0.02; S.savings += i; }
   if (!quiet) toast('Nový den ' + S.day + '. Příjem firmy: ' + fmt(income()) + ' / den');
-  genMeetings(); }
+  onNewDay(); genMeetings(); }
 
 // ================= meetings & negotiation =================
 const TOPICS = () => { const t = ['chce koupit součástky z tvé dílny', 'chce, abys jim navrhl nové logo', 'chce tvoje obrazy do své kanceláře'];
@@ -1314,7 +1363,7 @@ const AV_COLS = ['#f5c04a','#4fe3b0','#6cb6ff','#ff8fb1','#c79bff','#ffa24f'];
 function openNegotiation(m){
   const lo = Math.round(m.base*0.5/10)*10, hi = Math.round(m.base*2.4/10)*10;
   let offer = m.base; let say = `Dobrý den! Jsem ${m.who} z firmy ${m.firm}. Naše firma ${m.topic}. Kolik byste za to chtěl?`;
-  const spread = [0.4, 0.28, 0.18, 0.1, 0.05][Math.min(S.skill,4)];
+  const spread = [0.4, 0.28, 0.18, 0.1, 0.05][Math.min(S.skill,4)] * (S.staff.asst ? 0.5 : 1);
   const render = () => {
     const est = m.max * (1 + m.hint*spread*0.6); const a = Math.round(est*(1-spread)/10)*10, b = Math.round(est*(1+spread)/10)*10;
     const init = m.who.split(' ').filter(w=>w.length>2).map(w=>w[0].toUpperCase()).join('').slice(0,2) || 'K';
@@ -1399,12 +1448,12 @@ function renderMachines(only){ const mult = Math.pow(2.5, S.tools);
     const setZone = () => { zw = 10 + Math.random()*12; zl = Math.random()*(96-zw); z.style.left = zl+'%'; z.style.width = zw+'%'; }; setZone();
     const tick = () => { pos += dir*1.4; if (pos>98||pos<0) dir*=-1; n.style.left = pos+'%'; machTimers.push(requestAnimationFrame(tick)); }; tick();
     el1.querySelector('button').onclick = () => { if (pos>=zl && pos<=zl+zw){ const centre = 1 - Math.abs(pos-(zl+zw/2))/(zw/2); const v = Math.round(MACH[0].base*mult*(1+centre*0.5));
-        S.money += v; toast('Přesná součástka! +' + fmt(v), '#4fe3b0'); } else toast('Zmetek. Zkus to znovu.', '#ff6b6b'); setZone(); }; }
+        S.money += v; S.stats.parts++; toast('Přesná součástka! +' + fmt(v), '#4fe3b0'); } else toast('Zmetek. Zkus to znovu.', '#ff6b6b'); setZone(); }; }
   const el2 = $('#m_weld'); if (el2){ const f = el2.querySelector('.fill'), b = el2.querySelector('button'); let heat = 0, hold = false;
     const tick = () => { heat = clamp(heat + (hold ? 0.9 : -0.6), 0, 100); f.style.width = heat+'%'; machTimers.push(requestAnimationFrame(tick)); }; tick();
     b.onpointerdown = e => { e.preventDefault(); hold = true; };
     b.onpointerup = b.onpointerleave = () => { if (!hold) return; hold = false;
-      if (heat>=68 && heat<=84){ const v = Math.round(MACH[1].base*mult*(1+Math.random()*0.5)); S.money += v; toast('Pevný svár! +' + fmt(v), '#4fe3b0'); }
+      if (heat>=68 && heat<=84){ const v = Math.round(MACH[1].base*mult*(1+Math.random()*0.5)); S.money += v; S.stats.parts++; toast('Pevný svár! +' + fmt(v), '#4fe3b0'); }
       else if (heat > 84) toast('Přehřáté, kov se propálil.', '#ff6b6b'); else if (heat > 5) toast('Moc studené, svár nedrží.', '#ff6b6b');
       heat = 0; }; }
   const el3 = $('#m_print'); if (el3){ const f = el3.querySelector('.fill'), b = el3.querySelector('button'); let p = -1;
@@ -1423,6 +1472,7 @@ function updateHud(){
   const m = upcoming(); $('#hMeet').textContent = m ? `${hh(m.h)} · ${MEET_PLACES[m.loc].split(' ')[0]}` : 'žádná dnes';
   const sc = $('#hSpeedChip'); sc.hidden = !P.inCar || mode !== 'city';
   if (P.inCar){ const kmh = Math.round(Math.abs(P.speed)*4.5), lim = world==='highway' ? 130 : 50; $('#hSpeed').textContent = kmh + ' km/h'; $('#hLimit').textContent = 'Limit ' + lim; sc.classList.toggle('over', kmh > lim + 4); }
+  $('#hWx').textContent = `${(WEATHERS[S.weather]||WEATHERS.jasno).i} ${S.temp} °C`; $('#hSeason').textContent = SEASONS[season()];
   $('#energy i').style.width = S.energy+'%'; $('#hunger i').style.width = S.hunger+'%'; $('#health i').style.width = S.health+'%'; $('#fuel i').style.width = S.fuel+'%';
 }
 let blink = 0;
@@ -1450,6 +1500,7 @@ function drawMinimap(){ const W = mm.width; mg.clearRect(0,0,W,W);
   zones.forEach(z => { const x = tx(z.x), y = tx(z.z); mg.fillStyle = '#0d1117'; mg.beginPath(); mg.arc(x, y, 8, 0, 7); mg.fill();
     mg.fillStyle = z.color; mg.beginPath(); mg.arc(x, y, 6.5, 0, 7); mg.fill(); mg.fillStyle = '#0d1117'; mg.fillText(z.text[0], x, y + 0.5); });
   const m = upcoming(); if (m){ const z = zones.find(q => q.id === m.loc); if (z){ blink += 0.1; mg.strokeStyle = '#f5c04a'; mg.lineWidth = 3; mg.beginPath(); mg.arc(tx(z.x), tx(z.z), 13 + Math.sin(blink)*3, 0, 7); mg.stroke(); } }
+  if (job){ const tg = job.stage===0 ? job.a : job.b; mg.fillStyle = '#4fe3b0'; mg.strokeStyle = '#0d1117'; mg.lineWidth = 2; mg.beginPath(); mg.arc(tx(tg.x), tx(tg.z), 7 + Math.sin(performance.now()/150)*2, 0, 7); mg.fill(); mg.stroke(); }
   mg.fillStyle = '#6cb6ff'; mg.strokeStyle = '#0d1117'; mg.lineWidth = 2; mg.beginPath(); mg.arc(tx(car.position.x), tx(car.position.z), 5, 0, 7); mg.fill(); mg.stroke();
   const px = P.inCar?car.position.x:P.x, pz = P.inCar?car.position.z:P.z, r = P.inCar?car.rotation.y:P.rot;
   mg.save(); mg.translate(tx(px), tx(pz)); mg.rotate(-r); mg.fillStyle = '#fff'; mg.strokeStyle = '#0d1117'; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(0,-12); mg.lineTo(8,9); mg.lineTo(0,5); mg.lineTo(-8,9); mg.closePath(); mg.fill(); mg.stroke(); mg.restore();
@@ -1476,7 +1527,7 @@ function faint(){ const hosp = zones.find(z => z.id==='hospital');
     toast(`Lékaři tě dali do pořádku. Účet: ${fmt(bill)}. Jez a spi pravidelně!`, '#ff6b8a'); }); }
 
 // ================= pause =================
-function pauseGame(){ if (!running) return; if (uiOpen) closeAll(); paused = true; openPanel('#pPause'); save(); }
+function pauseGame(){ if (!running) return; if (uiOpen) closeAll(); paused = true; openPanel('#pPause'); save(); if (engGain) engGain.gain.value = 0; if (rainGain) rainGain.gain.value = 0; $('#sndBtn').textContent = 'Zvuk: ' + (S.sound ? 'zapnutý' : 'vypnutý'); }
 $('#pauseBtn').onclick = () => { if (paused) closeAll(); else pauseGame(); };
 $('#resumeBtn').onclick = closeAll;
 $('#saveBtn').onclick = () => { save(); toast('Hra uložena.', '#4fe3b0'); };
@@ -1484,17 +1535,354 @@ $('#menuBtn').onclick = () => { save(); closeAll(); running = false;
   if (mode !== 'city'){ mode = 'city'; city.visible = true; car.visible = true; }
   $('#prompt').hidden = true; $('#contBtn').hidden = false; $('#intro').hidden = false; };
 
+// ================= EXTRAS: sound, weather, dog, quests, stocks, staff, ads, jobs, events, phone =================
+// ---------- sound (synthesised, no files) ----------
+let actx = null, engOsc = null, engGain = null, rainGain = null, noiseBuf = null;
+function initAudio(){
+  if (actx){ if (actx.resume) actx.resume(); return; }
+  try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ actx = null; return; }
+  engOsc = actx.createOscillator(); engOsc.type = 'sawtooth'; engOsc.frequency.value = 40;
+  const ef = actx.createBiquadFilter(); ef.type = 'lowpass'; ef.frequency.value = 380;
+  engGain = actx.createGain(); engGain.gain.value = 0; engOsc.connect(ef); ef.connect(engGain); engGain.connect(actx.destination); engOsc.start();
+  const len = actx.sampleRate*2; noiseBuf = actx.createBuffer(1, len, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i=0;i<len;i++) d[i] = Math.random()*2-1;
+  const src = actx.createBufferSource(); src.buffer = noiseBuf; src.loop = true; const rf = actx.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 1400;
+  rainGain = actx.createGain(); rainGain.gain.value = 0; src.connect(rf); rf.connect(rainGain); rainGain.connect(actx.destination); src.start();
+}
+function tone(freq, dur, type='sine', vol=0.12, when=0, slide=0){
+  if (!actx || !S.sound) return; const t0 = actx.currentTime + when; const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0); if (slide) o.frequency.linearRampToValueAtTime(Math.max(20, freq+slide), t0+dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0+dur); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+dur+0.05); }
+function noiseBurst(dur, vol=0.2){ if (!actx || !S.sound || !noiseBuf) return; const s2 = actx.createBufferSource(); s2.buffer = noiseBuf; const g = actx.createGain();
+  g.gain.setValueAtTime(vol, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime+dur); s2.connect(g); g.connect(actx.destination); s2.start(); s2.stop(actx.currentTime+dur); }
+function sfx(k){
+  if (!actx || !S || !S.sound) return;
+  if (k==='cash'){ tone(988,0.08,'square',0.06); tone(1319,0.22,'square',0.06,0.07); }
+  if (k==='err'){ tone(170,0.22,'sawtooth',0.07); }
+  if (k==='quest'){ [523,659,784,1047].forEach((f,i)=>tone(f,0.2,'triangle',0.11,i*0.09)); }
+  if (k==='horn'){ tone(392,0.45,'square',0.06); tone(494,0.45,'square',0.05); }
+  if (k==='flash'){ noiseBurst(0.12,0.22); tone(2200,0.07,'sine',0.08); }
+  if (k==='siren'){ for (let i=0;i<4;i++){ tone(680,0.25,'sawtooth',0.04,i*0.5,240); tone(920,0.25,'sawtooth',0.04,i*0.5+0.25,-240); } }
+  if (k==='bark'){ tone(520,0.08,'sawtooth',0.11,0,-260); tone(500,0.1,'sawtooth',0.11,0.16,-260); }
+  if (k==='click'){ tone(1250,0.035,'square',0.04); }
+  if (k==='whistle'){ tone(1400,0.12,'sine',0.08,0,500); tone(1900,0.2,'sine',0.08,0.15,-700); }
+}
+function horn(){
+  if (mode !== 'city') return;
+  if (P.inCar){ sfx('horn'); } else sfx(S.pet ? 'bark' : 'whistle');
+  const px = P.inCar ? car.position.x : P.x, pz = P.inCar ? car.position.z : P.z;
+  peds.forEach(p => { if (Math.hypot(p.position.x-px, p.position.z-pz) < 18) p.userData.b.scare = 1.6; });
+}
+
+// ---------- weather & seasons ----------
+const WEATHERS = {jasno:{i:'☀',n:'Jasno'}, oblacno:{i:'⛅',n:'Oblačno'}, dest:{i:'🌧',n:'Déšť'}, snih:{i:'❄',n:'Sníh'}, mlha:{i:'🌫',n:'Mlha'}};
+const SEASONS = ['Jaro','Léto','Podzim','Zima'];
+const season = () => Math.floor((S.day-1)/7) % 4;
+function rollWeather(){
+  const c = S.country, se = season(), r = Math.random();
+  if (c === 'ae'){ S.weather = r < 0.85 ? 'jasno' : 'oblacno'; S.temp = 30 + Math.round(Math.random()*12); return; }
+  let w;
+  if (se===3) w = r<0.4 ? 'snih' : r<0.6 ? 'oblacno' : r<0.75 ? 'mlha' : 'jasno';
+  else if (se===2) w = r<0.35 ? 'dest' : r<0.6 ? 'oblacno' : r<0.72 ? 'mlha' : 'jasno';
+  else if (se===1) w = r<0.65 ? 'jasno' : r<0.85 ? 'oblacno' : 'dest';
+  else w = r<0.45 ? 'jasno' : r<0.75 ? 'oblacno' : 'dest';
+  S.weather = w; S.temp = [14,26,10,-3][se] + Math.round(Math.random()*8-4) + (c==='us'||c==='jp' ? 2 : 0);
+  if (w==='snih') S.temp = Math.min(S.temp, -1 - Math.round(Math.random()*5));
+}
+const PR = 34, PH = 32, rainN = 3200, snowN = 2600;
+const rainPos = new Float32Array(rainN*6);
+for (let i=0;i<rainN;i++){ const x = (Math.random()*2-1)*PR, y = Math.random()*PH, z = (Math.random()*2-1)*PR; rainPos.set([x,y,z, x+0.1,y+1.6,z], i*6); }
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainMesh = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({color:0xa9c2e0, transparent:true, opacity:.7})); rainMesh.frustumCulled = false; rainMesh.visible = false; scene.add(rainMesh);
+const snowPos = new Float32Array(snowN*3);
+for (let i=0;i<snowN;i++){ snowPos[i*3] = (Math.random()*2-1)*PR; snowPos[i*3+1] = Math.random()*PH; snowPos[i*3+2] = (Math.random()*2-1)*PR; }
+const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+const snowMesh = new THREE.Points(snowGeo, new THREE.PointsMaterial({color:0xffffff, size:0.28, transparent:true, opacity:.95, depthWrite:false, map: tex(32,32,(g)=>{ const gr = g.createRadialGradient(16,16,0,16,16,16); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.5,'rgba(255,255,255,.8)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0,0,32,32); }), alphaTest:0.05})); snowMesh.frustumCulled = false; snowMesh.visible = false; scene.add(snowMesh);
+let wxBlend = 0;
+function updateWeather(dt, t){
+  const outside = running && mode === 'city'; const w = S.weather || 'jasno';
+  rainMesh.visible = outside && w === 'dest'; snowMesh.visible = outside && w === 'snih';
+  const cx = camera.position.x, cz = camera.position.z;
+  if (rainMesh.visible){ rainMesh.position.set(cx, 0, cz); const a = rainGeo.attributes.position.array;
+    for (let i=0;i<rainN;i++){ const o = i*6; a[o+1] -= 42*dt; a[o+4] -= 42*dt; if (a[o+1] < 0){ a[o+1] = PH; a[o+4] = PH + 1.6; } }
+    rainGeo.attributes.position.needsUpdate = true; }
+  if (snowMesh.visible){ snowMesh.position.set(cx, 0, cz); const a = snowGeo.attributes.position.array;
+    for (let i=0;i<snowN;i++){ const o = i*3; a[o+1] -= 3*dt; a[o] += Math.sin(t + i)*0.6*dt; if (a[o+1] < 0) a[o+1] = PH; }
+    snowGeo.attributes.position.needsUpdate = true; }
+  const target = !outside ? 0 : (w==='dest' || w==='snih') ? 1 : w==='mlha' ? 0.8 : w==='oblacno' ? 0.45 : 0;
+  wxBlend = lerp(wxBlend, target, Math.min(1, dt*0.8));
+}
+
+// ---------- dog ----------
+const dog = new THREE.Group(); scene.add(dog); dog.visible = false;
+{ const fur = M(0xa0703c), dark = M(0x4a2f1c);
+  box(0.42,0.38,0.85,fur,0,0.55,0,dog); box(0.36,0.34,0.38,fur,0,0.82,-0.5,dog); box(0.2,0.14,0.2,dark,0,0.75,-0.75,dog);
+  box(0.06,0.05,0.04,cm(0x111111),-0.1,0.9,-0.7,dog); box(0.06,0.05,0.04,cm(0x111111),0.1,0.9,-0.7,dog);
+  box(0.08,0.2,0.12,dark,-0.14,1.02,-0.46,dog); box(0.08,0.2,0.12,dark,0.14,1.02,-0.46,dog);
+  dog.userData.tail = limb(0.08,0.35,0.08,fur,0,0.7,0.42,dog); dog.userData.tail.rotation.x = -0.9;
+  dog.userData.legs = [[-0.14,-0.3],[0.14,-0.3],[-0.14,0.3],[0.14,0.3]].map(([x,z]) => limb(0.1,0.38,0.1,fur,x,0.38,z,dog)); }
+let dogPh = 0;
+function updateDog(dt){
+  dog.visible = !!S.pet && running && !P.inCar && world === 'city';
+  if (!dog.visible){ if (running) dog.position.set(P.x + 1.5, 0, P.z + 1.5); return; }
+  const tx = P.x + Math.sin(P.rot)*1.6 + Math.cos(P.rot)*0.9, tz = P.z + Math.cos(P.rot)*1.6 - Math.sin(P.rot)*0.9;
+  const dx = tx - dog.position.x, dz = tz - dog.position.z, d = Math.hypot(dx, dz);
+  if (d > 25) dog.position.set(tx, 0, tz);
+  const sp = d > 0.4 ? Math.min(d*3, 11) : 0;
+  if (sp){ dog.position.x += dx/d*sp*dt; dog.position.z += dz/d*sp*dt; dog.rotation.y = Math.atan2(-dx, -dz); }
+  dog.position.y = mode === 'city' ? groundY(dog.position.x, dog.position.z) : 0;
+  dogPh += dt*sp*2.2; const sw = sp ? Math.sin(dogPh)*0.6 : 0;
+  dog.userData.legs.forEach((l,i) => l.rotation.x = (i===0 || i===3) ? sw : -sw);
+  dog.userData.tail.rotation.z = Math.sin(performance.now()/90)*0.6;
+}
+
+// ---------- messages & events ----------
+function msg(from, text){ S.msgs.push({d:S.day, from, text}); if (S.msgs.length > 40) S.msgs.shift(); S.unread = (S.unread||0) + 1; }
+const EVENTS = [
+  () => { S.ev = {mult:0.85, until:S.day+2, n:'Konkurence'}; return ['Noviny', 'Konkurenční firma Hruška Inc. vydala nový telefon! Tvůj příjem je 3 dny o 15 % nižší. Vyviň novou verzi výrobku a zase je předběhneš.']; },
+  () => { S.rep = Math.min(100, S.rep + 8); return ['Internet', `Video o firmě ${S.co} se stalo virálním! Pověst +8.`]; },
+  () => { const c = Math.round(Math.min(S.money*0.05, 20000)); S.money -= c; return ['Továrna', `Bouřka poškodila střechu továrny. Oprava stála ${fmt(c)}.`]; },
+  () => { S.ev = {mult:1.3, until:S.day+1, n:'Youtuberka'}; return ['Internet', `Slavná youtuberka chválí ${S.co} Telefon! Příjem +30 % na 2 dny.`]; },
+  () => { S.ev = {mult:0.5, until:S.day, n:'Výpadek'}; return ['Továrna', 'Výpadek proudu! Dnes továrna vyrábí jen napůl.']; },
+  () => { const st = pick(STOCKS); S.mkt[st.s].p *= 1.25; return ['Burza', `Akcie ${st.n} vyletěly nahoru o 25 %!`]; },
+  () => { const st = pick(STOCKS); S.mkt[st.s].p *= 0.75; return ['Burza', `Akcie ${st.n} spadly o 25 %.`]; },
+  () => { S.money += 500; return ['Máma', 'Posílám ti 500 $ na jídlo. Ať se ti daří! ❤']; },
+  () => ['Máma', 'Nezapomeň pořádně jíst a spát. Jsem na tebe pyšná!'],
+  () => { S.groceries += 3; return ['Soused', 'Upekl jsem buchty, nechal jsem ti 3 jídla v lednici.']; },
+];
+function onNewDay(){
+  rollWeather();
+  const pay = staffPay();
+  if (pay){ if (S.money >= pay) S.money -= pay; else { S.staff = {}; msg('Tým', 'Neměl jsi na výplaty, a tak všichni zaměstnanci odešli.'); toast('Neměl jsi na výplaty! Zaměstnanci odešli.', '#ff6b6b'); } }
+  if (S.staff.eng) S.protos = Math.min(30, S.protos + S.staff.eng);
+  if (S.staff.cook){ S.hunger = 0; }
+  if (S.day > 2 && Math.random() < 0.4){ const [from, text] = pick(EVENTS)(); msg(from, text); setTimeout(() => toast('📰 ' + text, '#6cb6ff'), 1500); }
+  setTimeout(() => toast(`${WEATHERS[S.weather].i} ${SEASONS[season()]}: ${WEATHERS[S.weather].n}, ${S.temp} °C${S.weather==='snih' ? ' · na silnici to klouže!' : ''}`, '#9fb0c8'), 700);
+}
+
+// ---------- quests ----------
+const QUESTS = [
+  {id:'parts',  n:'Šikovné ruce', d:'Vyrob v dílně 3 součástky (soustruh nebo svářečka).', p:()=>[S.stats.parts,3], r:200},
+  {id:'phone',  n:'Vynálezce', d:'Vyviň v kanceláři první Telefon.', p:()=>[S.prod.phone?1:0,1], r:500},
+  {id:'paint',  n:'Malíř', d:'Prodej 3 obrazy.', p:()=>[S.sold,3], r:300},
+  {id:'job',    n:'Kurýr', d:'Dokonči 3 zakázky (mobil → Zakázky).', p:()=>[S.stats.jobs,3], r:900},
+  {id:'deal',   n:'Obchodník', d:'Uzavři 3 obchody na schůzkách.', p:()=>[S.deals,3], r:1000},
+  {id:'drive',  n:'Řidič', d:'Ujeď autem 50 km.', p:()=>[Math.floor(S.stats.km),50], r:600},
+  {id:'stock',  n:'Investor', d:'Kup akcie na burze (mobil → Burza).', p:()=>[Object.values(S.stocks).some(v=>v>0)?1:0,1], r:300},
+  {id:'pet',    n:'Nejlepší kamarád', d:'Kup si v supermarketu štěně.', p:()=>[S.pet?1:0,1], r:300},
+  {id:'cities', n:'Cestovatel', d:'Navštiv 5 různých měst.', p:()=>[Object.keys(S.stats.cities).length,5], r:1500},
+  {id:'abroad', n:'Přes hranice', d:'Dojeď nebo doleť do jiné země.', p:()=>[Object.keys(S.stats.cities).some(c=>CITIES[c] && CITIES[c].c!=='cz')?1:0,1], r:2000},
+  {id:'car',    n:'Nové auto', d:'Kup si Sedan Kometa nebo lepší auto.', p:()=>[Object.keys(S.carsOwned).length>1?1:0,1], r:1500},
+  {id:'staff',  n:'Šéf', d:'Zaměstnej 3 lidi (mobil → Tým).', p:()=>[staffCount(),3], r:3000},
+  {id:'bill',   n:'Reklamní hvězda', d:'Postav billboardy v nějakém městě (mobil → Reklama).', p:()=>[Object.keys(S.bill).length,1], r:2000},
+  {id:'branch', n:'Síť obchodů', d:'Měj 3 pobočky.', p:()=>[Object.keys(S.branches).length,3], r:5000},
+  {id:'rep',    n:'Slavný', d:'Získej pověst 80.', p:()=>[Math.round(S.rep),80], r:10000},
+  {id:'orig',   n:'První spojení', d:'Spoj se s Originál Studio.', p:()=>[S.partners.orig?1:0,1], r:20000},
+  {id:'far',    n:'Letec', d:'Doleť do USA, Japonska nebo Emirátů.', p:()=>[Object.keys(S.stats.cities).some(c=>CITIES[c] && COUNTRIES[CITIES[c].c].reg!=='eu')?1:0,1], r:5000},
+  {id:'mil',    n:'Milionář', d:'Měj u sebe 1 000 000 $.', p:()=>[Math.floor(Math.min(S.money,1e6)),1e6], r:50000},
+  {id:'land',   n:'Vládce', d:'Kup celou zemi.', p:()=>[S.partners.land?1:0,1], r:0},
+];
+function checkQuests(){ for (const q of QUESTS){ if (S.quests[q.id]) continue; const [a,b] = q.p();
+  if (a >= b){ S.quests[q.id] = 1; S.money += q.r; sfx('quest'); toast(`🏆 Úkol splněn: ${q.n}!${q.r ? ' +' + fmt(q.r) : ''}`, '#f3d36b'); msg('Úkoly', `Splnil jsi úkol „${q.n}“.`); } } }
+function renderTracker(){ const el = $('#quest'); const open = QUESTS.filter(q => !S.quests[q.id]).slice(0,2);
+  if (!running || !open.length || uiOpen){ el.hidden = true; return; } el.hidden = false; el.style.top = ($('#hud').offsetHeight + 12) + 'px';
+  el.innerHTML = '<small>Úkoly · ' + Object.keys(S.quests).length + '/' + QUESTS.length + '</small>' + open.map(q => { const [a,b] = q.p(); const pct = Math.min(100, a/b*100);
+    return `<div class="q"><b>${q.n}${q.r ? ' · ' + fmt(q.r) : ''}</b><span>${q.d}</span><div class="qb"><i style="width:${pct}%"></i></div></div>`; }).join(''); }
+
+// ---------- stocks ----------
+function stockTick(){ STOCKS.forEach(st => { const m = S.mkt[st.s]; if (!m) return;
+  const shock = (Math.random()+Math.random()+Math.random()-1.5)*st.v*1.4; m.p = Math.max(1, m.p*(1 + shock + 0.0015)); m.h.push(m.p); if (m.h.length > 48) m.h.shift(); }); }
+const price = p => '$' + p.toFixed(2).replace('.', ',');
+function spark(h, up){ const mn = Math.min(...h), mx = Math.max(...h), rg = (mx-mn) || 1;
+  const pts = h.map((v,i) => `${(i/(h.length-1)*100).toFixed(1)},${(28 - (v-mn)/rg*26).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:34px;display:block"><polyline fill="none" stroke="${up?'#4fe3b0':'#ff6b6b'}" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts}"/></svg>`; }
+
+// ---------- staff & ads ----------
+const STAFF = [
+  {id:'eng',   n:'Inženýr',    d:'Každé ráno vyrobí 1 prototyp (zlevní vývoj, pomůže na schůzkách).', pay:300, max:5},
+  {id:'sales', n:'Obchodník',  d:'Příjem firmy +10 % za každého.', pay:450, max:5},
+  {id:'asst',  n:'Asistentka', d:'Na schůzkách mnohem přesněji odhadneš, kolik klient zaplatí.', pay:250, max:1},
+  {id:'cook',  n:'Kuchař',     d:'Každé ráno ti uvaří snídani (hlad na nulu).', pay:150, max:1},
+  {id:'mech',  n:'Mechanik',   d:'Auto spotřebuje o 30 % méně paliva.', pay:200, max:1},
+];
+const staffCount = () => Object.values(S.staff).reduce((a,b)=>a+b, 0);
+const staffPay = () => STAFF.reduce((a,st)=>a + st.pay*(S.staff[st.id]||0), 0);
+const ADS = [
+  {id:'flyer', n:'Letáky', d:'Rozdáš letáky po městě. Pověst +3.', c:400},
+  {id:'bill',  n:'Billboardy v tomto městě', d:'Ve městě se objeví velké billboardy s tvou firmou. Příjem +8 % navždy.', c:6000},
+  {id:'tv',    n:'Reklama v televizi', d:'Příjem +25 % na 5 dní.', c:25000},
+  {id:'celeb', n:'Slavná celebrita', d:'Pověst +15 a příjem +50 % na 7 dní.', c:250000},
+];
+function billboardTex(){ return tex(512,256,(g,w,h)=>{ const gr = g.createLinearGradient(0,0,w,h); gr.addColorStop(0,'#0d1117'); gr.addColorStop(1,'#1d3557'); g.fillStyle = gr; g.fillRect(0,0,w,h);
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(92,132,62,0,7); g.fill(); g.fillStyle = '#4fe3b0'; g.beginPath(); g.ellipse(122,62,14,26,-0.5,0,7); g.fill();
+  g.fillStyle = '#fff'; g.font = 'bold 60px "Chakra Petch", sans-serif'; g.fillText(S.co.toUpperCase(), 180, 112);
+  const prod = PRODUCTS.filter(p => S.prod[p.id]).pop(); g.font = '600 30px Manrope, sans-serif'; g.fillStyle = '#f5c04a';
+  g.fillText(prod ? `Nový ${S.co} ${prod.n} ${S.prod[prod.id]}` : 'Brzy něco úžasného!', 180, 162);
+  g.fillStyle = '#9fb0c8'; g.font = '24px Manrope, sans-serif'; g.fillText('Už teď v prodeji', 180, 204); }); }
+function billboard(x, z, map, parent){ const g = grp(x, z, parent);
+  box(0.4,7,0.4,cm(0x8a9099),-3,3.5,0,g); box(0.4,7,0.4,cm(0x8a9099),3,3.5,0,g); box(10.4,5.4,0.4,cm(0x2a2f36),0,9.2,0,g);
+  const mat = new THREE.MeshStandardMaterial({map, emissive:0xffffff, emissiveMap:map, emissiveIntensity:0, roughness:.6}); windowMats.push(mat);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(10,5), mat); face.position.set(0,9.2,0.22); g.add(face);
+  const back = face.clone(); back.rotation.y = Math.PI; back.position.z = -0.22; g.add(back); }
+function cityExtras(){
+  if (running) S.stats.cities[S.city] = 1;
+  job = null; jobOffers = [];
+  if (S.bill[S.city]){ const map = billboardTex(); const cand = mapBlocks.filter(b => b.t === 'bld');
+    for (let i=0; i<Math.min(4, cand.length); i++){ const b = cand[(i*7 + 3) % cand.length]; billboard(b.x + (i%2 ? 7 : -7), b.z + BLOCK/2 - 1.3, map, city); } }
+}
+
+// ---------- delivery & taxi jobs ----------
+let job = null, jobOffers = [];
+const jobBeacon = new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,80,16,1,true), new THREE.MeshBasicMaterial({color:0x4fe3b0, transparent:true, opacity:.4, side:THREE.DoubleSide, depthWrite:false, fog:false}));
+jobBeacon.visible = false; scene.add(jobBeacon);
+const STREETS = ['Lipová','Dlouhá','Nádražní','Školní','Zahradní','Polní','Krátká','Hlavní','Luční','Jabloňová','Sportovní','Kostelní','Růžová','Větrná'];
+function streetPoint(){ const bx = ((Math.random()*(2*N+1))|0) - N, bz = ((Math.random()*(2*N+1))|0) - N;
+  return Math.random() < 0.5 ? {x: blockC(bx) + (Math.random()*24-12), z: blockC(bz) + BLOCK/2 + 4} : {x: blockC(bx) + BLOCK/2 + 4, z: blockC(bz) + (Math.random()*24-12)}; }
+function genJobs(){ if (world !== 'city') return []; const me = {x: P.inCar ? car.position.x : P.x, z: P.inCar ? car.position.z : P.z}; const out = [];
+  for (let i=0;i<3;i++){ const taxi = i === 2 || Math.random() < 0.3; const a = taxi ? streetPoint() : me, b = streetPoint();
+    const dist = Math.hypot(a.x-me.x, a.z-me.z) + Math.hypot(b.x-a.x, b.z-a.z);
+    out.push({type: taxi ? 'taxi' : 'parcel', a, b, reward: Math.round(((taxi ? 90 : 50) + dist*(taxi ? 0.9 : 0.6)) * (1 + S.day*0.03)), time: Math.round(dist/11 + 25),
+      street: pick(STREETS) + ' ' + (1 + (Math.random()*90|0)), who: pick(COUNTRIES[S.country].people)}); }
+  return out; }
+function startJob(o){ job = Object.assign({}, o, {stage: o.type === 'taxi' ? 0 : 1, t: o.time, total: o.time});
+  if (job.type === 'taxi'){ const pp = makePerson(pick(SHIRTS), 0x2b2d42, pick(SKINS), 0x2b1a10); pp.position.set(job.a.x, 0.03, job.a.z); pp.userData.A[1].rotation.x = Math.PI*0.9; city.add(pp); job.pass = pp; }
+  toast(job.type === 'taxi' ? `Taxi: vyzvedni ${job.who} u zeleného paprsku. Potřebuješ auto!` : `Doruč balík na adresu ${job.street} (zelený paprsek).`, '#2a9d8f'); }
+function endJob(){ if (job && job.pass && job.pass.parent) job.pass.parent.remove(job.pass); job = null; }
+function updateJob(dt){
+  const chip = $('#hJobChip');
+  if (!job || world !== 'city'){ jobBeacon.visible = false; chip.hidden = true; if (job && world !== 'city') job = null; return; }
+  const tgt = job.stage === 0 ? job.a : job.b; jobBeacon.visible = mode === 'city'; jobBeacon.position.set(tgt.x, 40, tgt.z);
+  jobBeacon.material.opacity = 0.3 + Math.sin(performance.now()/200)*0.12;
+  if (mode === 'city' && !uiOpen && !paused) job.t -= dt;
+  const px = P.inCar ? car.position.x : P.x, pz = P.inCar ? car.position.z : P.z;
+  if (mode === 'city' && Math.hypot(px-tgt.x, pz-tgt.z) < 6){
+    if (job.stage === 0){
+      if (!P.inCar){ if (!job.warned){ job.warned = true; toast('Pro taxi potřebuješ auto! Přijeď sem autem.', '#ff9b42'); } }
+      else { job.stage = 1; if (job.pass && job.pass.parent) job.pass.parent.remove(job.pass); toast(`${job.who} nastoupil. Odvez ho: ${job.street}.`, '#2a9d8f'); sfx('click'); }
+    } else {
+      const bonus = job.t > job.total*0.4 ? Math.round(job.reward*0.25) : 0; S.money += job.reward + bonus; S.stats.jobs++; S.rep = Math.min(100, S.rep + 1);
+      toast(`Zakázka hotová! +${fmt(job.reward)}${bonus ? ' a bonus za rychlost +' + fmt(bonus) : ''}`, '#4fe3b0'); endJob(); chip.hidden = true; jobBeacon.visible = false; return; }
+  }
+  if (job.t <= 0){ toast('Nestihl jsi to. Zakázka propadla.', '#ff6b6b'); S.rep = Math.max(0, S.rep - 1); endJob(); chip.hidden = true; jobBeacon.visible = false; return; }
+  chip.hidden = false; $('#hJob').textContent = `${job.type === 'taxi' ? (job.stage ? 'Taxi → cíl' : 'Taxi → zákazník') : 'Balík'} · ${Math.floor(job.t/60)}:${String(Math.floor(job.t%60)).padStart(2,'0')}`;
+  chip.classList.toggle('over', job.t < 10);
+}
+
+// ---------- per-frame & per-second hooks ----------
+let extraT = 0;
+function tickExtras(dt){
+  const H = S.day*24 + Math.floor(S.t*24); if (S.lastH == null) S.lastH = H;
+  let n = Math.min(24, H - S.lastH); while (n-- > 0) stockTick(); S.lastH = H;
+  extraT += dt; if (extraT > 1){ extraT = 0; checkQuests(); renderTracker(); }
+}
+function animateExtras(dt, t){
+  updateWeather(dt, t); updateDog(dt); if (running) updateJob(dt);
+  if (actx && engGain){ const on = S.sound && running && P.inCar && mode === 'city' && !uiOpen && !paused;
+    engGain.gain.setTargetAtTime(on ? 0.03 + Math.abs(P.speed)*0.001 : 0, actx.currentTime, 0.1);
+    engOsc.frequency.setTargetAtTime(38 + Math.abs(P.speed)*3.2, actx.currentTime, 0.1);
+    rainGain.gain.setTargetAtTime(S.sound && running && mode === 'city' && !paused && S.weather === 'dest' ? 0.05 : 0, actx.currentTime, 0.4); }
+}
+function applySettings(){ sun.castShadow = S.shadows !== false; renderer.setPixelRatio(S.lowq ? 1 : Math.min(devicePixelRatio, 2)); resize(); }
+
+// ---------- phone ----------
+const APPS = [
+  {id:'quests', n:'Úkoly', i:'🏆', c:'#c9972b'}, {id:'stocks', n:'Burza', i:'📈', c:'#1f7a6e'}, {id:'team', n:'Tým', i:'👥', c:'#2d6cb5'}, {id:'ads', n:'Reklama', i:'📣', c:'#c2447a'},
+  {id:'jobs', n:'Zakázky', i:'📦', c:'#c96a1e'}, {id:'cal', n:'Kalendář', i:'📅', c:'#b8323c'}, {id:'msgs', n:'Zprávy', i:'💬', c:'#2a9d6f'}, {id:'bank', n:'Banka', i:'🏦', c:'#8a6d1c'},
+  {id:'map', n:'Mapa', i:'🗺', c:'#3a5f8a'}, {id:'stats', n:'Statistiky', i:'📊', c:'#5b4fa8'}, {id:'settings', n:'Nastavení', i:'⚙', c:'#4b5563'},
+];
+let phApp = 'home';
+function openPhone(){ if (!running) return; if (uiOpen) closeAll(); openPanel('#pPhone'); phApp = 'home'; renderPhone(); sfx('click'); }
+const phHead = t => `<div class="ph-h"><button class="back" data-app="home">‹ Zpět</button><h3>${t}</h3></div>`;
+function renderPhone(){
+  const sc = $('#phScreen'); const mins = Math.floor(S.t*24*60); const tm = `${String(Math.floor(mins/60)).padStart(2,'0')}:${String(mins%60).padStart(2,'0')}`;
+  $('#phTime').textContent = tm; $('#phCo').textContent = S.co + ' Mobil';
+  let h = '';
+  if (phApp === 'home'){ const W = WEATHERS[S.weather] || WEATHERS.jasno;
+    h = `<div class="widget"><div style="font-family:var(--display);font-size:46px;line-height:1">${tm}</div><div class="d">Den ${S.day} · ${SEASONS[season()]} · ${CITIES[S.city].n}</div>
+      <div class="sw2"><span style="font-size:16px">${W.i} ${W.n}, ${S.temp} °C</span><b style="color:var(--gold);font-size:16px">${fmt(S.money)}</b></div></div>
+      <div class="apps">${APPS.map(a => `<button class="app" data-app="${a.id}"><i style="background:${a.c}">${a.i}</i>${a.n}${a.id==='msgs' && S.unread ? `<span class="badge">${S.unread}</span>` : ''}</button>`).join('')}</div>`; }
+  if (phApp === 'quests'){ h = phHead('Úkoly') + `<div class="d">Splněno ${Object.keys(S.quests).length} z ${QUESTS.length}. Odměnu dostaneš automaticky.</div>` + QUESTS.map(q => { const [a,b] = q.p(); const done = S.quests[q.id];
+      return `<div class="mini ${done ? 'done' : ''}"><div class="row2"><b>${done ? '✓ ' : ''}${q.n}</b><span style="color:var(--gold);font-weight:800">${q.r ? fmt(q.r) : '🏆'}</span></div><div class="d">${q.d}</div>${done ? '' : `<div class="qb"><i style="width:${Math.min(100,a/b*100)}%"></i></div>`}</div>`; }).join(''); }
+  if (phApp === 'stocks'){ const val = STOCKS.reduce((a,st) => a + (S.stocks[st.s]||0)*S.mkt[st.s].p, 0);
+    h = phHead('Burza') + `<div class="d">Ceny se mění každou herní hodinu. Kupuj levně, prodávej draze. Tvoje akcie mají hodnotu <b style="color:var(--fg)">${fmt(val)}</b>.</div>` + STOCKS.map(st => { const m = S.mkt[st.s]; const first = m.h[Math.max(0, m.h.length-24)]; const ch = (m.p/first - 1)*100; const own = S.stocks[st.s]||0;
+      return `<div class="mini"><div class="row2"><b>${st.s}</b><span class="${ch>=0?'up':'down'}">${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(1).replace('.',',')} %</span></div><div class="row2"><span class="d">${st.n}</span><b>${price(m.p)}</b></div>${spark(m.h, ch>=0)}
+        <div class="row2"><span class="d">Máš ${own} ks${own ? ' = ' + fmt(own*m.p) : ''}</span><span class="row"><button class="btn sm" data-act="buy" data-v="${st.s}:1">+1</button><button class="btn sm" data-act="buy" data-v="${st.s}:10">+10</button><button class="btn sm alt" data-act="sell" data-v="${st.s}" ${own?'':'disabled'}>Prodat</button></span></div></div>`; }).join(''); }
+  if (phApp === 'team'){ h = phHead('Tým') + `<div class="d">Výplaty ${fmt(staffPay())} denně se strhávají každé ráno. Když nebudeš mít na výplaty, lidi odejdou.</div>` + STAFF.map(st => { const c = S.staff[st.id]||0;
+      return `<div class="mini"><div class="row2"><b>${st.n}</b><span class="d">${fmt(st.pay)} / den</span></div><div class="d">${st.d}</div><div class="row2"><span>Máš <b>${c}</b> z ${st.max}</span><span class="row"><button class="btn sm" data-act="hire" data-v="${st.id}" ${c>=st.max?'disabled':''}>Najmout</button><button class="btn sm alt" data-act="fire" data-v="${st.id}" ${c?'':'disabled'}>Propustit</button></span></div></div>`; }).join(''); }
+  if (phApp === 'ads'){ h = phHead('Reklama') + ADS.map(a => { let st = '';
+      if (a.id==='bill' && S.bill[S.city]) st = 'V tomto městě už billboardy máš ✓';
+      if (a.id==='bill' && world !== 'city') st = 'Billboardy postavíš jen ve městě.';
+      if (a.id==='tv' && (S.ads.tv||0) >= S.day) st = `Běží do dne ${S.ads.tv}.`;
+      if (a.id==='celeb' && (S.ads.celeb||0) >= S.day) st = `Běží do dne ${S.ads.celeb}.`;
+      return `<div class="mini"><div class="row2"><b>${a.n}</b><span style="color:var(--gold);font-weight:800">${fmt(a.c)}</span></div><div class="d">${a.d}</div>${st ? `<div class="d" style="color:var(--mint)">${st}</div>` : `<button class="btn sm" data-act="ad" data-v="${a.id}">Objednat</button>`}</div>`; }).join('')
+      + `<div class="d">Billboardy máš v ${Object.keys(S.bill).length} městech.</div>`; }
+  if (phApp === 'jobs'){ h = phHead('Zakázky');
+    if (job) h += `<div class="mini done"><b>Právě děláš: ${job.type==='taxi' ? 'Taxi pro ' + job.who : 'Balík na ' + job.street}</b><div class="d">Zbývá ${Math.ceil(job.t)} s. Jeď k zelenému paprsku.</div><button class="btn sm alt" data-act="cancelJob">Zrušit zakázku</button></div>`;
+    if (world !== 'city') h += '<div class="d">Zakázky jsou jen ve městě.</div>';
+    else h += '<div class="d">Vozíš balíky a lidi po městě. Když to stihneš rychle, dostaneš bonus.</div>' + jobOffers.map((o,i) => `<div class="mini"><div class="row2"><b>${o.type==='taxi' ? '🚕 Taxi' : '📦 Balík'}</b><b style="color:var(--gold)">${fmt(o.reward)}</b></div>
+      <div class="d">${o.type==='taxi' ? `Vyzvedni ${o.who} a odvez ho na adresu ${o.street}.` : `Doruč balík na adresu ${o.street}.`} Na to máš ${o.time} s.</div><button class="btn sm" data-act="job" data-v="${i}" ${job ? 'disabled' : ''}>Přijmout</button></div>`).join('')
+      + '<button class="btn alt sm" data-act="refreshJobs">Nové nabídky</button>'; }
+  if (phApp === 'cal'){ const list = S.meets.filter(m => m.day >= S.day && !m.state);
+    h = phHead('Kalendář') + (list.length ? list.map(m => `<div class="mini"><div class="row2"><b>${hh(m.h)}</b><span class="d">${(CITIES[m.city]||{}).n || ''}</span></div><div>${MEET_PLACES[m.loc]}</div><div class="d">${m.who} (${m.firm}): ${m.topic}</div></div>`).join('') : '<div class="d">Dnes už nemáš žádné schůzky. Nové přibudou ráno.</div>'); }
+  if (phApp === 'msgs'){ h = phHead('Zprávy') + (S.msgs.length ? S.msgs.slice().reverse().map(m => `<div class="mini"><div class="row2"><b>${m.from}</b><span class="d">den ${m.d}</span></div><div class="d" style="color:var(--fg)">${m.text}</div></div>`).join('') : '<div class="d">Žádné zprávy.</div>'); }
+  if (phApp === 'bank'){ h = phHead('Banka') + `<div class="widget"><div class="d">Na účtu</div><b style="font-size:26px;color:var(--gold)">${fmt(S.money)}</b><div class="d">Spořicí účet (2 % denně)</div><b style="font-size:20px">${fmt(S.savings)}</b></div>
+      <div class="row"><button class="btn sm" data-act="dep">Uložit polovinu</button><button class="btn sm alt" data-act="wd" ${S.savings?'':'disabled'}>Vybrat vše</button></div>
+      <div class="mini"><div class="row2"><span>Příjem firmy</span><b>${fmt(income())} / den</b></div><div class="row2"><span>Výplaty</span><b>${fmt(staffPay())} / den</b></div></div>`; }
+  if (phApp === 'stats'){ h = phHead('Statistiky') + `<div class="mini">
+      <div class="row2"><span>Ujeto</span><b>${Math.floor(S.stats.km)} km</b></div><div class="row2"><span>Navštívená města</span><b>${Object.keys(S.stats.cities).length} / ${Object.keys(CITIES).length}</b></div>
+      <div class="row2"><span>Obchody na schůzkách</span><b>${S.deals}</b></div><div class="row2"><span>Zakázky</span><b>${S.stats.jobs}</b></div><div class="row2"><span>Prodané obrazy</span><b>${S.sold}</b></div>
+      <div class="row2"><span>Součástky z dílny</span><b>${S.stats.parts}</b></div><div class="row2"><span>Pokuty</span><b>${S.stats.fines}</b></div><div class="row2"><span>Pobočky</span><b>${Object.keys(S.branches).length}</b></div></div>
+      <div class="d">Navštívená města: ${Object.keys(S.stats.cities).map(c => (CITIES[c]||{}).n).filter(Boolean).join(', ')}</div>`; }
+  if (phApp === 'settings'){ h = phHead('Nastavení') + `<div class="mini"><div class="row2"><span>Zvuk</span><button class="btn sm ${S.sound?'':'alt'}" data-act="sound">${S.sound ? 'Zapnutý' : 'Vypnutý'}</button></div>
+      <div class="row2"><span>Stíny</span><button class="btn sm ${S.shadows!==false?'':'alt'}" data-act="shadows">${S.shadows!==false ? 'Zapnuté' : 'Vypnuté'}</button></div>
+      <div class="row2"><span>Rychlejší grafika (pro slabší počítač)</span><button class="btn sm ${S.lowq?'':'alt'}" data-act="lowq">${S.lowq ? 'Zapnutá' : 'Vypnutá'}</button></div></div>
+      <div class="d">Ovládání: W A S D chůze a jízda · E použít · F auto · M mapa · T mobil · H klakson · P pauza</div>`; }
+  sc.innerHTML = h;
+}
+function phoneAct(act, v){
+  if (act === 'buy'){ const [sym, q] = v.split(':'); const cost = S.mkt[sym].p * +q; if (spend(cost)){ S.stocks[sym] = (S.stocks[sym]||0) + +q; sfx('click'); } }
+  if (act === 'sell'){ const own = S.stocks[v]||0; const got = own * S.mkt[v].p; S.money += got; S.stocks[v] = 0; toast(`Prodal jsi ${own} akcií ${v} za ${fmt(got)}.`, '#4fe3b0'); }
+  if (act === 'hire'){ const st = STAFF.find(x => x.id === v); if ((S.staff[v]||0) < st.max){ S.staff[v] = (S.staff[v]||0) + 1; toast(`Nový zaměstnanec: ${st.n}!`, '#6cb6ff'); msg('Tým', `${st.n} nastoupil do firmy ${S.co}.`); } }
+  if (act === 'fire'){ S.staff[v] = Math.max(0, (S.staff[v]||0) - 1); }
+  if (act === 'ad'){ const a = ADS.find(x => x.id === v);
+    if (v === 'bill' && world !== 'city') return; if (spend(a.c)){
+      if (v === 'flyer'){ S.rep = Math.min(100, S.rep + 3); toast('Letáky rozdány. Pověst +3', '#ff8fb1'); }
+      if (v === 'bill'){ S.bill[S.city] = 1; rebuildKeepPos(); toast('Billboardy stojí! Podívej se po městě.', '#ff8fb1'); }
+      if (v === 'tv'){ S.ads.tv = S.day + 4; toast('Reklama běží v televizi!', '#ff8fb1'); }
+      if (v === 'celeb'){ S.ads.celeb = S.day + 6; S.rep = Math.min(100, S.rep + 15); toast('Celebrita propaguje tvou firmu!', '#ff8fb1'); } } }
+  if (act === 'job'){ if (!job){ startJob(jobOffers[+v]); jobOffers = []; closeAll(); return; } }
+  if (act === 'refreshJobs') jobOffers = genJobs();
+  if (act === 'cancelJob'){ endJob(); toast('Zakázka zrušena.'); }
+  if (act === 'dep'){ const x = Math.floor(S.money/2); S.money -= x; S.savings += x; sfx('click'); }
+  if (act === 'wd'){ S.money += S.savings; S.savings = 0; sfx('click'); }
+  if (act === 'sound'){ S.sound = !S.sound; if (S.sound) initAudio(); }
+  if (act === 'shadows'){ S.shadows = S.shadows === false; applySettings(); }
+  if (act === 'lowq'){ S.lowq = !S.lowq; applySettings(); }
+  renderPhone();
+}
+$('#phScreen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.app){ phApp = b.dataset.app; sfx('click');
+    if (phApp === 'msgs') S.unread = 0;
+    if (phApp === 'map'){ closeAll(); openMap(false); return; }
+    if (phApp === 'jobs' && !jobOffers.length) jobOffers = genJobs();
+    renderPhone(); $('#phScreen').scrollTop = 0; return; }
+  if (b.dataset.act) phoneAct(b.dataset.act, b.dataset.v); });
+$('#phHome').onclick = () => { phApp = 'home'; renderPhone(); };
+$('#phClose').onclick = closeAll;
+$('#phoneBtn').onclick = () => { if (!$('#pPhone').hidden) closeAll(); else openPhone(); };
+$('#sndBtn').onclick = () => { S.sound = !S.sound; if (S.sound) initAudio(); $('#sndBtn').textContent = 'Zvuk: ' + (S.sound ? 'zapnutý' : 'vypnutý'); };
+
 // ================= save / start =================
 function save(){ store.set('magnat3d', S); }
 function startGame(){ $('#intro').hidden = true; buildCity(); buildInteriors(); spawnCar(false); placePlayerStart();
   if (S.city !== HOME_CITY){ const hz = zones.find(z => z.id==='hotel') || zones[0]; P.x = hz.x; P.z = hz.z + 4; car.position.set(hz.x + 6, 0, hz.z + 4); }
+  if (!WEATHERS[S.weather]) rollWeather(); applySettings(); S.lastH = null;
   genMeetings(); updateHud(); running = true;
   toast(`Vítej, ${S.name}! Zajdi do DÍLNY vydělat první peníze.`, '#ff9b42');
   setTimeout(()=>toast('Pak v KANCELÁŘI u počítače vyvin první telefon.', '#4fe3b0'), 4500);
   setTimeout(()=>toast('Nezapomeň na schůzky! Čas a místo vidíš nahoře.', '#f5c04a'), 9000); }
 { const sv = store.get('magnat3d'); if (sv && sv.co) $('#contBtn').hidden = false; }
-$('#startBtn').onclick = () => { S = fresh(); S.name = $('#inName').value.trim() || 'Podnikatel'; S.co = $('#inCo').value.trim() || 'Jablko'; startGame(); };
-$('#contBtn').onclick = () => { const saved = store.get('magnat3d') || {}; S = Object.assign(fresh(), saved);
+$('#startBtn').onclick = () => { initAudio(); S = fresh(); S.name = $('#inName').value.trim() || 'Podnikatel'; S.co = $('#inCo').value.trim() || 'Jablko'; startGame(); };
+$('#contBtn').onclick = () => { initAudio(); const saved = store.get('magnat3d') || {}; S = Object.assign(fresh(), saved);
   if (!CITIES[S.city]) S.city = CAPITAL[saved.country] || 'praha';
   const nb = {}; Object.keys(S.branches || {}).forEach(k => nb[CITIES[k] ? k : (CAPITAL[k] || 'praha')] = 1); nb.praha = 1; S.branches = nb;
   (S.meets||[]).forEach(m => { if (!m.city) m.city = S.city; }); startGame(); };
@@ -1509,6 +1897,7 @@ function frame(now){
   const dt = Math.min(0.05, (now - lastT)/1000); lastT = now;
   if (running && !uiOpen) update(dt);
   else if (running && !paused) { S.money += income()*dt/DAY_LEN; }
+  if (running && !paused) tickExtras(dt);
   if (running) { if (!paused) animateWorld(dt, now/1000); updateHud(); }
   else { if (!city) { buildCity(); spawnCar(false); } camera.position.set(Math.cos(now/9000)*170, 75, Math.sin(now/9000)*170); camera.lookAt(0,10,0); animateWorld(dt, now/1000); }
   renderer.render(scene, camera);
@@ -1539,13 +1928,14 @@ function update(dt){
   } else if (P.inCar){
     const C = CARS[S.car]; let max = C.speed * (key('shift')?1.2:1); if (S.fuel <= 0) max = 3;
     const target = (fwd - back*0.5) * max;
-    P.speed = lerp(P.speed, target, dt * (target===0 ? 1.2 : 1.6));
-    const steer = (left - right) * dt * 1.9 * clamp(Math.abs(P.speed)/10, 0, 1) * Math.sign(P.speed||1);
+    const grip = S.weather==='snih' ? 0.5 : S.weather==='dest' ? 0.8 : 1;
+    P.speed = lerp(P.speed, target, dt * (target===0 ? 1.2 : 1.6) * grip);
+    const steer = (left - right) * dt * 1.9 * (0.6 + 0.4*grip) * clamp(Math.abs(P.speed)/10, 0, 1) * Math.sign(P.speed||1);
     car.rotation.y += steer;
     const nx = car.position.x - Math.sin(car.rotation.y)*P.speed*dt, nz = car.position.z - Math.cos(car.rotation.y)*P.speed*dt;
-    if (!collide(nx, nz, 1.4)) { car.position.x = nx; car.position.z = nz; }
+    if (!collide(nx, nz, 1.4)) { car.position.x = nx; car.position.z = nz; S.stats.km += Math.abs(P.speed)*dt/100; }
     else { if (Math.abs(P.speed) > 18){ const dmg = Math.round(Math.abs(P.speed)/3); S.health -= dmg; toast(`Bum! Nabourals. Zdraví −${dmg}`, '#ff6b6b'); } P.speed *= -0.3; }
-    const prevFuel = S.fuel; S.fuel = Math.max(0, S.fuel - Math.abs(P.speed)*dt*0.012*C.eco);
+    const prevFuel = S.fuel; S.fuel = Math.max(0, S.fuel - Math.abs(P.speed)*dt*0.012*C.eco*(S.staff.mech ? 0.7 : 1));
     if (prevFuel > 15 && S.fuel <= 15) toast('Dochází palivo! Zajeď na BENZÍNU.', '#6cb6ff');
     if (prevFuel > 0 && S.fuel <= 0) toast('Došlo palivo. Auto jede jen krokem. Dojeď na BENZÍNU.', '#ff6b6b');
     car.userData.wheels.forEach(w => w.rotation.x -= P.speed*dt/0.42);
@@ -1594,6 +1984,9 @@ function animateWorld(dt, t){
   cDay.setHex(C.sky[1]); const dusk = clamp(1 - Math.abs(elev)*4, 0, 1); tmpC.setHex(0xff9a5c); cDay.lerp(tmpC, dusk*0.6); tmpC.setHex(0x0c1430); skyMat.uniforms.bot.value.copy(cDay).lerp(tmpC, n);
   skyMat.uniforms.sunDir.value.set(Math.cos(ang), elev, 0.5); skyMat.uniforms.night.value = n;
   scene.fog.color.copy(skyMat.uniforms.bot.value); sky.position.copy(camera.position);
+  if (wxBlend > 0.01){ tmpC.setHex(0x7d8794); skyMat.uniforms.top.value.lerp(tmpC, wxBlend*0.75); skyMat.uniforms.bot.value.lerp(tmpC, wxBlend*0.6); scene.fog.color.copy(skyMat.uniforms.bot.value); sun.intensity *= 1 - wxBlend*0.65; hemi.intensity *= 1 - wxBlend*0.2; }
+  scene.fog.near = lerp(140, 18, wxBlend); scene.fog.far = lerp(560, S.weather==='mlha' ? 120 : 240, wxBlend);
+  if (world === 'city') ground.material.color.setHex(C.ground).lerp(tmpC.setHex(0xf2f5f8), S.weather==='snih' ? 0.8*Math.min(1, wxBlend) : 0);
   renderer.toneMappingExposure = lerp(1.05, 0.85, n);
   windowMats.forEach(m => m.emissiveIntensity = n*1.4);
   lampMat.emissiveIntensity = n*3;
@@ -1623,6 +2016,7 @@ function animateWorld(dt, t){
   if (rocket && rocket.t >= 0){ rocket.t += dt; rocket.flame.visible = true; rocket.flame.scale.y = 1 + Math.random()*0.4;
     rocket.g.position.y = Math.pow(rocket.t, 2.2) * 3;
     if (rocket.t > 9){ rocket.t = -1; rocket.g.position.y = 0; rocket.flame.visible = false; const v = income()*0.5; S.money += v; toast('Satelit je na oběžné dráze! +' + fmt(v), '#2f6bff'); } }
+  animateExtras(dt, t);
 }
 requestAnimationFrame(frame);
 })();
