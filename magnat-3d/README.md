@@ -10,6 +10,7 @@ Otevři `index.html` v prohlížeči (potřebuje internet kvůli knihovně three
 - **E** – vstoupit / použít
 - **F** – nasednout do auta / vystoupit
 - **M** – mapa
+- **P** nebo **Esc** – pauza
 - **myš** – táhni = rozhlížení
 
 ## Co ve hře je

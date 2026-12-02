@@ -118,6 +118,9 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
 @media (max-width:640px){.chip b{font-size:15px}.bar{width:56px}.bars{grid-template-columns:auto 56px}#minimap{width:110px;height:110px}#where{bottom:calc(134px + env(safe-area-inset-bottom,0px))}}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}.spindle.run{animation:none}}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:45}
+#pauseBtn{pointer-events:auto;cursor:pointer;color:var(--fg);font-family:var(--display);font-size:18px;font-weight:700;justify-content:center;align-items:center;min-width:46px}
+#pauseBtn:hover{border-color:var(--gold)}
+#pPause .card{max-width:420px}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:39;transition:opacity .6s}
 #flash.on{opacity:.85;transition:none}
 .speed b{font-size:22px}
@@ -134,6 +137,7 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
 <div id="game"><canvas id="three"></canvas></div>
 
 <div id="hud">
+  <button class="chip" id="pauseBtn" aria-label="Pauza" title="Pauza (P)">❚❚</button>
   <div class="chip money"><small>Peníze</small><b id="hMoney">$0</b></div>
   <div class="chip"><small>Příjem / den</small><b id="hIncome">$0</b></div>
   <div class="chip"><small id="hCompanyLbl">Firma</small><b id="hCompany">—</b></div>
@@ -151,7 +155,7 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
 <div id="where">Česko</div>
 <canvas id="minimap" width="320" height="320"></canvas>
 <div id="prompt" hidden></div>
-<div id="help"><kbd>W A S D</kbd> chůze / jízda · <kbd>Shift</kbd> rychleji · <kbd>E</kbd> vstoupit / použít · <kbd>F</kbd> auto · <kbd>M</kbd> mapa · <kbd>myš</kbd> táhni = rozhlížení</div>
+<div id="help"><kbd>W A S D</kbd> chůze / jízda · <kbd>Shift</kbd> rychleji · <kbd>E</kbd> vstoupit / použít · <kbd>F</kbd> auto · <kbd>M</kbd> mapa · <kbd>P</kbd> pauza · <kbd>myš</kbd> táhni = rozhlížení</div>
 <div id="toasts"></div>
 <div id="flash"></div>
 <div id="fade"></div>
@@ -220,6 +224,14 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
 <div class="panel" id="pMap" hidden><div class="card">
   <header><h2 id="mapTitle">Mapa</h2><button class="x" data-close>Zavřít ✕</button></header>
   <div class="body"><div id="mapWrap"><canvas id="mapC" width="640" height="440"></canvas><div id="mapInfo"></div></div><div id="mapList"></div></div>
+</div></div>
+
+<div class="panel" id="pPause" hidden><div class="card">
+  <header><h2>Pauza</h2></header>
+  <div class="body"><p class="d">Hra stojí. Čas, peníze ani auta se nehýbou.</p>
+    <button class="btn" id="resumeBtn" style="font-size:17px;padding:13px">Pokračovat ve hře</button>
+    <button class="btn alt" id="saveBtn">Uložit hru</button>
+    <button class="btn alt" id="menuBtn">Uložit a jít do hlavního menu</button></div>
 </div></div>
 
 <div class="panel" id="pGeneric" hidden><div class="card">
@@ -1020,9 +1032,10 @@ function buildInteriors(){ intDyn = [];
 }
 
 // ================= input =================
-const keys = {}; let uiOpen = false;
+const keys = {}; let uiOpen = false, paused = false;
 addEventListener('keydown', e => { const k = e.key.toLowerCase();
-  if (uiOpen){ if (k==='escape') closeAll(); return; }
+  if (uiOpen){ if (k==='escape' || (k==='p' && paused)) closeAll(); return; }
+  if ((k==='p' || k==='escape') && running){ pauseGame(); return; }
   if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
   keys[k] = true; if (k==='e' && !e.repeat) interact(); if (k==='f' && !e.repeat) toggleCar(); if (k==='m' && !e.repeat && running) openMap(false); });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -1063,7 +1076,7 @@ function exitInterior(){ const I = INT[mode]; const cz = zones.find(q => q.id ==
     camPos.set(P.x, 6, P.z + 10); $('#where').textContent = COUNTRIES[S.country].n; }); }
 
 // ================= panels =================
-function closeAll(){ document.querySelectorAll('.panel').forEach(p => p.hidden = true); uiOpen = false; stopMachines(); save(); }
+function closeAll(){ document.querySelectorAll('.panel').forEach(p => p.hidden = true); uiOpen = false; paused = false; stopMachines(); save(); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
 document.querySelectorAll('.panel').forEach(p => p.addEventListener('pointerdown', e => { if (e.target === p) closeAll(); }));
 function openPanel(id){ Object.keys(keys).forEach(k=>keys[k]=false); document.querySelector(id).hidden = false; uiOpen = true; }
@@ -1382,6 +1395,15 @@ function faint(){ const hosp = zones.find(z => z.id==='hospital');
     S.health = 60; S.energy = 60; S.hunger = 20; passHours(4); camPos.set(P.x, 6, P.z+10);
     toast(`Lékaři tě dali do pořádku. Účet: ${fmt(bill)}. Jez a spi pravidelně!`, '#ff6b8a'); }); }
 
+// ================= pause =================
+function pauseGame(){ if (!running) return; if (uiOpen) closeAll(); paused = true; openPanel('#pPause'); save(); }
+$('#pauseBtn').onclick = () => { if (paused) closeAll(); else pauseGame(); };
+$('#resumeBtn').onclick = closeAll;
+$('#saveBtn').onclick = () => { save(); toast('Hra uložena.', '#4fe3b0'); };
+$('#menuBtn').onclick = () => { save(); closeAll(); running = false;
+  if (mode !== 'city'){ mode = 'city'; city.visible = true; car.visible = true; }
+  $('#prompt').hidden = true; $('#contBtn').hidden = false; $('#intro').hidden = false; };
+
 // ================= save / start =================
 function save(){ store.set('magnat3d', S); }
 function startGame(){ $('#intro').hidden = true; buildCity(); buildInteriors(); spawnCar(false); placePlayerStart();
@@ -1390,9 +1412,9 @@ function startGame(){ $('#intro').hidden = true; buildCity(); buildInteriors(); 
   toast(`Vítej, ${S.name}! Zajdi do DÍLNY vydělat první peníze.`, '#ff9b42');
   setTimeout(()=>toast('Pak v KANCELÁŘI u počítače vyvin první telefon.', '#4fe3b0'), 4500);
   setTimeout(()=>toast('Nezapomeň na schůzky! Čas a místo vidíš nahoře.', '#f5c04a'), 9000); }
-const saved = store.get('magnat3d'); if (saved && saved.co) { $('#contBtn').hidden = false; }
+{ const sv = store.get('magnat3d'); if (sv && sv.co) $('#contBtn').hidden = false; }
 $('#startBtn').onclick = () => { S = fresh(); S.name = $('#inName').value.trim() || 'Podnikatel'; S.co = $('#inCo').value.trim() || 'Jablko'; startGame(); };
-$('#contBtn').onclick = () => { S = Object.assign(fresh(), saved);
+$('#contBtn').onclick = () => { const saved = store.get('magnat3d') || {}; S = Object.assign(fresh(), saved);
   if (!CITIES[S.city]) S.city = CAPITAL[saved.country] || 'praha';
   const nb = {}; Object.keys(S.branches || {}).forEach(k => nb[CITIES[k] ? k : (CAPITAL[k] || 'praha')] = 1); nb.praha = 1; S.branches = nb;
   (S.meets||[]).forEach(m => { if (!m.city) m.city = S.city; }); startGame(); };
@@ -1406,8 +1428,8 @@ function frame(now){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - lastT)/1000); lastT = now;
   if (running && !uiOpen) update(dt);
-  else if (running) { S.money += income()*dt/DAY_LEN; }
-  if (running) { animateWorld(dt, now/1000); updateHud(); }
+  else if (running && !paused) { S.money += income()*dt/DAY_LEN; }
+  if (running) { if (!paused) animateWorld(dt, now/1000); updateHud(); }
   else { if (!city) { buildCity(); spawnCar(false); } camera.position.set(Math.cos(now/9000)*170, 75, Math.sin(now/9000)*170); camera.lookAt(0,10,0); animateWorld(dt, now/1000); }
   renderer.render(scene, camera);
 }
