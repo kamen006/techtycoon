@@ -13,6 +13,8 @@ Otevři `index.html` v prohlížeči (potřebuje internet kvůli knihovně three
 - **P** nebo **Esc** – pauza
 - **T** – mobil (úkoly, burza, tým, reklama, zakázky…)
 - **H** – klakson
+- **N** – nitro (když ho máš)
+- **Mezerník / C** – vrtulník výš / níž
 - **myš** – táhni = rozhlížení
 
 ## Co ve hře je
@@ -30,6 +32,7 @@ Otevři `index.html` v prohlížeči (potřebuje internet kvůli knihovně three
 - zvuky motoru, klaksonu, radaru a sirény
 - náhodné události (konkurence, virální video, výpadek proudu…)
 - pes, který s tebou chodí všude
+- zlaté mince po ulicích, pouliční závody s branami, nitro, vrtulník a šatník (oblek a čepice)
 
 ## Hraní s kamarádem online
 
