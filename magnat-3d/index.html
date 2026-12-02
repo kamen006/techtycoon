@@ -1,0 +1,1629 @@
+<title>Magnát 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Manrope:wght@400;600;800&display=swap">
+<style>
+/* Layout: full-screen 3D world, HUD glass strips on top, modal panels for office / workshop / travel / meetings */
+:root{
+  --ink:#0d1117; --glass:rgba(14,20,30,.78); --glass2:rgba(24,34,50,.94);
+  --line:rgba(160,190,230,.18); --fg:#eef3fb; --dim:#9fb0c8;
+  --gold:#f5c04a; --mint:#4fe3b0; --red:#ff6b6b; --sky:#6cb6ff;
+  --display:"Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --body:"Manrope", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(--fg);font-family:var(--body)}
+#game{position:fixed;inset:0}
+canvas#three{display:block;width:100%;height:100%}
+button{font-family:var(--body);cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+#hud{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;gap:8px;flex-wrap:wrap;
+  padding:10px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));pointer-events:none;z-index:5}
+.chip{background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:10px;padding:6px 12px;
+  display:flex;flex-direction:column;min-width:0}
+.chip small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.chip b{font-family:var(--display);font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.money b{color:var(--gold)}
+.meet{border-color:rgba(245,192,74,.6)}
+.meet b{font-size:15px;color:var(--gold)}
+.bars{display:grid;grid-template-columns:auto 80px;gap:3px 8px;align-items:center}
+.bar{height:6px;width:80px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--mint);transition:width .3s}
+#hunger i{background:#ffa24f} #health i{background:#ff6b8a} #fuel i{background:#6cb6ff}
+#minimap{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  width:160px;height:160px;border-radius:14px;border:1px solid var(--line);background:var(--glass);z-index:5}
+#prompt{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
+  background:var(--glass2);border:1px solid var(--gold);color:var(--fg);padding:10px 18px;border-radius:12px;
+  font-family:var(--display);font-size:17px;z-index:6;white-space:nowrap}
+#prompt kbd{background:var(--gold);color:#111;border-radius:5px;padding:1px 8px;margin-right:6px}
+#help{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  font-size:12px;color:var(--dim);background:var(--glass);padding:8px 12px;border-radius:10px;border:1px solid var(--line);z-index:5;line-height:1.6;max-width:calc(100vw - 220px)}
+#help kbd{color:var(--fg);font-weight:800}
+#where{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(184px + env(safe-area-inset-bottom,0px));z-index:5;
+  background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:12px;color:var(--dim);font-weight:700}
+#toasts{position:fixed;top:calc(84px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:35;pointer-events:none;align-items:center}
+.toast{background:var(--glass2);border:1px solid var(--line);border-left:4px solid var(--gold);padding:9px 16px;border-radius:10px;font-weight:600;
+  animation:tin .35s ease-out;max-width:80vw}
+@keyframes tin{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+
+.panel{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.55);
+  padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.card{background:var(--glass2);border:1px solid var(--line);border-radius:18px;width:min(1040px,100%);max-height:100%;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.card header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--glass2);z-index:2}
+.card h2{font-family:var(--display);margin:0;font-size:24px;letter-spacing:.02em}
+.card .body{padding:18px 20px;display:grid;gap:16px}
+.x{background:none;border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:6px 12px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;background:rgba(255,255,255,.03);min-width:0}
+.item .t{font-weight:800;font-size:15px}
+.item .d,.d{font-size:13px;color:var(--dim);line-height:1.45}
+.item.done{border-color:rgba(79,227,176,.5)}
+.item.locked{opacity:.5}
+.item.late{border-color:rgba(255,107,107,.5)}
+.btn{background:var(--gold);color:#1a1405;border:0;border-radius:9px;padding:9px 14px;font-weight:800;font-size:14px}
+.btn.alt{background:rgba(255,255,255,.08);color:var(--fg);border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--fg);padding:8px 14px;border-radius:9px;font-weight:700}
+.tabs button.on{background:var(--sky);color:#06121f;border-color:var(--sky)}
+.stat{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--dim)}
+.stat b{color:var(--fg);font-variant-numeric:tabular-nums}
+p{margin:0;line-height:1.5}
+
+#paintWrap{display:flex;gap:14px;flex-wrap:wrap}
+#paint{background:#fff;border-radius:10px;touch-action:none;max-width:100%;cursor:crosshair}
+.swatches{display:flex;flex-wrap:wrap;gap:6px;max-width:220px}
+.sw{width:30px;height:30px;border-radius:8px;border:2px solid transparent}
+.sw.on{border-color:#fff}
+.track{position:relative;height:26px;background:rgba(255,255,255,.08);border-radius:8px;overflow:hidden}
+.track .zone{position:absolute;top:0;bottom:0;background:rgba(79,227,176,.45)}
+.track .needle{position:absolute;top:0;bottom:0;width:4px;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.track .fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#ff9b42,#ff4d4d)}
+.spindle{height:40px;border-radius:8px;background:repeating-linear-gradient(90deg,#8a97a8 0 8px,#c9d3df 8px 16px);background-size:32px 100%}
+.spindle.run{animation:spin .25s linear infinite}
+@keyframes spin{to{background-position:32px 0}}
+
+/* negotiation */
+.neg{display:flex;gap:14px;align-items:center}
+.avatar{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:24px;font-weight:700;color:#0d1117;flex:none}
+.bubble{background:#fff;color:#14181f;border-radius:16px 16px 16px 4px;padding:12px 16px;font-weight:600;font-size:16px;line-height:1.4;position:relative}
+.pat{font-size:20px;letter-spacing:4px;color:var(--red)}
+.offer{display:grid;gap:8px}
+.offer b{font-family:var(--display);font-size:30px;color:var(--gold);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.hint{font-size:13px;color:var(--mint);background:rgba(79,227,176,.08);border:1px dashed rgba(79,227,176,.35);border-radius:10px;padding:8px 12px}
+
+#intro{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 50%,rgba(11,18,32,.35) 0,rgba(11,18,32,.8) 75%);padding:16px}
+#intro .card{max-width:540px}
+#intro h1{font-family:var(--display);font-size:clamp(38px,8vw,64px);margin:0;line-height:1;letter-spacing:.02em;
+  background:linear-gradient(180deg,#fff,#f5c04a);-webkit-background-clip:text;background-clip:text;color:transparent}
+#intro p{color:var(--dim)}
+label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:grid;gap:6px}
+input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:11px 12px;font-size:16px;font-family:var(--body)}
+#fade{position:fixed;inset:0;background:#000;z-index:40;opacity:0;pointer-events:none;transition:opacity .5s;display:flex;align-items:center;justify-content:center;
+  font-family:var(--display);font-size:32px;color:#fff;text-align:center;padding:16px}
+#fade.on{opacity:1}
+
+#touch{position:fixed;inset:auto 0 calc(190px + env(safe-area-inset-bottom,0px)) 0;display:none;justify-content:space-between;
+  padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));z-index:7;pointer-events:none}
+#touch .pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:6px;pointer-events:auto}
+#touch button{background:var(--glass);border:1px solid var(--line);color:var(--fg);border-radius:12px;font-size:20px;font-weight:800;touch-action:none;user-select:none}
+#touch .acts{display:flex;gap:8px;align-items:flex-end;pointer-events:auto}
+#touch .acts button{width:64px;height:64px}
+@media (pointer:coarse){#touch{display:flex}#help{display:none}}
+@media (max-width:640px){.chip b{font-size:15px}.bar{width:56px}.bars{grid-template-columns:auto 56px}#minimap{width:110px;height:110px}#where{bottom:calc(134px + env(safe-area-inset-bottom,0px))}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}.spindle.run{animation:none}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:45}
+#pauseBtn{pointer-events:auto;cursor:pointer;color:var(--fg);font-family:var(--display);font-size:18px;font-weight:700;justify-content:center;align-items:center;min-width:46px}
+#pauseBtn:hover{border-color:var(--gold)}
+#pPause .card{max-width:420px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:39;transition:opacity .6s}
+#flash.on{opacity:.85;transition:none}
+.speed b{font-size:22px}
+.speed.over{border-color:var(--red)} .speed.over b{color:var(--red)}
+#mapWrap{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+#mapC{width:100%;max-width:720px;border-radius:12px;background:#0f1a2a;cursor:pointer;border:1px solid var(--line);touch-action:manipulation}
+#mapInfo{flex:1 1 220px;min-width:0;display:grid;gap:10px}
+.cities{display:flex;flex-wrap:wrap;gap:6px}
+.cities button{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:5px 9px;font-size:13px;font-weight:600}
+.cities button.here{border-color:var(--mint);color:var(--mint)}
+.cities button.sel{background:var(--gold);color:#1a1405}
+</style>
+
+<div id="game"><canvas id="three"></canvas></div>
+
+<div id="hud">
+  <button class="chip" id="pauseBtn" aria-label="Pauza" title="Pauza (P)">❚❚</button>
+  <div class="chip money"><small>Peníze</small><b id="hMoney">$0</b></div>
+  <div class="chip"><small>Příjem / den</small><b id="hIncome">$0</b></div>
+  <div class="chip"><small id="hCompanyLbl">Firma</small><b id="hCompany">—</b></div>
+  <div class="chip"><small>Den · čas</small><b id="hDay">1 · 08:00</b></div>
+  <div class="chip"><small>Pověst</small><b id="hRep">50</b></div>
+  <div class="chip meet" id="hMeetChip"><small>Další schůzka</small><b id="hMeet">—</b></div>
+  <div class="chip speed" id="hSpeedChip" hidden><small id="hLimit">Limit 50</small><b id="hSpeed">0 km/h</b></div>
+  <div class="chip"><div class="bars">
+    <small>Energie</small><div class="bar" id="energy"><i></i></div>
+    <small>Hlad</small><div class="bar" id="hunger"><i></i></div>
+    <small>Zdraví</small><div class="bar" id="health"><i></i></div>
+    <small>Palivo</small><div class="bar" id="fuel"><i></i></div>
+  </div></div>
+</div>
+<div id="where">Česko</div>
+<canvas id="minimap" width="320" height="320"></canvas>
+<div id="prompt" hidden></div>
+<div id="help"><kbd>W A S D</kbd> chůze / jízda · <kbd>Shift</kbd> rychleji · <kbd>E</kbd> vstoupit / použít · <kbd>F</kbd> auto · <kbd>M</kbd> mapa · <kbd>P</kbd> pauza · <kbd>myš</kbd> táhni = rozhlížení</div>
+<div id="toasts"></div>
+<div id="flash"></div>
+<div id="fade"></div>
+<canvas id="confetti"></canvas>
+
+<div id="touch">
+  <div class="pad">
+    <span></span><button data-k="w">▲</button><span></span>
+    <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
+  </div>
+  <div class="acts"><button data-k="m">M</button><button data-k="f">F</button><button data-k="e">E</button></div>
+</div>
+
+<div id="intro">
+  <div class="card"><div class="body">
+    <h1>MAGNÁT 3D</h1>
+    <p>Začínáš s pár dolary, malým bytem a starým autem. Pracuj v dílně, choď na schůzky a dobře vyjednávej, vymýšlej telefony a počítače, cestuj po světě a spoj se s největšími firmami. Nakonec koupíš celou zemi.</p>
+    <label for="inName">Tvoje jméno<input type="text" id="inName" maxlength="18" value="Šimon"></label>
+    <label for="inCo">Název tvé firmy<input type="text" id="inCo" maxlength="16" value="Jablko"></label>
+    <button class="btn" id="startBtn" style="font-size:18px;padding:14px">Začít podnikat</button>
+    <button class="btn alt" id="contBtn" hidden>Pokračovat v uložené hře</button>
+  </div></div>
+</div>
+
+<div class="panel" id="pOffice" hidden><div class="card">
+  <header><h2 id="offTitle">Kancelář</h2><button class="x" data-close>Zavřít ✕</button></header>
+  <div class="body">
+    <div class="tabs" id="offTabs">
+      <button data-t="prod" class="on">Výrobky</button><button data-t="fact">Továrna</button><button data-t="part">Spojení firem</button><button data-t="cal">Kalendář</button>
+    </div>
+    <div class="stat" id="offStat"></div>
+    <div id="offBody"></div>
+  </div>
+</div></div>
+
+<div class="panel" id="pWorkshop" hidden><div class="card">
+  <header><h2 id="wsTitle">Dílna</h2><button class="x" data-close>Zavřít ✕</button></header>
+  <div class="body">
+    <div class="tabs" id="wsTabs"><button data-t="paint" class="on">Malování</button><button data-t="mach">Stroje</button><button data-t="car">Lakovna auta</button></div>
+    <div id="wsPaint">
+      <div id="paintWrap">
+        <canvas id="paint" width="520" height="340"></canvas>
+        <div style="display:grid;gap:10px;align-content:start">
+          <div class="swatches" id="swatches"></div>
+          <label for="brush">Štětec<input type="range" id="brush" min="2" max="40" value="10"></label>
+          <button class="btn alt" id="clearPaint">Nové plátno</button>
+          <button class="btn" id="sellPaint">Prodat obraz</button>
+          <div class="d">Čím víc barev a tahů, tím dráž se obraz prodá. Obraz uvidíš i na stojanu v dílně.</div>
+        </div>
+      </div>
+    </div>
+    <div id="wsMach" hidden><div class="grid" id="machines"></div></div>
+    <div id="wsCar" hidden>
+      <p class="d">Vyber barvu a nalakuj své auto. Jedno lakování stojí $50.</p>
+      <div class="swatches" id="carSwatches" style="max-width:none;margin-top:10px"></div>
+      <label for="carCustom" style="margin-top:12px">Vlastní barva<input type="color" id="carCustom" value="#c0392b"></label>
+    </div>
+  </div>
+</div></div>
+
+<div class="panel" id="pTravel" hidden><div class="card">
+  <header><h2>Letiště</h2><button class="x" data-close>Zavřít ✕</button></header>
+  <div class="body"><p class="d">Kam poletíš? Do měst v okolí můžeš dojet i autem po dálnici. Dnešní schůzky v tomhle městě se po odletu zruší.</p><div class="grid" id="flights"></div></div>
+</div></div>
+
+<div class="panel" id="pMap" hidden><div class="card">
+  <header><h2 id="mapTitle">Mapa</h2><button class="x" data-close>Zavřít ✕</button></header>
+  <div class="body"><div id="mapWrap"><canvas id="mapC" width="800" height="560"></canvas><div id="mapInfo"></div></div><div id="mapList"></div></div>
+</div></div>
+
+<div class="panel" id="pPause" hidden><div class="card">
+  <header><h2>Pauza</h2></header>
+  <div class="body"><p class="d">Hra stojí. Čas, peníze ani auta se nehýbou.</p>
+    <button class="btn" id="resumeBtn" style="font-size:17px;padding:13px">Pokračovat ve hře</button>
+    <button class="btn alt" id="saveBtn">Uložit hru</button>
+    <button class="btn alt" id="menuBtn">Uložit a jít do hlavního menu</button></div>
+</div></div>
+
+<div class="panel" id="pGeneric" hidden><div class="card">
+  <header><h2 id="gTitle"></h2><button class="x" data-close>Zavřít ✕</button></header>
+  <div class="body" id="gBody"></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+// ================= helpers =================
+const $ = s => document.querySelector(s);
+const fmt = n => { n = Math.floor(n); const a = Math.abs(n);
+  if (a >= 1e9) return '$' + (n/1e9).toFixed(2) + ' mld';
+  if (a >= 1e6) return '$' + (n/1e6).toFixed(2) + ' mil';
+  return '$' + n.toLocaleString('cs-CZ'); };
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const pick = a => a[(Math.random()*a.length)|0];
+let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const hh = h => String(Math.floor(h)).padStart(2,'0') + ':' + String(Math.round((h%1)*60)).padStart(2,'0');
+function toast(msg, color){ const t = document.createElement('div'); t.className='toast'; t.textContent = msg;
+  if (color) t.style.borderLeftColor = color; const box = $('#toasts'); box.appendChild(t); while (box.children.length > 4) box.firstChild.remove(); setTimeout(()=>t.remove(), 4200); }
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
+
+// ================= data =================
+const DAY_LEN = 240; // real seconds per game day (1 game hour = 10 s)
+const PRODUCTS = [
+  {id:'phone',  n:'Telefon',     d:'Chytrý telefon s dotykovým displejem.', cost:800,     inc:500},
+  {id:'laptop', n:'Laptop',      d:'Tenký hliníkový počítač.',              cost:7000,    inc:2600, req:'phone'},
+  {id:'watch',  n:'Hodinky',     d:'Chytré hodinky, měří tep i kroky.',     cost:30000,   inc:8000, req:'laptop'},
+  {id:'tablet', n:'Tablet',      d:'Velký displej na kreslení a filmy.',    cost:110000,  inc:24000, req:'watch'},
+  {id:'ev',     n:'Elektroauto', d:'Rychlé auto na baterky.',               cost:600000,  inc:130000, partner:'volta'},
+  {id:'sat',    n:'Satelit',     d:'Internet z vesmíru pro celou planetu.', cost:4000000, inc:800000, partner:'nova'},
+];
+const PARTNERS = [
+  {id:'orig',  n:'Originál Studio', d:'Slavné designové studio. Tvoje výrobky budou krásnější: příjem ×1,5.', cost:60000},
+  {id:'volta', n:'Volta Motors',    d:'Výrobce elektroaut. Odemkne výrobek Elektroauto a auto Volta V.',      cost:600000, req:'orig'},
+  {id:'nova',  n:'NOVA Space',      d:'Vesmírná agentura. Odemkne Satelit, raketu a Jet-auto.',               cost:6000000, req:'volta'},
+  {id:'land',  n:'Celá země',       d:'Koupíš celou zemi. Budeš vládce a příjem se ztrojnásobí.',             cost:60000000, req:'nova'},
+];
+const CARS = [
+  {n:'Stará káraba', price:0,      speed:20, w:2.0, l:3.8, h:1.0, eco:1},
+  {n:'Sedan Kometa', price:12000,  speed:30, w:2.1, l:4.4, h:1.0, eco:0.9},
+  {n:'Sport GT',     price:140000, speed:44, w:2.2, l:4.6, h:0.8, eco:1.3},
+  {n:'Volta V',      price:300000, speed:56, w:2.2, l:4.8, h:0.9, eco:0.4, partner:'volta'},
+  {n:'NOVA Jet-auto',price:3000000,speed:80, w:2.3, l:5.2, h:0.8, eco:0.5, partner:'nova'},
+];
+const HOMES = [{n:'Malý byt',price:0},{n:'Rodinný dům',price:40000},{n:'Vila s bazénem',price:500000},{n:'Palác',price:8000000}];
+const COUNTRIES = {
+  cz:{n:'Česko', reg:'eu', branch:8000, col:'#ff6b6b', ground:0x4c7a36, cols:['#e2d2b4','#d4b48c','#efe4cf','#c8936a','#bfc6cc'], h:[8,22],  roof:true, tree:0x2f6b2a, sky:[0x3d7fd0,0xcfe3f5],
+      people:['pan Novák','paní Dvořáková','pan Svoboda','paní Černá','pan Procházka','paní Veselá'], firms:['Kolo s.r.o.','MegaMarket','Pražská banka','Brněnské strojírny','TechCZ']},
+  de:{n:'Německo', reg:'eu', branch:15000, col:'#f5c04a', ground:0x507a3c, cols:['#a9a9a6','#8c5a46','#d7d2c7','#6e7378','#b6a58c'], h:[10,30], roof:true, tree:0x2d5e2b, sky:[0x5a83b8,0xd9e3ec],
+      people:['Herr Schmidt','Frau Müller','Herr Becker','Frau Wagner'], firms:['TechHaus','Autobahn AG','Bayern Elektro']},
+  sk:{n:'Slovensko', reg:'eu', branch:10000, col:'#6cb6ff', ground:0x4f7b38, cols:['#e6d8bd','#d6c2a0','#f0e8d8','#c79a74','#b9c2c9'], h:[8,24], roof:true, tree:0x2f6b2a, sky:[0x3f83d4,0xd2e5f5],
+      people:['pán Kováč','pani Horváthová','pán Varga','pani Tóthová'], firms:['Tatra Trade','Dunaj Tech','Slovnet Group']},
+  at:{n:'Rakousko', reg:'eu', branch:20000, col:'#ff8fb1', ground:0x52803c, cols:['#f1e3c8','#e8d9b0','#f5efe0','#d9c3a5','#c8ccd0'], h:[10,26], roof:true, tree:0x2d5e2b, sky:[0x4a8ad8,0xdce8f4],
+      people:['Herr Gruber','Frau Huber','Herr Bauer','Frau Wimmer'], firms:['Alpen AG','Wiener Werke','Donau Holding']},
+  pl:{n:'Polsko', reg:'eu', branch:12000, col:'#c79bff', ground:0x4f7a36, cols:['#b5654a','#d9cbb5','#a9a9a6','#e5ddd0','#8c5a46'], h:[10,28], roof:true, tree:0x2f6b2a, sky:[0x5585c4,0xd5e1ee],
+      people:['pan Kowalski','pani Nowak','pan Wiśniewski','pani Zielińska'], firms:['Wisła Market','Polbud','Kraków Soft']},
+  us:{n:'USA', reg:'us', branch:50000, col:'#6cb6ff', ground:0x587c3a, cols:['#6f8fb3','#3e5a7a','#9eb6cf','#c9d4de','#4d6277'], h:[25,95], glass:true, tree:0x3b6e2e, sky:[0x2f7ae0,0xd6e8fb],
+      people:['Mr. Miller','Ms. Johnson','Mr. Davis','Ms. Garcia'], firms:['BigBox Stores','Sunset Media','Liberty Capital']},
+  jp:{n:'Japonsko', reg:'jp', branch:120000, col:'#ff8fb1', ground:0x4f7d3e, cols:['#e9ecef','#c4c9cf','#9aa3ad','#f2e6da','#7f8a96'], h:[14,55], tree:0xf3a6c8, sky:[0x5d9be0,0xf1e2ef],
+      people:['Tanaka-san','Suzuki-san','Sato-san','Ito-san'], firms:['Sakura Trade','Kaze Robotics','Tokio Denki']},
+  ae:{n:'Emiráty', reg:'ae', branch:300000, col:'#f5c04a', ground:0xd6bd86, cols:['#e9dcc0','#f4efe3','#9fc1d6','#c7b08a','#d8e5ee'], h:[25,130],glass:true, palm:true, tree:0x5c8a2e, sky:[0x4a9ae8,0xf6e6c8],
+      people:['šejk Al-Rašíd','pan Hassan','paní Fatima'], firms:['Desert Group','Golden Sands','Oasis Holding']},
+};
+const REGIONS = {eu:'Evropa', us:'Amerika', jp:'Japonsko', ae:'Arabské emiráty'};
+const CITIES = {};
+[ ['praha','Praha','cz',14.42,50.08,4,'castle',1], ['brno','Brno','cz',16.61,49.19,3,'church',1], ['ostrava','Ostrava','cz',18.29,49.83,3,'tower',1],
+  ['plzen','Plzeň','cz',13.38,49.75,3,'church',0], ['liberec','Liberec','cz',15.06,50.77,2,'tower',0], ['olomouc','Olomouc','cz',17.25,49.59,2,'church',0],
+  ['budejovice','České Budějovice','cz',14.47,48.97,2,'church',0], ['hradec','Hradec Králové','cz',15.83,50.21,2,'church',0], ['usti','Ústí nad Labem','cz',14.03,50.66,2,'castle',0],
+  ['pardubice','Pardubice','cz',15.78,50.04,2,'castle',0], ['zlin','Zlín','cz',17.67,49.23,2,'tower',0], ['vary','Karlovy Vary','cz',12.87,50.23,2,'church',0], ['jihlava','Jihlava','cz',15.59,49.4,2,'church',0],
+  ['berlin','Berlín','de',13.4,52.52,4,'gate',1], ['mnichov','Mnichov','de',11.58,48.14,3,'church',1], ['drazdany','Drážďany','de',13.74,51.05,3,'church',0],
+  ['hamburk','Hamburk','de',9.99,53.55,3,'tower',1], ['norimberk','Norimberk','de',11.08,49.45,2,'castle',0],
+  ['bratislava','Bratislava','sk',17.11,48.15,3,'castle',1], ['kosice','Košice','sk',21.26,48.72,2,'church',1], ['zilina','Žilina','sk',18.74,49.22,2,'church',0],
+  ['viden','Vídeň','at',16.37,48.21,4,'church',1], ['linec','Linec','at',14.29,48.31,2,'church',0], ['salcburk','Salcburk','at',13.05,47.81,2,'castle',0],
+  ['varsava','Varšava','pl',21.01,52.23,4,'tower',1], ['krakov','Krakov','pl',19.94,50.06,3,'castle',1], ['vratislav','Vratislav','pl',17.04,51.11,2,'church',0],
+  ['newyork','New York','us',-74.0,40.71,4,'spire',1], ['chicago','Chicago','us',-87.63,41.88,3,'spire',1], ['losangeles','Los Angeles','us',-118.24,34.05,3,'spire',1], ['miami','Miami','us',-80.19,25.76,2,'spire',1],
+  ['tokio','Tokio','jp',139.69,35.68,4,'pagoda',1], ['osaka','Ósaka','jp',135.5,34.69,3,'castle',1], ['kjoto','Kjóto','jp',135.77,35.01,2,'pagoda',0],
+  ['dubaj','Dubaj','ae',55.27,25.2,4,'mega',1], ['abudhabi','Abú Dhabí','ae',54.37,24.45,3,'mega',1],
+].forEach(([id,n,c,lon,lat,size,land,air]) => CITIES[id] = {id,n,c,lon,lat,size,land,air:!!air});
+const CAPITAL = {cz:'praha',de:'berlin',sk:'bratislava',at:'viden',pl:'varsava',us:'newyork',jp:'tokio',ae:'dubaj'};
+const HOME_CITY = 'praha';
+const regionOf = id => COUNTRIES[CITIES[id].c].reg;
+function kmBetween(a,b){ const A = CITIES[a], B = CITIES[b], R = 6371, r = Math.PI/180;
+  const dLat = (B.lat-A.lat)*r, dLon = (B.lon-A.lon)*r;
+  const h = Math.sin(dLat/2)**2 + Math.cos(A.lat*r)*Math.cos(B.lat*r)*Math.sin(dLon/2)**2;
+  return Math.round(2*R*Math.asin(Math.sqrt(h)) * 1.25); }
+const branchCost = id => Math.round(COUNTRIES[CITIES[id].c].branch * CITIES[id].size / 3 / 100) * 100;
+const MEET_PLACES = {office:'Kancelář (tvoje firma)', cafe:'Kavárna', bank:'Banka', townhall:'Radnice', hotel:'Hotel'};
+
+// ================= state =================
+const fresh = () => ({ name:'Šimon', co:'Jablko', money:300, t:0.32, day:1, energy:100, hunger:10, health:100, fuel:100, rep:50,
+  country:'cz', city:'praha', prod:{}, factory:0, branches:{praha:1}, partners:{}, home:0, car:0, carsOwned:{0:1}, carColor:'#c0392b',
+  tools:0, protos:0, won:false, sold:0, skill:0, groceries:2, savings:0, meets:[], meetDay:0, deals:0 });
+let S = fresh();
+
+function income(){
+  let base = 0;
+  PRODUCTS.forEach(p => { const l = S.prod[p.id]||0; base += p.inc * l * (1 + 0.15*Math.max(0,l-1)); });
+  let m = 1 + 0.6*S.factory;
+  m *= 1 + 0.15*(Object.keys(S.branches).length - 1);
+  if (S.partners.orig) m *= 1.5;
+  if (S.partners.land) m *= 3;
+  m *= 0.8 + S.rep/250;
+  return base * m;
+}
+const prodCost = p => p.cost * Math.pow(1.9, S.prod[p.id]||0) * Math.pow(0.9, Math.min(S.protos,5));
+const factoryCost = () => 3000 * Math.pow(3.2, S.factory);
+const toolsCost = () => 1500 * Math.pow(4, S.tools);
+const SCHOOL = [{n:'Kurz vyjednávání I', c:500},{n:'Kurz vyjednávání II', c:6000},{n:'Kurz vyjednávání III', c:60000},{n:'MBA pro šéfy', c:600000}];
+function spend(x){ if (S.money < x){ toast('Nemáš dost peněz. Chybí ' + fmt(x - S.money), '#ff6b6b'); return false; } S.money -= x; return true; }
+
+// ================= three.js setup =================
+const canvas = $('#three');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xcfe3f5, 140, 560);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 2000);
+function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+const hemi = new THREE.HemisphereLight(0xdfefff, 0x445533, 0.7); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.6);
+sun.castShadow = true; sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera, {left:-90,right:90,top:90,bottom:-90,near:1,far:400});
+sun.shadow.bias = -0.0005; scene.add(sun); scene.add(sun.target);
+
+const skyMat = new THREE.ShaderMaterial({ side:THREE.BackSide, depthWrite:false, fog:false,
+  uniforms:{top:{value:new THREE.Color(0x3d7fd0)}, bot:{value:new THREE.Color(0xcfe3f5)}, sunDir:{value:new THREE.Vector3(0,1,0)}, night:{value:0}},
+  vertexShader:'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:`uniform vec3 top; uniform vec3 bot; uniform vec3 sunDir; uniform float night; varying vec3 vP;
+    float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,45.164)))*43758.5453); }
+    void main(){ float y = clamp(vP.y,0.0,1.0); vec3 c = mix(bot, top, pow(y,0.55));
+      float s = max(dot(vP, normalize(sunDir)),0.0); c += vec3(1.0,0.85,0.6)*pow(s,350.0)*3.0 + vec3(1.0,0.6,0.3)*pow(s,8.0)*0.25*(1.0-night);
+      vec3 q = floor(vP*400.0); float st = step(0.997, h(q)) * night * y; c += vec3(st);
+      gl_FragColor = vec4(c,1.0); }` });
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), skyMat); scene.add(sky);
+
+function tex(w,h,draw){ const c = document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+const noise = (g,w,h,a,n=900) => { for(let i=0;i<n;i++){ g.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'0,0,0'},${Math.random()*a})`; g.fillRect(Math.random()*w,Math.random()*h,2,2); } };
+const roadTex = tex(128,128,(g,w,h)=>{ g.fillStyle='#2b2e33'; g.fillRect(0,0,w,h); noise(g,w,h,0.06); g.fillStyle='#e8c547'; g.fillRect(w/2-2,0,4,h*0.55); });
+const walkTex = tex(64,64,(g,w,h)=>{ g.fillStyle='#b9b6ae'; g.fillRect(0,0,w,h); g.strokeStyle='#9d9a93'; g.lineWidth=2; g.strokeRect(0,0,w,h); g.strokeRect(0,0,w/2,h/2);});
+const woodTex = tex(256,256,(g,w,h)=>{ for(let i=0;i<8;i++){ g.fillStyle=`hsl(28,${40+Math.random()*15}%,${38+Math.random()*12}%)`; g.fillRect(0,i*32,w,32);
+  g.fillStyle='rgba(0,0,0,.25)'; g.fillRect(0,i*32,w,2); g.fillRect((Math.random()*w)|0,i*32,2,32); } noise(g,w,h,0.06,1500); });
+const concTex = tex(256,256,(g,w,h)=>{ g.fillStyle='#8e9196'; g.fillRect(0,0,w,h); noise(g,w,h,0.12,4000); g.strokeStyle='rgba(0,0,0,.2)'; g.strokeRect(0,0,w,h); });
+const carpetTex = tex(128,128,(g,w,h)=>{ g.fillStyle='#2d3c55'; g.fillRect(0,0,w,h); noise(g,w,h,0.1,3000); });
+const fieldTex = tex(128,128,(g,w,h)=>{ for(let i=0;i<16;i++){ g.fillStyle = i%2 ? '#c9a94a' : '#b8983c'; g.fillRect(0,i*8,w,8);} });
+const fieldTex2 = tex(128,128,(g,w,h)=>{ for(let i=0;i<16;i++){ g.fillStyle = i%2 ? '#4d8a33' : '#447d2d'; g.fillRect(0,i*8,w,8);} });
+
+function windowTex(base, glass){
+  const seq = []; for(let i=0;i<200;i++) seq.push(Math.random()); let k = 0; const R = () => seq[(k++)%seq.length];
+  const draw = lit => (g,w,h)=>{ k = 0; g.fillStyle = lit ? '#000' : base; g.fillRect(0,0,w,h);
+    for(let y=0;y<8;y++) for(let x=0;x<4;x++){
+      const on = R() < 0.45, c2 = R(); const px = 6 + x*(w-8)/4, py = 6 + y*(h-8)/8, ww = (w-8)/4 - 8, hh2 = (h-8)/8 - 7;
+      if (lit) { if (on) { g.fillStyle = c2<0.5 ? '#ffd88a' : '#ffefc9'; g.fillRect(px,py,ww,hh2); } }
+      else { g.fillStyle = glass ? 'rgba(20,40,70,.85)' : 'rgba(40,55,75,.9)'; g.fillRect(px,py,ww,hh2); g.fillStyle='rgba(255,255,255,.18)'; g.fillRect(px,py,ww,hh2*0.35); }
+    } };
+  return {map: tex(128,256,draw(false)), em: tex(128,256,draw(true))};
+}
+function label(text, color='#f5c04a'){ const t = tex(512,128,(g,w,h)=>{ g.fillStyle='rgba(10,16,26,.82)';
+    const r=40; g.beginPath(); g.moveTo(r,8); g.arcTo(w-8,8,w-8,h-8,r); g.arcTo(w-8,h-8,8,h-8,r); g.arcTo(8,h-8,8,8,r); g.arcTo(8,8,w-8,8,r); g.fill();
+    g.lineWidth=5; g.strokeStyle=color; g.stroke(); g.fillStyle='#fff'; let fs = 56; g.font=`bold ${fs}px "Chakra Petch", sans-serif`;
+    while (g.measureText(text).width > w-60 && fs > 20){ fs -= 4; g.font=`bold ${fs}px "Chakra Petch", sans-serif`; }
+    g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,w/2,h/2+3); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:t, fog:false})); s.scale.set(12,3,1); return s; }
+
+const M = (c, o={}) => { const m = new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:0.7, metalness:0.05}, o)); m.metalness *= 0.4; return m; };
+const BOX = new THREE.BoxGeometry(1,1,1);
+function box(w,h,d,mat,x=0,y=0,z=0,parent){ const m = new THREE.Mesh(BOX, mat); m.scale.set(w,h,d); m.position.set(x,y,z);
+  m.castShadow = true; m.receiveShadow = true; if (parent) parent.add(m); return m; }
+function cyl(rt,rb,h,mat,x,y,z,parent,seg=16){ const m = new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg), mat); m.position.set(x,y,z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; }
+function limb(w,h,d,mat,x,y,z,parent){ const p = new THREE.Group(); p.position.set(x,y,z); parent.add(p); box(w,h,d,mat,0,-h/2,0,p); return p; }
+function sign(text,color,x,y,z,p,sx=12){ const l = label(text,color); l.position.set(x,y,z); l.scale.set(sx,sx/4,1); p.add(l); return l; }
+
+// ================= world =================
+const BLOCK = 40, ROAD = 14, CELL = BLOCK + ROAD; let N = 4, EXT = (N+0.5)*CELL;
+let world = 'city', trip = null, radars = [], patrols = [], policeCD = 0;
+let mapBlocks = [];
+let city = null, colliders = [], zones = [], windowMats = [], dynamic = [], peds = [], flags = [], mills = [];
+const signCache = {};
+function limitSign(n){ return signCache[n] || (signCache[n] = tex(128,128,(g,w,h)=>{ g.fillStyle='#fff'; g.beginPath(); g.arc(64,64,62,0,7); g.fill(); g.strokeStyle='#d7141a'; g.lineWidth=14; g.beginPath(); g.arc(64,64,54,0,7); g.stroke(); g.fillStyle='#111'; g.font='bold 52px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(n,64,68); })); }
+const lampMat = M(0xffffff,{emissive:0xffd27a, emissiveIntensity:0});
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(2400,2400), M(0x4c7a36,{roughness:1}));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+
+function addCollider(x,z,w,d,list=colliders){ list.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2}); }
+function zone(id, text, x, z, color='#f5c04a', o={}){
+  const parent = o.parent || city, list = o.list || zones, r = o.r || 3.2;
+  const g = new THREE.Group(); g.position.set(x,0,z);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(r*0.8,r,48), new THREE.MeshBasicMaterial({color, transparent:true, opacity:.85, side:THREE.DoubleSide}));
+  ring.rotation.x = -Math.PI/2; ring.position.y = 0.06; g.add(ring);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(r*0.8,48), new THREE.MeshBasicMaterial({color, transparent:true, opacity:.15}));
+  disc.rotation.x = -Math.PI/2; disc.position.y = 0.05; g.add(disc);
+  const bh = o.small ? 2.5 : 8;
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(r*0.8,r*0.8,bh,32,1,true), new THREE.MeshBasicMaterial({color, transparent:true, opacity:.08, side:THREE.DoubleSide, depthWrite:false}));
+  beam.position.y = bh/2; g.add(beam);
+  const l = label(text, color); if (o.small){ l.scale.set(3.4,0.85,1); l.position.y = 2.7; } else l.position.y = 7.5; g.add(l);
+  parent.add(g); const zz = {id, text, x, z, ring, beam, color, r: o.small ? 1.5 : 4}; list.push(zz); return zz;
+}
+const blockC = i => i*CELL;
+
+const matCache = {}; const cm = (c,o) => matCache[c] || (matCache[c] = M(c,o));
+function tree(x,z,col,palm,parent){
+  const g = new THREE.Group(); g.position.set(x,0,z);
+  if (palm){ const trunk = box(0.5,7,0.5,cm(0x8a6a44),0,3.5,0,g); trunk.rotation.z = 0.1;
+    for(let i=0;i<6;i++){ const a = i*Math.PI/3; const leaf = box(4,0.15,0.9,cm(col),Math.cos(a)*1.6,7,-Math.sin(a)*1.6,g); leaf.rotation.y = a; leaf.rotation.z = -0.35; } }
+  else { box(0.45,2.4,0.45,cm(0x6b4a2f),0,1.2,0,g);
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.8,1), M(col,{flatShading:true})); crown.position.y = 3.6; crown.castShadow = true; g.add(crown);
+    const c2 = crown.clone(); c2.scale.setScalar(0.7); c2.position.set(0.8,4.6,0.3); g.add(c2); }
+  parent.add(g);
+}
+function lamp(x,z,parent){ const g = new THREE.Group(); g.position.set(x,0,z);
+  box(0.18,6,0.18,cm(0x30343a),0,3,0,g); box(1.4,0.15,0.3,cm(0x30343a),0.6,6,0,g);
+  const b = box(0.6,0.15,0.4,lampMat,1.1,5.9,0,g); b.castShadow=false; parent.add(g); }
+
+function building(x,z,w,d,h,theme,parent){
+  const col = theme.cols[(rnd()*theme.cols.length)|0];
+  const wt = windowTex(col, theme.glass);
+  const reps = [Math.max(1,Math.round(w/6)), Math.max(1,Math.round(h/12))];
+  wt.map.repeat.set(reps[0], reps[1]); wt.em.repeat.set(reps[0], reps[1]);
+  const mat = M(0xffffff,{map:wt.map, emissiveMap:wt.em, emissive:0xffffff, emissiveIntensity:0, roughness: theme.glass?0.35:0.8, metalness: theme.glass?0.2:0.05});
+  windowMats.push(mat);
+  const roofMat = cm(0x555a60);
+  const m = new THREE.Mesh(BOX, [mat,mat,roofMat,roofMat,mat,mat]); m.scale.set(w,h,d); m.position.set(x,h/2,z); m.castShadow = m.receiveShadow = true; parent.add(m);
+  if (theme.roof && h < 26 && rnd()<0.7){ const r = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*0.72,5,4), cm(0xa8452f,{flatShading:true}));
+    r.rotation.y = Math.PI/4; r.scale.set(w/Math.max(w,d), 1, d/Math.max(w,d)); r.position.set(x,h+2.5,z); r.castShadow = true; parent.add(r); }
+  else if (h > 40) { box(w*0.6,3,d*0.6,cm(0x8d949c),x,h+1.5,z,parent); if (rnd()<0.6) box(0.3,10,0.3,cm(0xcccccc),x,h+8,z,parent); }
+  addCollider(x,z,w,d);
+}
+function landmark(kind, x, z, p){
+  const stone = cm(0xd8d2c4), gold = M(0xf5c04a,{metalness:.8,roughness:.3});
+  if (kind==='castle'){ box(30,10,22,cm(0xcfc6b2),x,5,z,p); for(const [dx,dz] of [[-15,-11],[15,-11],[-15,11],[15,11]]){
+      cyl(3,3,18,cm(0xd9d1bf),x+dx,9,z+dz,p); const c = cyl(0.01,3.8,7,cm(0x3f6e5a),x+dx,21.5,z+dz,p); }
+    cyl(0.01,4,22,cm(0x2f5547),x,21,z,p,8); box(8,8,8,cm(0xcfc6b2),x,14,z,p); addCollider(x,z,34,26); }
+  if (kind==='gate'){ for(let i=0;i<6;i++){ cyl(1,1.1,16,stone,x-12.5+i*5,8,z,p); addCollider(x-12.5+i*5,z,2.4,2.4);}
+    box(32,4,6,stone,x,18,z,p); box(8,3,4,M(0x4b7f6e),x,21.5,z,p); }
+  if (kind==='spire'){ box(16,120,16,M(0x8fb3d6,{roughness:.2}),x,60,z,p); box(11,30,11,M(0x9cc0e0,{roughness:.2}),x,135,z,p);
+    cyl(0.01,4,40,M(0xdde6ee,{roughness:.2}),x,170,z,p,8); addCollider(x,z,16,16); }
+  if (kind==='pagoda'){ for(let i=0;i<5;i++){ const s = 16 - i*2.6; box(s*0.7,4,s*0.7,cm(0xb3352b),x,2+i*5.5,z,p);
+      const r = new THREE.Mesh(new THREE.ConeGeometry(s*0.85,2.4,4), cm(0x2b2f36)); r.rotation.y=Math.PI/4; r.position.set(x,5+i*5.5,z); r.castShadow=true; p.add(r);}
+    box(0.5,8,0.5,gold,x,31,z,p); addCollider(x,z,12,12); }
+  if (kind==='church'){ box(12,14,26,cm(0xd9cfbd),x,7,z+2,p); const rf = new THREE.Mesh(new THREE.ConeGeometry(10,6,4), cm(0x6b3a2a,{flatShading:true})); rf.rotation.y = Math.PI/4; rf.scale.set(0.85,1,1.9); rf.position.set(x,17,z+2); rf.castShadow = true; p.add(rf);
+    box(7,32,7,cm(0xcfc4ae),x,16,z-12,p); cyl(0.01,4.6,16,cm(0x3f6e5a),x,40,z-12,p,4); box(0.3,4,0.3,M(0xf5c04a,{metalness:.8}),x,50,z-12,p);
+    const rose = new THREE.Mesh(new THREE.CircleGeometry(2,24), M(0x6a8fd0,{emissive:0x3355aa,emissiveIntensity:.4})); rose.position.set(x,24,z-8.45); rose.rotation.y = Math.PI; p.add(rose);
+    addCollider(x,z,14,32); }
+  if (kind==='tower'){ cyl(1.6,3,90,cm(0xdfe3e8),x,45,z,p,16); const pod = new THREE.Mesh(new THREE.SphereGeometry(6,20,14), M(0xb9c4cf,{roughness:.3})); pod.scale.y = 0.6; pod.position.set(x,72,z); pod.castShadow = true; p.add(pod);
+    cyl(0.3,0.6,30,cm(0xd23b3b),x,105,z,p,8); box(14,3,14,cm(0x9aa3ad),x,1.5,z,p); addCollider(x,z,14,14); }
+  if (kind==='mega'){ let y=0; for(let i=0;i<7;i++){ const h = 40 - i*3, w = 22 - i*2.6; box(w,h,w*0.8,M(0xcfdbe6,{roughness:.15}),x,y+h/2,z,p); y+=h; }
+    cyl(0.3,1.5,60,M(0xe6edf3,{roughness:.2}),x,y+30,z,p,8); addCollider(x,z,22,18); }
+}
+
+// ---------- special buildings ----------
+let rocket = null;
+function grp(x,z,p){ const g = new THREE.Group(); g.position.set(x,0,z); p.add(g); return g; }
+function buildHQ(x,z,p){
+  const g = grp(x,z,p);
+  const h = 26 + (Object.keys(S.partners).length + S.factory*0.5)*14;
+  const wt = windowTex('#bcd6ee', true); wt.map.repeat.set(4, Math.round(h/8)); wt.em.repeat.set(4, Math.round(h/8));
+  const glass = M(0xffffff,{map:wt.map, emissiveMap:wt.em, emissive:0xffffff, emissiveIntensity:0, metalness:.15, roughness:.3}); windowMats.push(glass);
+  box(22,h,22,glass,0,h/2,0,g);
+  for(let y=4;y<h;y+=4) box(22.3,0.35,22.3,cm(0xe9eef4),0,y,0,g);
+  box(26,1,26,cm(0xe9eef4),0,0.5,0,g);
+  box(6,4,0.3,M(0x223344,{emissive:0xffe2b0,emissiveIntensity:.25}),0,2.2,11.1,g);
+  const logo = new THREE.Group(); logo.position.set(0,h-5,11.4); g.add(logo);
+  logo.add(new THREE.Mesh(new THREE.CircleGeometry(3.2,40), M(0xffffff,{emissive:0xffffff,emissiveIntensity:.6})));
+  const leaf = new THREE.Mesh(new THREE.CircleGeometry(1.2,20), M(0x4fe3b0,{emissive:0x4fe3b0,emissiveIntensity:.8})); leaf.scale.set(0.6,1.2,1); leaf.position.set(0.9,4,0.01); leaf.rotation.z = -0.5; logo.add(leaf);
+  sign(S.co.toUpperCase(), '#4fe3b0', 0, h+4, 0, g, 20);
+  const pc = {orig:0xff8fb1, volta:0xe03b3b, nova:0x2f6bff, land:0xf5c04a}; let i=0;
+  for (const id in S.partners){ box(7,8+i*3,7,M(pc[id],{roughness:.3}),-14.5,(8+i*3)/2,-9+i*7,g); i++; }
+  addCollider(x,z,26,26);
+}
+function buildHomeExt(x,z,p){
+  const g = grp(x,z,p); const lv = S.home;
+  if (lv===0){ const wt = windowTex('#d9cdb8'); wt.map.repeat.set(3,1); box(16,14,14,M(0xffffff,{map:wt.map}),0,7,0,g); box(3,3.4,0.3,cm(0x6b4a2f),0,1.7,7.05,g); }
+  if (lv===1){ box(14,7,12,cm(0xf1ebe0),0,3.5,0,g); const r = new THREE.Mesh(new THREE.ConeGeometry(11,6,4),M(0xa8452f,{flatShading:true})); r.rotation.y=Math.PI/4; r.position.y=10; r.scale.set(1,1,0.85); r.castShadow=true; g.add(r);
+    box(2,4,0.3,cm(0x6b4a2f),0,2,6.1,g); box(3,2.4,0.2,M(0x7fb2d9),-4,4,6.1,g); box(3,2.4,0.2,M(0x7fb2d9),4,4,6.1,g); }
+  if (lv===2){ box(20,6,12,cm(0xffffff),-2,3,-2,g); box(12,5,10,cm(0xf3f3f3),4,8.5,-3,g); box(20.2,4,0.2,M(0x7fb2d9,{roughness:.1}),-2,3,4.1,g);
+    const pool = box(10,0.3,6,M(0x3bb5ff,{emissive:0x1170c0,emissiveIntensity:.3,roughness:.1}),-4,0.2,9,g); pool.castShadow=false; }
+  if (lv===3){ box(30,12,18,cm(0xf0e6d2),0,6,-4,g); for(let i=0;i<8;i++) cyl(0.7,0.7,12,cm(0xffffff),-13+i*3.7,6,5.6,g,12); box(32,2,20,cm(0xe8dcc0),0,13,-4,g);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(6,24,12,0,Math.PI*2,0,Math.PI/2), M(0xf5c04a,{metalness:.8,roughness:.25})); dome.position.y=14; dome.castShadow=true; g.add(dome); }
+  addCollider(x,z,lv===3?32:20,lv===3?22:16);
+}
+function buildWorkshopExt(x,z,p){ const g = grp(x,z,p);
+  box(24,10,18,M(0x7d8a96,{roughness:.5}),0,5,0,g);
+  for(let i=-11;i<=11;i+=1.4) box(0.25,10,0.1,cm(0x5d6873),i,5,9.05,g);
+  box(10,7,0.3,cm(0x2a2f36),0,3.5,9.2,g); for(let y=0.8;y<7;y+=0.9) box(10,0.12,0.1,cm(0x4a525c),0,y,9.4,g);
+  sign('DÍLNA','#ff9b42',0,12.5,9,g); box(2,2,2,cm(0xd94e2b),-9,1,11,g); box(1.5,1.5,1.5,cm(0x2b6dd9),-7.5,0.75,11.5,g); addCollider(x,z,24,18); }
+function buildAirport(x,z,p){ const g = grp(x,z,p);
+  const run = new THREE.Mesh(new THREE.PlaneGeometry(10,38), M(0x2b2e33,{roughness:.9})); run.rotation.x=-Math.PI/2; run.position.set(8,0.32,0); run.receiveShadow=true; g.add(run);
+  for(let i=-16;i<16;i+=4){ const d = new THREE.Mesh(new THREE.PlaneGeometry(0.5,2), new THREE.MeshBasicMaterial({color:0xffffff})); d.rotation.x=-Math.PI/2; d.position.set(8,0.34,i); g.add(d); }
+  box(12,8,22,M(0xdfe6ee,{roughness:.3}),-10,4,0,g); box(12.2,4,22.2,M(0x6fa8dc,{roughness:.1}),-10,5,0,g);
+  cyl(1.2,1.6,16,cm(0xe0e0e0),-14,8,-12,g,12); box(5,3,5,M(0x6fa8dc,{roughness:.1}),-14,17,-12,g);
+  const pl = new THREE.Group(); pl.position.set(8,1.9,4); g.add(pl); const wm = M(0xffffff,{roughness:.4});
+  const fus = new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.0,16,16), wm); fus.rotation.x = Math.PI/2; fus.castShadow=true; pl.add(fus);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(1.2,16,12), wm); nose.position.z = -8; pl.add(nose);
+  box(16,0.25,3,wm,0,0,0,pl); box(6,0.2,1.6,wm,0,0.3,7,pl); box(0.25,3,2,M(0xf5c04a),0,1.8,7.2,pl);
+  addCollider(x-10,z,12,22); addCollider(x-14,z-12,3,3); }
+function buildStore(x,z,p,owned){ const g = grp(x,z,p);
+  box(22,9,18,cm(0xf4f6f8),0,4.5,0,g); box(20,6,0.3,M(0x9cc6ea,{roughness:.1,emissive:0x335577,emissiveIntensity:.2}),0,3.5,9.05,g);
+  sign(owned ? S.co.toUpperCase()+' STORE' : 'NA PRODEJ', owned?'#4fe3b0':'#ff6b6b', 0,12,8,g,16); addCollider(x,z,22,18); }
+function buildRestaurant(x,z,p){ const g = grp(x,z,p);
+  box(18,7,14,cm(0xb5523b),0,3.5,0,g); box(14,3.4,0.2,M(0xffd9a0,{emissive:0xffb35a,emissiveIntensity:.35,roughness:.2}),0,2.6,7.05,g); box(2,3.4,0.25,cm(0x4a2a1a),0,1.7,7.1,g); box(18.4,0.6,14.4,cm(0xf5f0e6),0,7.2,0,g);
+  const aw = box(18,0.4,4,cm(0xf5f0e6),0,6,8.5,g); aw.rotation.x = 0.3;
+  for(let i=-6;i<=6;i+=4){ cyl(1,1,0.15,cm(0xffffff),i,1.1,11,g); box(0.15,1.1,0.15,cm(0x333333),i,0.55,11,g);} addCollider(x,z,18,14); }
+function buildDealer(x,z,p){ const g = grp(x,z,p);
+  box(24,8,16,M(0x1d232b,{roughness:.3}),0,4,-1,g); box(23,6,0.3,M(0x88b7e6,{roughness:.05}),0,3.6,7.1,g);
+  sign('AUTOSALON','#6cb6ff',0,11,7,g);
+  const demo = makeCar(2,'#f5c04a'); demo.position.set(0,0,3); demo.rotation.y = 0.6; g.add(demo); dynamic.push({obj:demo, kind:'spin'}); addCollider(x,z,24,16); }
+function buildRocket(x,z,p){ const g = grp(x,z,p);
+  box(20,1,20,cm(0x6a7079),0,0.5,0,g); box(2,40,2,cm(0xc33b2f),-6,20,0,g);
+  const r = new THREE.Group(); g.add(r); const w = M(0xf2f4f7,{roughness:.35});
+  cyl(2.2,2.2,30,w,0,16,0,r,24); cyl(0.01,2.2,7,w,0,34.5,0,r,24);
+  for(let i=0;i<4;i++){ const f = box(0.3,6,3,cm(0x2f6bff),Math.cos(i*Math.PI/2)*2.6,3,Math.sin(i*Math.PI/2)*2.6,r); f.rotation.y = -i*Math.PI/2; }
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(2,8,16), new THREE.MeshBasicMaterial({color:0xffa53a, transparent:true, opacity:.9})); flame.rotation.x = Math.PI; flame.position.y = -3; flame.visible=false; r.add(flame);
+  rocket = {g:r, flame, t:-1}; sign('NOVA SPACE','#2f6bff',0,44,0,g,16); addCollider(x,z,20,20); }
+function buildHospital(x,z,p){ const g = grp(x,z,p);
+  const wt = windowTex('#f2f4f6'); wt.map.repeat.set(4,1.5); wt.em.repeat.set(4,1.5); const m = M(0xffffff,{map:wt.map, emissiveMap:wt.em, emissive:0xffffff, emissiveIntensity:0}); windowMats.push(m);
+  box(28,16,18,m,0,8,0,g); box(10,5,6,cm(0xffffff),0,2.5,11,g); box(8,3,0.2,M(0x9cc6ea,{roughness:.1}),0,2,14.05,g);
+  const red = M(0xe02929,{emissive:0xe02929,emissiveIntensity:.5}); box(1.6,6,0.3,red,0,11,9.1,g); box(6,1.6,0.3,red,0,11,9.1,g);
+  const hp = new THREE.Mesh(new THREE.CircleGeometry(5,32), cm(0x333a44)); hp.rotation.x=-Math.PI/2; hp.position.y = 16.05; g.add(hp);
+  sign('NEMOCNICE','#ff6b8a',0,20,4,g,16);
+  const amb = makeCar(1,'#ffffff'); amb.position.set(9,0,12); amb.rotation.y = 0.3; g.add(amb); box(2.2,0.3,0.6,red,0,1.2,0,amb);
+  addCollider(x,z,28,18); addCollider(x,z+11,10,6); }
+function buildFuel(x,z,p){ const g = grp(x,z,p);
+  box(18,0.7,12,M(0xffffff,{emissive:0xffffff,emissiveIntensity:.05}),0,5.5,6,g); box(18.2,0.5,12.2,M(0x2a9d8f),0,5.0,6,g);
+  for (const [dx,dz] of [[-6,2],[6,2],[-6,10],[6,10]]) box(0.5,5,0.5,cm(0xdddddd),dx,2.5,dz,g);
+  for (const dx of [-3,3]){ box(1,1.8,0.7,M(0xe63946),dx,0.9,6,g); box(0.8,0.4,0.05,M(0x111111,{emissive:0x4fe3b0,emissiveIntensity:.6}),dx,1.5,5.62,g); }
+  box(14,5,8,cm(0xf1f1f1),0,2.5,-9,g); box(12,3,0.2,M(0x9cc6ea,{roughness:.1}),0,2.2,-4.95,g);
+  sign('BENZÍNA','#2a9d8f',0,9,6,g,12); addCollider(x,z-9,14,8); }
+function buildMarket(x,z,p){ const g = grp(x,z,p);
+  box(30,7,20,cm(0xeef0f2),0,3.5,-2,g); box(28,4.5,0.2,M(0x9cc6ea,{roughness:.1,emissive:0x335577,emissiveIntensity:.2}),0,2.4,8.05,g);
+  box(30.4,1.4,20.4,M(0xf28c28),0,6.6,-2,g); sign('SUPERMARKET','#f28c28',0,10,8,g,16);
+  for(let i=0;i<4;i++){ box(1,1,1.4,M(0xc0c6cc,{metalness:.5,roughness:.3}),-12+i*1.2,0.8,10,g); }
+  addCollider(x,z-2,30,20); }
+function buildBank(x,z,p){ const g = grp(x,z,p); const st = cm(0xe8e2d4);
+  box(24,12,16,st,0,6,-2,g); box(26,1,18,st,0,0.5,-2,g); for(let i=0;i<6;i++) cyl(0.8,0.9,10,cm(0xf5f0e6),-10+i*4,6,7,g,14);
+  box(26,2,4,st,0,12,7,g); const ped = new THREE.Mesh(new THREE.ConeGeometry(15,4,4), st); ped.rotation.y = Math.PI/4; ped.scale.set(1,1,0.25); ped.position.set(0,15,7); g.add(ped);
+  sign('BANKA','#f5c04a',0,19,8,g,10); addCollider(x,z-2,26,18); }
+function buildTownhall(x,z,p){ const g = grp(x,z,p);
+  const wt = windowTex('#d8c9a8'); wt.map.repeat.set(4,1); box(26,12,16,M(0xffffff,{map:wt.map}),0,6,-2,g); box(7,26,7,cm(0xd8c9a8),0,13,-2,g);
+  const clock = new THREE.Mesh(new THREE.CircleGeometry(2.2,32), M(0xffffff,{emissive:0xfff2c8,emissiveIntensity:.3})); clock.position.set(0,21,1.55); g.add(clock);
+  const hand = box(0.2,1.8,0.05,cm(0x111111),0,21.6,1.6,g); hand.userData.clock = true; dynamic.push({obj:hand, kind:'clock'});
+  cyl(0.01,5.2,7,cm(0x3f6e5a),0,29.5,-2,g,4); sign('RADNICE','#c9a27e',0,36,-2,g,12); addCollider(x,z-2,26,16); }
+function buildSchool(x,z,p){ const g = grp(x,z,p);
+  const wt = windowTex('#f3d36b'); wt.map.repeat.set(5,1); box(28,9,14,M(0xffffff,{map:wt.map}),0,4.5,-4,g);
+  box(0.2,12,0.2,cm(0xdddddd),12,6,8,g); box(3,2,0.05,M(0xd7141a),13.5,11,8,g); box(3,1,0.06,cm(0xffffff),13.5,11.5,8,g);
+  for(let i=0;i<3;i++) box(0.2,3,0.2,cm(0xe63946),-10+i*2.5,1.5,8,g); box(6,0.2,0.2,cm(0xe63946),-7.5,3,8,g);
+  sign('ŠKOLA','#f3d36b',0,12,3,g,10); addCollider(x,z-4,28,14); }
+function buildPolice(x,z,p){ const g = grp(x,z,p);
+  box(20,9,14,cm(0xf4f6f8),0,4.5,-3,g); box(20.2,1.2,14.2,M(0x1f4fa8),0,6.5,-3,g); box(6,4,0.2,M(0x9cc6ea,{roughness:.1}),0,2,4.05,g);
+  sign('POLICIE','#3d7fd0',0,12,4,g,11);
+  const pc = makePolice(); pc.position.set(7,0,9); g.add(pc); patrols.push(pc); pc.userData.parked = true;
+  addCollider(x,z-3,20,14); }
+function buildCafe(x,z,p){ const g = grp(x,z,p);
+  box(14,5,10,cm(0x2f5d50),0,2.5,-2,g); box(11,2.8,0.2,M(0xffe1b0,{emissive:0xffb35a,emissiveIntensity:.35,roughness:.2}),0,2,3.05,g);
+  const aw = box(14,0.3,3.5,M(0xc9a27e),0,4.6,4.5,g); aw.rotation.x = 0.25;
+  for(let i=-1;i<=1;i++){ cyl(0.8,0.8,0.1,cm(0xffffff),i*4,1.05,8,g,14); box(0.12,1,0.12,cm(0x333333),i*4,0.5,8,g); }
+  sign('KAVÁRNA','#c9a27e',0,8,4,g,10); addCollider(x,z-2,14,10); }
+function buildCinema(x,z,p){ const g = grp(x,z,p);
+  box(24,11,16,cm(0x2a1f2e),0,5.5,-3,g); box(22,2,0.4,M(0xffd27a,{emissive:0xffb020,emissiveIntensity:1}),0,7,5.1,g); box(6,4,0.2,cm(0x7a1020),0,2,5.05,g);
+  sign('KINO','#ff4fa0',0,14,5,g,9); addCollider(x,z-3,24,16); }
+
+function makePolice(){ const c = makeCar(1,'#ffffff'); box(2.12,0.25,3,M(0x1f4fa8),0,0.75,0,c);
+  const r = box(0.8,0.25,0.5,M(0xff2020,{emissive:0xff2020,emissiveIntensity:1}),-0.5,1.42,0.1,c), bl = box(0.8,0.25,0.5,M(0x2255ff,{emissive:0x2255ff,emissiveIntensity:1}),0.5,1.42,0.1,c);
+  c.userData.lb = [r,bl]; return c; }
+function radar(x,z,limit,parent){ const g = grp(x,z,parent);
+  box(0.25,4.6,0.25,cm(0x8a9099),0,2.3,0,g); box(0.9,0.8,0.7,cm(0x3a3f46),0,4.8,0,g);
+  const lens = cyl(0.2,0.2,0.12,M(0x111111,{emissive:0xff3030,emissiveIntensity:.7}),0,4.8,0.38,g,12); lens.rotation.x = Math.PI/2;
+  const lens2 = lens.clone(); lens2.position.z = -0.38; g.add(lens2);
+  const s1 = new THREE.Mesh(new THREE.CircleGeometry(0.75,32), new THREE.MeshBasicMaterial({map:limitSign(limit), side:THREE.DoubleSide})); s1.position.set(0,3.4,0.2); g.add(s1);
+  const s2 = s1.clone(); s2.position.z = -0.2; s2.rotation.y = Math.PI; g.add(s2);
+  radars.push({x,z,limit,cd:0}); }
+
+// countryside (fields, farms, windmills)
+function countryside(C, p){
+  const isDesert = S.country === 'ae';
+  for (let i=0;i<26;i++){ const a = (i/26)*Math.PI*2 + rnd()*0.1, r = EXT + 50 + rnd()*120;
+    const fx = Math.cos(a)*r, fz = Math.sin(a)*r;
+    if (fx > EXT - 20 && Math.abs(fz + CELL/2) < 60) continue;
+    if (!isDesert){ const f = new THREE.Mesh(new THREE.PlaneGeometry(40+rnd()*30, 30+rnd()*30), M(0xffffff,{map: rnd()<0.5?fieldTex:fieldTex2, roughness:1}));
+      f.rotation.x = -Math.PI/2; f.rotation.z = rnd()*Math.PI; f.position.set(fx,0.02,fz); f.receiveShadow = true; p.add(f); }
+    if (i%3===0){ const fg = grp(fx+12,fz+8,p); box(8,5,6,cm(isDesert?0xe9dcc0:0xe7e1d3),0,2.5,0,fg);
+      if (!isDesert){ const r2 = new THREE.Mesh(new THREE.ConeGeometry(6,3,4), cm(0x8a3324,{flatShading:true})); r2.rotation.y=Math.PI/4; r2.scale.set(1,1,0.75); r2.position.y=6.5; fg.add(r2); }
+      addCollider(fx+12,fz+8,8,6); }
+    if (i%4===1 && !isDesert){ const mg = grp(fx-14,fz-10,p); cyl(0.6,1.2,22,cm(0xf2f2f2),0,11,0,mg,10);
+      const hub = new THREE.Group(); hub.position.set(0,22,1.2); mg.add(hub);
+      for(let k=0;k<3;k++){ const b = box(0.6,10,0.15,cm(0xf8f8f8),0,5,0,new THREE.Group()); const holder = b.parent; holder.rotation.z = k*Math.PI*2/3; hub.add(holder); }
+      mills.push(hub); addCollider(fx-14,fz-10,2,2); }
+  }
+}
+
+// ---------- pedestrians ----------
+const SHIRTS = [0xe63946,0x2a9d8f,0xf4a261,0x457b9d,0x9b5de5,0xffffff,0x264653,0xffb703,0x8ecae6,0xd62828,0x6a994e];
+const SKINS = [0xf0c8a0,0xe0ac7e,0xc68642,0x8d5524,0xf6d5b8];
+const HEADG = new THREE.SphereGeometry(0.28,14,10), HAIRG = new THREE.SphereGeometry(0.3,14,8,0,Math.PI*2,0,Math.PI/2);
+function makePerson(shirt, pants, skinC, hairC){
+  const g = new THREE.Group(); const sm = cm(shirt), pm = cm(pants), km = cm(skinC);
+  const L = [limb(0.26,0.85,0.26,pm,-0.15,0.85,0,g), limb(0.26,0.85,0.26,pm,0.15,0.85,0,g)];
+  box(0.66,0.85,0.38,sm,0,1.27,0,g);
+  const A = [limb(0.18,0.78,0.2,sm,-0.43,1.68,0,g), limb(0.18,0.78,0.2,sm,0.43,1.68,0,g)];
+  const h = new THREE.Mesh(HEADG, km); h.position.y = 1.98; h.castShadow = true; g.add(h);
+  const hr = new THREE.Mesh(HAIRG, cm(hairC)); hr.position.y = 2.02; g.add(hr);
+  g.userData.L = L; g.userData.A = A; return g;
+}
+function spawnPeds(){
+  peds = [];
+  for (let i=0;i<70;i++){
+    const bx = ((rnd()*(2*N+1))|0) - N, bz = ((rnd()*(2*N+1))|0) - N;
+    const p = makePerson(SHIRTS[(rnd()*SHIRTS.length)|0], [0x2b2d42,0x3d405b,0x1d3557,0x6b4f3a][(rnd()*4)|0], SKINS[(rnd()*SKINS.length)|0], [0x2b1a10,0x5a3a22,0xd9b26a,0x111111,0x9a9a9a][(rnd()*5)|0]);
+    const hs = BLOCK/2 - 1.3;
+    p.userData.b = {cx:blockC(bx), cz:blockC(bz), hs, u:rnd()*8*hs, dir: rnd()<0.5?1:-1, v:1.1+rnd()*1.1, ph:rnd()*6, off:0, wait:0};
+    city.add(p); peds.push(p);
+  }
+}
+function perim(hs, u){ const L = 2*hs, per = 4*L; u = ((u % per) + per) % per; const s = Math.floor(u/L), t = (u % L) - hs;
+  if (s===0) return [t, hs]; if (s===1) return [hs, -t]; if (s===2) return [-t, -hs]; return [-hs, t]; }
+function updatePeds(dt){
+  const carNear = mode==='city' && P.inCar && Math.abs(P.speed) > 3;
+  for (const p of peds){ const b = p.userData.b;
+    if (b.wait > 0){ b.wait -= dt; } else { b.u += b.v*dt*b.dir; if (Math.random() < dt*0.02) b.wait = 1 + Math.random()*3; }
+    let scared = false;
+    if (carNear){ const dx = car.position.x - p.position.x, dz = car.position.z - p.position.z; if (dx*dx+dz*dz < 30) scared = true; }
+    b.off = lerp(b.off, scared ? 4 : 0, dt*6);
+    const hs = b.hs - b.off;
+    const [x,z] = perim(hs, b.u * hs / b.hs); const [x2,z2] = perim(hs, b.u * hs / b.hs + 0.3*b.dir);
+    p.position.set(b.cx + x, 0.3, b.cz + z); p.rotation.y = Math.atan2(-(x2-x), -(z2-z));
+    const moving = b.wait <= 0; b.ph += dt * b.v * 4 * (moving?1:0);
+    const sw = moving ? Math.sin(b.ph)*0.55 : 0;
+    p.userData.L[0].rotation.x = sw; p.userData.L[1].rotation.x = -sw; p.userData.A[0].rotation.x = -sw*0.7; p.userData.A[1].rotation.x = sw*0.7;
+  }
+}
+
+// ---------- city build ----------
+function buildCity(){
+  if (city){ scene.remove(city); }
+  city = new THREE.Group(); scene.add(city); colliders = []; zones = []; windowMats = []; dynamic = []; flags = []; mills = []; rocket = null; radars = []; patrols = [];
+  world = 'city'; trip = null; mapBlocks = [];
+  const CI = CITIES[S.city]; S.country = CI.c; N = CI.size; EXT = (N+0.5)*CELL;
+  const C = COUNTRIES[S.country]; seed = 7; for (const ch of S.city) seed = (seed*31 + ch.charCodeAt(0)) % 2147483646 + 1;
+  ground.material.color.setHex(C.ground);
+  for(let i=-N;i<=N+1;i++){ const pos = (i-0.5)*CELL;
+    for (const vert of [true,false]){ const map = roadTex.clone(); map.needsUpdate = true; map.repeat.set(1, EXT*2/ROAD/1.2);
+      const r = new THREE.Mesh(new THREE.PlaneGeometry(ROAD, EXT*2 + ROAD), M(0xffffff,{map, roughness:.9}));
+      r.rotation.x = -Math.PI/2; if(!vert) r.rotation.z = Math.PI/2;
+      r.position.set(vert?pos:0, 0.03 + (vert?0:0.005), vert?0:pos); r.receiveShadow = true; city.add(r); } }
+  const side = new THREE.Mesh(new THREE.BoxGeometry(BLOCK,0.3,BLOCK), M(0xffffff,{map:walkTex, roughness:.95})); walkTex.repeat.set(8,8);
+  const cz = S.city === HOME_CITY;
+  const special = cz ? {
+    '0,0':'office','1,0':'workshop','-1,0':'home','0,1':'food','1,1':'cars','2,0':'hospital','-2,0':'fuel','0,-1':'cafe','-1,-1':'bank',
+    '1,-1':'townhall','2,-1':'school','-2,1':'market','0,2':'police','-1,2':'cinema' }
+    : { '0,0':'branch','-1,0':'hotel','0,1':'food','1,0':'hospital','-1,-1':'fuel','0,-1':'cafe','1,-1':'bank','-1,1':'market','1,1':'police','2,-1':'townhall','-2,1':'cinema' };
+  if (cz && S.partners.nova) special[`${-N},${-N}`] = 'rocket';
+  if (CI.air) special[`${N},${N}`] = 'airport';
+  special[`${-N},${N}`] = 'landmark';
+  for(let bx=-N;bx<=N;bx++) for(let bz=-N;bz<=N;bz++){
+    const x = blockC(bx), z = blockC(bz);
+    const sd = side.clone(); sd.position.set(x,0.15,z); sd.receiveShadow = true; city.add(sd);
+    for (const [lx,lz] of [[-BLOCK/2+1,BLOCK/2-1],[BLOCK/2-1,-BLOCK/2+1]]) lamp(x+lx,z+lz,city);
+    const key = bx+','+bz; const front = z + BLOCK/2 + 4; const sp = special[key];
+    const mb = {x, z, t:'bld'}; mapBlocks.push(mb);
+    if (sp){ mb.t = sp==='airport' ? 'air' : sp==='landmark' ? 'land' : 'sp';
+      const Z = (id,t,c) => zone(id,t,x,front,c);
+      if (sp==='office'){ buildHQ(x,z-3,city); Z('office','KANCELÁŘ','#4fe3b0'); }
+      if (sp==='workshop'){ buildWorkshopExt(x,z-4,city); Z('workshop','DÍLNA','#ff9b42'); }
+      if (sp==='home'){ buildHomeExt(x,z-4,city); Z('home','DOMOV','#c79bff'); }
+      if (sp==='food'){ buildRestaurant(x,z-4,city); Z('food','RESTAURACE','#ff6b6b'); }
+      if (sp==='cars'){ buildDealer(x,z-4,city); Z('cars','AUTOSALON','#6cb6ff'); }
+      if (sp==='hospital'){ buildHospital(x,z-6,city); zone('hospital','NEMOCNICE',x+12,front,'#ff6b8a'); }
+      if (sp==='fuel'){ buildFuel(x,z+4,city); Z('fuel','BENZÍNA','#2a9d8f'); }
+      if (sp==='cafe'){ buildCafe(x,z,city); Z('cafe','KAVÁRNA','#c9a27e'); }
+      if (sp==='bank'){ buildBank(x,z-2,city); Z('bank','BANKA','#f5c04a'); }
+      if (sp==='townhall'){ buildTownhall(x,z-3,city); Z('townhall','RADNICE','#c9a27e'); }
+      if (sp==='school'){ buildSchool(x,z-2,city); Z('school','ŠKOLA','#f3d36b'); }
+      if (sp==='market'){ buildMarket(x,z-4,city); Z('market','SUPERMARKET','#f28c28'); }
+      if (sp==='police'){ buildPolice(x,z-2,city); }
+      if (sp==='cinema'){ buildCinema(x,z-2,city); Z('cinema','KINO','#ff4fa0'); }
+      if (sp==='rocket'){ buildRocket(x,z,city); Z('rocket','RAKETA','#2f6bff'); }
+      if (sp==='branch'){ buildStore(x,z-4,city,!!S.branches[S.city]); Z('branch','POBOČKA','#4fe3b0'); }
+      if (sp==='airport'){ buildAirport(x,z,city); zone('airport','LETIŠTĚ',x-BLOCK/2-4,z+12,'#f5c04a'); }
+      if (sp==='landmark'){ landmark(CI.land,x,z,city); }
+      if (sp==='hotel'){ box(16,30,14,cm(0xe9e2d4),x,15,z-4,city); sign('HOTEL','#c79bff',x,33,z+4,city); addCollider(x,z-4,16,14); Z('hotel','HOTEL','#c79bff'); }
+      continue;
+    }
+    if ((bx===-1&&bz===1)||(bx===1&&bz===-2)||(bx===3&&bz===-3)||(bx===-3&&bz===-1)||(N===2&&bx===2&&bz===2)){
+      mb.t = 'park'; const grass = new THREE.Mesh(new THREE.PlaneGeometry(BLOCK-4,BLOCK-4), M(0x5d9a45,{roughness:1})); grass.rotation.x=-Math.PI/2; grass.position.set(x,0.32,z); grass.receiveShadow=true; city.add(grass);
+      for(let i=0;i<9;i++) tree(x-14+rnd()*28, z-14+rnd()*28, C.tree, C.palm, city);
+      cyl(3,3.4,1,cm(0xcfd6dc),x,0.8,z,city,24); cyl(2.6,2.6,0.2,M(0x4aa8e8,{roughness:.1}),x,1.3,z,city,24);
+      for (const a of [0,Math.PI/2,Math.PI,-Math.PI/2]){ const b = box(3,0.2,0.8,cm(0x8a6a44),x+Math.cos(a)*7,0.75,z+Math.sin(a)*7,city); b.rotation.y = a+Math.PI/2; }
+      addCollider(x,z,7,7); continue; }
+    const lots = rnd()<0.35 ? [[0,0,30,30]] : [[-9.5,-9.5,15,15],[9.5,-9.5,15,15],[-9.5,9.5,15,15],[9.5,9.5,15,15]];
+    const farMul = Math.abs(bx)+Math.abs(bz) < 3 ? 1.4 : (Math.abs(bx)===N||Math.abs(bz)===N ? 0.7 : 1);
+    for (const [ox,oz,w,d] of lots){ const h = lerp(C.h[0], C.h[1], Math.pow(rnd(),1.6)) * farMul * (lots.length===1?1.3:1);
+      building(x+ox, z+oz, w*(0.8+rnd()*0.2), d*(0.8+rnd()*0.2), h, C, city); }
+    if (rnd()<0.6) tree(x+BLOCK/2-2, z+BLOCK/2-6, C.tree, C.palm, city);
+  }
+  // highway exit on the east edge
+  { const hz = -CELL/2; const map = roadTex.clone(); map.needsUpdate = true; map.repeat.set(1, 160/ROAD/1.2);
+    const r = new THREE.Mesh(new THREE.PlaneGeometry(ROAD, 160), M(0xffffff,{map, roughness:.9})); r.rotation.x = -Math.PI/2; r.rotation.z = Math.PI/2; r.position.set(EXT+80, 0.035, hz); r.receiveShadow = true; city.add(r);
+    const gg = grp(EXT+40, hz, city); box(0.4,8,0.4,cm(0x8a9099),0,4,-8,gg); box(0.4,8,0.4,cm(0x8a9099),0,4,8,gg); box(0.6,2.4,16.4,M(0x1f7a4c),0,8,0,gg);
+    sign('DÁLNICE → MAPA','#2a9d8f',-0.5,8,0,gg,12);
+    zone('highway','DÁLNICE',EXT+78,hz,'#2a9d8f'); }
+  // speed cameras
+  for (let k=0;k<3+N;k++){ const i = ((rnd()*(2*N+2))|0) - N, j = ((rnd()*(2*N+1))|0) - N; const vert = rnd() < 0.5;
+    const off = (i-0.5)*CELL + ROAD/2 + 1.4, mid = blockC(j) + (rnd()<0.5?-8:8);
+    radar(vert ? off : mid, vert ? mid : off, 50, city); }
+  countryside(C, city);
+  for(let i=0;i<120;i++){ const a = rnd()*Math.PI*2, r = EXT + 30 + rnd()*260; tree(Math.cos(a)*r, Math.sin(a)*r, C.tree, C.palm, city); }
+  for(let i=0;i<12;i++){ const a = i/12*Math.PI*2, r = EXT + 420; const hill = new THREE.Mesh(new THREE.SphereGeometry(100+rnd()*70, 16, 10), M(S.country==='ae'?0xcaa66d:0x3f6a35,{flatShading:true,roughness:1}));
+    hill.scale.y = 0.4; hill.position.set(Math.cos(a)*r, -8, Math.sin(a)*r); city.add(hill); }
+  if (S.partners.land){ for(let i=-N;i<=N;i+=2){ const g = grp(i*CELL+CELL/2-ROAD/2-1, CELL/2+2, city);
+      box(0.2,12,0.2,cm(0xdddddd),0,6,0,g); flags.push(box(4,2.6,0.05,M(0x4fe3b0,{emissive:0x4fe3b0,emissiveIntensity:.3}),2,10.5,0,g)); } }
+  const lanes = [];
+  for(let i=0;i<22;i++){ const isPol = i < 2; const c = isPol ? makePolice() : makeCar((rnd()*3)|0, ['#e8e8e8','#222','#3d6fb6','#b33a3a','#c9a227','#6b7f8f','#2a9d8f'][(rnd()*7)|0]); if (isPol) patrols.push(c);
+    const lane = ((rnd()*(2*N+2))|0) - N; const vert = rnd()<0.5; const dir = rnd()<0.5?1:-1;
+    Object.assign(c.userData, {vert, dir, pos:(lane-0.5)*CELL + dir*3.2, s:(rnd()*2-1)*EXT, v:8+rnd()*8});
+    city.add(c); dynamic.push({obj:c, kind:'traffic'}); }
+  spawnPeds();
+  $('#where').textContent = CI.n + ' · ' + C.n;
+}
+
+// ================= highway between cities =================
+const hwTex = tex(128,128,(g,w,h)=>{ g.fillStyle='#2e3136'; g.fillRect(0,0,w,h); noise(g,w,h,0.06); g.fillStyle='#e9e9e9';
+  g.fillRect(4,0,3,h); g.fillRect(w-7,0,3,h); g.fillRect(w/2-2,0,4,h); g.fillRect(w/4-1,0,2,h*0.5); g.fillRect(3*w/4-1,0,2,h*0.5); });
+function buildHighway(from, to, kmv){
+  if (city) scene.remove(city);
+  city = new THREE.Group(); scene.add(city); colliders = []; zones = []; windowMats = []; dynamic = []; peds = []; flags = []; mills = []; rocket = null; radars = []; patrols = [];
+  world = 'highway'; const L = clamp(kmv*2.2, 450, 1400);
+  const C1 = COUNTRIES[CITIES[from].c], C2 = COUNTRIES[CITIES[to].c]; const cross = C1 !== C2;
+  trip = {from, to, km:kmv, L, border: cross ? -L/2 : null, crossed:false, arriving:false};
+  seed = 99 + kmv; ground.material.color.setHex(C1.ground);
+  const g1 = new THREE.Mesh(new THREE.PlaneGeometry(900, L/2+400), M(C1.ground,{roughness:1})); g1.rotation.x = -Math.PI/2; g1.position.set(0,0.005,200-(L/2+400)/2); g1.receiveShadow = true; city.add(g1);
+  const g2 = new THREE.Mesh(new THREE.PlaneGeometry(900, L/2+400), M(C2.ground,{roughness:1})); g2.rotation.x = -Math.PI/2; g2.position.set(0,0.004,-L/2-(L/2+400)/2); g2.receiveShadow = true; city.add(g2);
+  const map = hwTex.clone(); map.needsUpdate = true; map.repeat.set(1, (L+400)/24);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(22, L+400), M(0xffffff,{map, roughness:.9})); road.rotation.x = -Math.PI/2; road.position.set(0,0.03,-L/2); road.receiveShadow = true; city.add(road);
+  const rail = M(0xc9ced4,{metalness:.6,roughness:.35});
+  for (const sx of [-1,1]){ box(0.3,0.7,L+400,rail,sx*11.6,0.6,-L/2,city); addCollider(sx*11.6,-L/2,0.5,L+400); }
+  box(0.6,0.9,0.6,rail,0,0.45,0,null); addCollider(0,60,30,2);
+  for (let i=0;i<300;i++){ const z = 60 - rnd()*(L+300); const sd = rnd()<0.5?-1:1; const th = z > -L/2 ? C1 : C2; tree(sd*(18+rnd()*170), z, th.tree, th.palm, city); }
+  for (let i=0;i<26;i++){ const z = 40 - rnd()*(L+200); const f = new THREE.Mesh(new THREE.PlaneGeometry(50+rnd()*40, 40+rnd()*40), M(0xffffff,{map: rnd()<0.5?fieldTex:fieldTex2, roughness:1}));
+    f.rotation.x = -Math.PI/2; f.position.set((rnd()<0.5?-1:1)*(60+rnd()*120), 0.02, z); city.add(f); }
+  for (let i=0;i<8;i++){ const hill = new THREE.Mesh(new THREE.SphereGeometry(120+rnd()*60,16,10), M(0x3f6a35,{flatShading:true,roughness:1})); hill.scale.y = 0.35; hill.position.set((i%2?-1:1)*(330+rnd()*80), -8, 100 - i*(L+300)/8); city.add(hill); }
+  // distance gantries
+  for (let z=-120; z > -L+60; z -= 320){ const gg = grp(0,z,city); box(0.5,8,0.5,cm(0x8a9099),-12,4,0,gg); box(0.5,8,0.5,cm(0x8a9099),12,4,0,gg); box(24.5,2.4,0.4,M(0x1f7a4c),0,8,0,gg);
+    sign(`${CITIES[to].n}  ${Math.max(1, Math.round(kmv*(1 + z/L)))} km`, '#2a9d8f', 0, 8, 0.4, gg, 14); }
+  // speed cameras + parked police
+  for (const f of [0.28, 0.72]){ radar(12.6, -L*f, 130, city); }
+  const pol = makePolice(); pol.position.set(14.5, 0, -L*0.72 + 18); pol.userData.parked = true; city.add(pol); patrols.push(pol);
+  // border crossing
+  if (cross){ const bz = -L/2; const gg = grp(0,bz,city);
+    box(32,0.7,12,cm(0xf2f2f2),0,6.5,0,gg); box(32.2,0.9,12.2,M(0x1f4fa8),0,6,0,gg);
+    for (const dx of [-12,12]) for (const dz of [-5,5]) box(0.6,6,0.6,cm(0xdddddd),dx,3,dz,gg);
+    for (const dx of [-14.5,14.5]){ box(3,3,4,cm(0xe9eef4),dx,1.5,0,gg); box(3.05,1.2,3,M(0x9cc6ea,{roughness:.1}),dx,2,0,gg); }
+    const bar = new THREE.Group(); bar.position.set(-10.5,1.2,3); gg.add(bar); box(10,0.25,0.25,M(0xe63946),5,0,0,bar); box(1.5,0.27,0.27,cm(0xffffff),2,0,0,bar); box(1.5,0.27,0.27,cm(0xffffff),6,0,0,bar);
+    dynamic.push({obj:bar, kind:'barrier', z:bz});
+    sign('HRANICE · ' + C2.n.toUpperCase(), C2.col, 0, 9.4, 0, gg, 18);
+    for (const [dx,col] of [[-16,C1.col],[16,C2.col]]){ box(0.2,10,0.2,cm(0xdddddd),dx,5,-7,gg); box(3,2,0.05,M(col,{emissive:col,emissiveIntensity:.2}),dx+1.5,9,-7,gg); }
+    addCollider(-14.5,bz,3,4); addCollider(14.5,bz,3,4); }
+  // welcome arch at the end
+  { const gg = grp(0,-L,city); box(1,10,1,cm(0xdddddd),-12,5,0,gg); box(1,10,1,cm(0xdddddd),12,5,0,gg); box(25,2.6,1,M(0x1f7a4c),0,10,0,gg); sign('VÍTEJTE · ' + CITIES[to].n.toUpperCase(), '#2a9d8f', 0, 10, 0.6, gg, 18); }
+  // traffic
+  for (let i=0;i<16;i++){ const same = i < 9; const c = makeCar((rnd()*3)|0, ['#e8e8e8','#222','#3d6fb6','#b33a3a','#c9a227','#6b7f8f','#2a9d8f'][(rnd()*7)|0]);
+    Object.assign(c.userData, {x: same ? (rnd()<0.5?2.8:8) : (rnd()<0.5?-2.8:-8), s: 40 - rnd()*(L+200), v: same ? 15+rnd()*9 : 18+rnd()*10, dir: same ? -1 : 1});
+    city.add(c); dynamic.push({obj:c, kind:'hw'}); }
+  car.position.set(5.5,0,25); car.rotation.set(0,0,0); P.inCar = true; P.speed = 10; P.x = car.position.x; P.z = car.position.z; P.camYaw = 0;
+  camPos.set(5.5, 6, 40); player.visible = false; car.visible = true;
+  $('#where').textContent = 'Dálnice → ' + CITIES[to].n;
+}
+function leaveCity(){ S.meets.forEach(m => { if (!m.state && m.city === S.city) m.state = 'cancel'; }); }
+function startTrip(to, drive){
+  const d = kmBetween(S.city, to); const need = d*0.1*CARS[S.car].eco;
+  if (need > S.fuel){ const extra = Math.ceil((need - S.fuel)*1.6); if (!spend(extra)) return; S.fuel = 20; toast(`Cesta je dlouhá, po cestě tankuješ: −${fmt(extra)}`, '#6cb6ff'); }
+  else S.fuel -= need;
+  closeAll(); leaveCity();
+  if (drive) fadeDo('Najíždíš na dálnici → ' + CITIES[to].n, () => buildHighway(S.city, to, d), () => toast('Dodržuj rychlost 130 km/h, jsou tu radary!', '#ff6b6b'));
+  else { passHours(d/85); arrive(to); }
+}
+function arrive(to, air){
+  fadeDo(CITIES[to].n + ' · ' + COUNTRIES[CITIES[to].c].n, () => {
+    S.city = to; buildCity();
+    if (air){ const ap = zones.find(z=>z.id==='airport'); P.inCar = false; P.x = ap.x-6; P.z = ap.z; P.rot = Math.PI/2; car.position.set(ap.x-6,0,ap.z+8); car.rotation.set(0,Math.PI/2,0); camPos.set(P.x+10,6,P.z); }
+    else { const hz = zones.find(z=>z.id==='highway'); car.position.set(EXT+22,0,hz.z+3); car.rotation.set(0,Math.PI/2,0); P.inCar = true; P.speed = 0; P.x = car.position.x; P.z = car.position.z; camPos.set(car.position.x+13,6,car.position.z); }
+    P.camYaw = 0; genMeetings(true); save(); },
+    () => toast(`${CITIES[to].n}: vítej ve městě!${S.branches[to] ? '' : ' Můžeš tu otevřít POBOČKU.'}`, '#f5c04a'));
+}
+
+// ---------- map ----------
+let mapSel = null, mapFromHw = false, mapZoom = 1, mapPan = [0,0], mapDrag = null;
+// simplified borders (lon, lat)
+const SHAPES = {
+  cz:[[12.1,50.3],[12.5,50.4],[13,50.6],[14.3,51.05],[14.8,50.9],[15,51.1],[16.3,50.7],[16.4,50.4],[16.9,50.45],[17.7,50.3],[18,50.05],[18.6,49.9],[18.85,49.5],[18.4,49.3],[17.6,48.85],[17.1,48.8],[16.9,48.6],[16,48.75],[15,49],[14.7,48.6],[14,48.6],[13.8,48.8],[13.4,49],[12.6,49.5],[12.4,49.8]],
+  de:[[6.1,50.8],[6,51.8],[7,52.2],[7,53.3],[8.5,53.6],[8.9,54],[8.6,54.9],[9.9,54.8],[11,54],[12.5,54.4],[14.2,53.9],[14.4,53.3],[14.1,52.8],[14.7,52.1],[14.7,51.6],[15,51.1],[14.8,50.9],[14.3,51.05],[13,50.6],[12.5,50.4],[12.1,50.3],[12.4,49.8],[12.6,49.5],[13.4,49],[13.8,48.8],[13,48.3],[12.8,47.7],[13,47.5],[12.2,47.6],[10.5,47.5],[9.6,47.5],[8.6,47.7],[7.6,47.6],[7.6,48.5],[8.2,49],[6.4,49.4],[6.4,50.3]],
+  at:[[9.5,47.3],[9.6,47.5],[10.5,47.5],[12.2,47.6],[13,47.5],[12.8,47.7],[13,48.3],[13.8,48.8],[14,48.6],[14.7,48.6],[15,49],[16,48.75],[16.9,48.6],[17.1,48],[16.5,47.7],[16.5,47],[16.1,46.8],[15,46.6],[13.7,46.5],[12.4,46.7],[11,46.8],[10.4,46.9],[9.5,47]],
+  sk:[[16.9,48.6],[17.1,48.8],[17.6,48.85],[18.4,49.3],[18.85,49.5],[19.5,49.6],[20,49.2],[20.9,49.3],[21.6,49.4],[22.5,49.1],[22.2,48.4],[21.4,48.6],[20.5,48.5],[19.6,48.2],[18.8,47.8],[17.7,47.75],[17.1,48]],
+  pl:[[14.2,53.9],[16,54.3],[17.5,54.8],[18.6,54.4],[19.6,54.4],[22.8,54.4],[23.5,53.9],[23.9,52.7],[23.2,52.2],[23.6,51.6],[24.1,50.9],[22.6,49.1],[21.6,49.4],[20.9,49.3],[20,49.2],[19.5,49.6],[18.85,49.5],[18.6,49.9],[18,50.05],[17.7,50.3],[16.9,50.45],[16.4,50.4],[16.3,50.7],[15,51.1],[14.7,51.6],[14.7,52.1],[14.1,52.8],[14.4,53.3]],
+  us:[[-124.7,48.4],[-123,46],[-124.2,42],[-120.5,34.5],[-117.1,32.5],[-111,31.3],[-106.5,31.8],[-103,29],[-99.5,27],[-97.2,25.9],[-97.4,27.8],[-94,29.6],[-89.5,29.2],[-88,30.6],[-84,30],[-82.6,27.5],[-81.1,25.1],[-80,26.5],[-81.2,30.3],[-80.6,32.5],[-76,35],[-76,37],[-74,40.5],[-70,41.6],[-70.7,43.1],[-67,44.8],[-69,47.4],[-71.5,45],[-75,45],[-79,43.3],[-83,42],[-82.5,45.3],[-84.6,46.5],[-89,48],[-95.2,49],[-123,49]],
+  jp:[[130.9,34],[132.5,35.4],[135.9,35.6],[136.9,37.2],[139.5,38.2],[140,40.5],[141.4,41.3],[141.9,39.5],[141,37.7],[140.9,36],[139.8,35],[138.8,34.6],[136.8,34.5],[135.1,33.9],[133,34.3],[131,33.9]],
+  ae:[[51.5,24.2],[52,23.9],[55.2,22.7],[55.8,24],[56,24.9],[56.4,26.3],[55.9,25.8],[55,25],[54,24.2],[52.6,24.2],[51.6,24.5]],
+};
+const SEA_EU = [[3,58],[3,53.3],[7,53.3],[8.5,53.6],[8.9,54],[8.6,54.9],[8.1,55.5],[8.6,57.1],[10.6,57.7],[10.9,56.4],[12.6,56],[12,54.9],[11,54],[12.5,54.4],[14.2,53.9],[16,54.3],[17.5,54.8],[18.6,54.4],[19.6,54.4],[22.8,54.4],[25,56],[25,58]];
+function openMap(fromHw){ mapFromHw = !!fromHw; mapSel = null; mapZoom = 1; mapPan = [0,0]; openPanel('#pMap'); renderMap(); }
+function mapProj(){ const reg = regionOf(S.city); const list = Object.values(CITIES).filter(c => COUNTRIES[c.c].reg === reg);
+  const lat0 = list.reduce((a,c)=>a+c.lat,0)/list.length, k = Math.cos(lat0*Math.PI/180);
+  const xs = list.map(c=>c.lon*k), ys = list.map(c=>-c.lat); const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const W = 800, H = 560, pad = reg==='eu' ? 50 : 90; const sc = Math.min((W-pad*2)/Math.max(0.5,maxX-minX), (H-pad*2)/Math.max(0.5,maxY-minY)) * mapZoom;
+  const cx = (minX+maxX)/2, cy = (minY+maxY)/2;
+  const P2 = (lon, lat) => [W/2 + (lon*k - cx)*sc + mapPan[0], H/2 + (-lat - cy)*sc + mapPan[1]];
+  return {list, reg, P2, pt: c => P2(c.lon, c.lat)}; }
+function roadsOf(list){ const set = new Set(), out = [];
+  list.forEach(a => list.filter(b=>b!==a).sort((b1,b2)=>kmBetween(a.id,b1.id)-kmBetween(a.id,b2.id)).slice(0,3).forEach(b => { const key = [a.id,b.id].sort().join('|'); if (!set.has(key)){ set.add(key); out.push([a,b]); } }));
+  return out; }
+function poly(g, P2, pts){ g.beginPath(); pts.forEach(([lo,la],i) => { const [x,y] = P2(lo,la); i ? g.lineTo(x,y) : g.moveTo(x,y); }); g.closePath(); }
+function renderMap(){
+  const cv = $('#mapC'), g = cv.getContext('2d'); const {list, reg, P2, pt} = mapProj(); const W = cv.width, H = cv.height;
+  $('#mapTitle').textContent = 'Mapa · ' + REGIONS[reg];
+  const sea = '#16324f', land = '#26342b';
+  const seaFirst = reg !== 'eu';
+  g.fillStyle = seaFirst ? sea : land; g.fillRect(0,0,W,H);
+  if (!seaFirst){ // Europe: land background with the northern seas
+    poly(g, P2, SEA_EU); g.fillStyle = sea; g.fill(); }
+  // waves pattern on the sea
+  g.save(); g.globalAlpha = .08; g.strokeStyle = '#9fd0ff'; g.lineWidth = 1;
+  for (let y=10; y<H; y+=18) { g.beginPath(); for (let x=0; x<W; x+=12) g.lineTo(x, y + Math.sin(x/14 + y)*2); g.stroke(); } g.restore();
+  if (!seaFirst){ poly(g, P2, SEA_EU); g.save(); g.clip(); g.restore(); }
+  // countries
+  Object.entries(SHAPES).forEach(([cc, pts]) => { if (COUNTRIES[cc].reg !== reg) return;
+    poly(g, P2, pts); const here = CITIES[S.city].c === cc;
+    g.fillStyle = here ? '#3a5a3f' : '#304536'; g.fill();
+    g.lineWidth = 2; g.strokeStyle = COUNTRIES[cc].col; g.setLineDash(reg==='eu' ? [6,4] : []); g.stroke(); g.setLineDash([]); });
+  if (!seaFirst){ g.globalAlpha = .9; poly(g, P2, SEA_EU); g.fillStyle = sea; g.fill(); g.globalAlpha = 1; }
+  // grid lines (meridians)
+  g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1; for (let i=0;i<W;i+=50){ g.beginPath(); g.moveTo(i,0); g.lineTo(i,H); g.stroke(); } for (let i=0;i<H;i+=50){ g.beginPath(); g.moveTo(0,i); g.lineTo(W,i); g.stroke(); }
+  // country names
+  const byC = {}; list.forEach(c => (byC[c.c] = byC[c.c] || []).push(c));
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  Object.entries(byC).forEach(([cc, arr]) => { let x, y;
+    if (SHAPES[cc]){ const ps = SHAPES[cc].map(([lo,la]) => P2(lo,la)); x = ps.reduce((a,p)=>a+p[0],0)/ps.length; y = ps.reduce((a,p)=>a+p[1],0)/ps.length; }
+    else { x = arr.reduce((a,c)=>a+pt(c)[0],0)/arr.length; y = arr.reduce((a,c)=>a+pt(c)[1],0)/arr.length; }
+    g.font = `bold ${Math.round(20*Math.min(1.6,mapZoom))}px "Chakra Petch", sans-serif`; g.fillStyle = COUNTRIES[cc].col + '55'; g.fillText(COUNTRIES[cc].n.toUpperCase(), x, y); });
+  if (!seaFirst){ const [sx,sy] = P2(18.5,55.6); g.font = 'italic 15px Manrope, sans-serif'; g.fillStyle = 'rgba(159,208,255,.5)'; g.fillText('Baltské moře', sx, sy); const [nx,ny] = P2(5.2,55.2); g.fillText('Severní moře', nx, ny); }
+  // highways
+  const roads = roadsOf(list);
+  for (const pass of [0,1]) roads.forEach(([a,b]) => { const [x1,y1] = pt(a), [x2,y2] = pt(b);
+    g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2);
+    if (pass===0){ g.strokeStyle = '#11161d'; g.lineWidth = 6; } else { g.strokeStyle = a.c===b.c ? '#d9a93a' : '#e07b39'; g.lineWidth = 2.5; }
+    g.stroke(); });
+  // planned route
+  if (mapSel){ const [x1,y1] = pt(CITIES[S.city]), [x2,y2] = pt(CITIES[mapSel]); g.strokeStyle = '#4fe3b0'; g.lineWidth = 4; g.setLineDash([10,7]); g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); g.setLineDash([]);
+    const mx = (x1+x2)/2, my = (y1+y2)/2, txt = kmBetween(S.city, mapSel) + ' km'; g.font = 'bold 13px Manrope, sans-serif'; const tw = g.measureText(txt).width + 14;
+    g.fillStyle = '#0d1117'; g.fillRect(mx - tw/2, my - 11, tw, 22); g.fillStyle = '#4fe3b0'; g.fillText(txt, mx, my); }
+  // cities
+  list.forEach(c => { const [x,y] = pt(c); const here = c.id === S.city, sel = c.id === mapSel; const r = 4 + c.size*1.4;
+    g.fillStyle = '#0d1117'; g.beginPath(); g.arc(x,y,r+2.5,0,7); g.fill();
+    g.fillStyle = COUNTRIES[c.c].col; g.beginPath(); g.arc(x,y,r,0,7); g.fill();
+    if (c.size >= 4){ g.fillStyle = '#0d1117'; g.beginPath(); g.arc(x,y,r*0.4,0,7); g.fill(); }
+    if (sel){ g.strokeStyle = '#4fe3b0'; g.lineWidth = 3; g.beginPath(); g.arc(x,y,r+7,0,7); g.stroke(); }
+    let ix = x + r + 4;
+    g.font = '13px sans-serif'; g.textAlign = 'left';
+    if (c.air){ g.fillStyle = '#cfe3ff'; g.fillText('✈', ix, y - r - 2); ix += 14; }
+    if (S.branches[c.id]){ g.fillStyle = '#4fe3b0'; g.fillRect(ix, y - r - 8, 9, 9); }
+    g.textAlign = 'center';
+    const fs = c.size >= 4 ? 14 : c.size === 3 ? 12.5 : 11.5; g.font = `${c.size>=3?'700':'600'} ${fs}px Manrope, sans-serif`;
+    g.lineWidth = 3.5; g.strokeStyle = '#0d1117'; g.strokeText(c.n, x, y + r + 11); g.fillStyle = here ? '#fff' : '#dbe6f3'; g.fillText(c.n, x, y + r + 11);
+    if (here){ // "you are here" pin
+      g.fillStyle = '#ff4d6d'; g.beginPath(); g.moveTo(x, y - r - 2); g.lineTo(x - 8, y - r - 16); g.arc(x, y - r - 20, 9, Math.PI*0.8, Math.PI*0.2); g.closePath(); g.fill();
+      g.fillStyle = '#fff'; g.font = 'bold 9px Manrope, sans-serif'; g.fillText('TY', x, y - r - 20); } });
+  // legend
+  g.textAlign = 'left'; g.fillStyle = 'rgba(13,17,23,.82)'; g.fillRect(10, H-74, 210, 64);
+  g.font = '12px Manrope, sans-serif';
+  g.strokeStyle = '#d9a93a'; g.lineWidth = 3; g.beginPath(); g.moveTo(20,H-60); g.lineTo(44,H-60); g.stroke(); g.fillStyle = '#dbe6f3'; g.fillText('dálnice', 52, H-60);
+  g.strokeStyle = '#e07b39'; g.beginPath(); g.moveTo(120,H-60); g.lineTo(144,H-60); g.stroke(); g.fillText('přes hranici', 150, H-60);
+  g.fillStyle = '#cfe3ff'; g.fillText('✈ letiště', 20, H-40); g.fillStyle = '#4fe3b0'; g.fillRect(100, H-45, 9, 9); g.fillStyle = '#dbe6f3'; g.fillText('tvoje pobočka', 114, H-40);
+  g.fillStyle = '#9fb0c8'; g.fillText('kolečko myši / + − přiblížení, táhni = posun', 20, H-20);
+  // info
+  const I = $('#mapInfo');
+  if (!mapSel){ I.innerHTML = `<p><b>Jsi v: ${CITIES[S.city].n}</b> (${COUNTRIES[CITIES[S.city].c].n})</p><p class="d">Klikni na město na mapě. ${mapFromHw ? 'Pak vyber, jestli pojedeš sám po dálnici, nebo rychle.' : 'Jet můžeš jen autem od DÁLNICE na kraji města (zelený kruh vpravo na minimapě).'}</p>
+    <p class="d">${reg==='eu' ? 'Do USA, Japonska a Emirátů se dostaneš jen letadlem z LETIŠTĚ.' : 'Do Evropy se vrátíš letadlem z LETIŠTĚ.'}</p>`; }
+  else { const c = CITIES[mapSel]; const d = kmBetween(S.city, mapSel); const hrs = d/85; const need = Math.round(d*0.1*CARS[S.car].eco);
+    const cross = c.c !== CITIES[S.city].c;
+    I.innerHTML = `<div class="item"><div class="t">${c.n} · ${COUNTRIES[c.c].n}</div>
+      <div class="d">${d} km · asi ${hrs < 1 ? Math.round(hrs*60) + ' min' : hrs.toFixed(1).replace('.',',') + ' h'} jízdy<br>Spotřebuješ ${need} % paliva (máš ${Math.round(S.fuel)} %)${cross ? '<br>Cesta vede přes státní hranici.' : ''}<br>${S.branches[c.id] ? 'Máš tu pobočku ✓' : 'Pobočka tu stojí ' + fmt(branchCost(c.id))}${c.air ? '<br>Město má letiště ✈' : ''}</div>
+      ${mapFromHw ? `<button class="btn" id="drv">Jet po dálnici (řídíš sám)</button><button class="btn alt" id="fst">Rychlá jízda (přeskočit cestu)</button>` : '<div class="d">Dojeď autem k DÁLNICI na kraji města.</div>'}</div>`;
+    const dv = I.querySelector('#drv'); if (dv){ dv.onclick = () => startTrip(mapSel, true); I.querySelector('#fst').onclick = () => startTrip(mapSel, false); } }
+  I.insertAdjacentHTML('afterbegin', `<div class="row"><button class="btn alt" id="zIn" aria-label="Přiblížit">+</button><button class="btn alt" id="zOut" aria-label="Oddálit">−</button><button class="btn alt" id="zHome">Najít mě</button></div>`);
+  I.querySelector('#zIn').onclick = () => zoomMap(1.4); I.querySelector('#zOut').onclick = () => zoomMap(1/1.4);
+  I.querySelector('#zHome').onclick = () => { mapZoom = 2.2; mapPan = [0,0]; const p = mapProj().pt(CITIES[S.city]); mapPan = [400 - p[0], 280 - p[1]]; renderMap(); };
+  $('#mapList').innerHTML = Object.entries(byC).map(([cc, arr]) => `<div style="margin-bottom:8px"><div class="d" style="font-weight:800;color:${COUNTRIES[cc].col}">${COUNTRIES[cc].n}</div><div class="cities">${arr.map(c => `<button data-c="${c.id}" class="${c.id===S.city?'here':''} ${c.id===mapSel?'sel':''}">${c.air?'✈ ':''}${c.n}</button>`).join('')}</div></div>`).join('');
+  $('#mapList').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (b.dataset.c !== S.city){ mapSel = b.dataset.c; renderMap(); } });
+}
+function zoomMap(f, cx = 400, cy = 280){ const nz = clamp(mapZoom*f, 0.7, 6); const r = nz/mapZoom; mapPan = [cx - 400 - (cx - 400 - mapPan[0])*r, cy - 280 - (cy - 280 - mapPan[1])*r]; mapZoom = nz; renderMap(); }
+const mapXY = e => { const cv = $('#mapC'), r = cv.getBoundingClientRect(); return [(e.clientX-r.left)*cv.width/r.width, (e.clientY-r.top)*cv.height/r.height]; };
+$('#mapC').addEventListener('wheel', e => { e.preventDefault(); const [mx,my] = mapXY(e); zoomMap(e.deltaY < 0 ? 1.2 : 1/1.2, mx, my); }, {passive:false});
+$('#mapC').addEventListener('pointerdown', e => { const [mx,my] = mapXY(e); mapDrag = {x:mx, y:my, pan:[...mapPan], moved:false}; $('#mapC').setPointerCapture(e.pointerId); });
+$('#mapC').addEventListener('pointermove', e => { if (!mapDrag) return; const [mx,my] = mapXY(e); const dx = mx - mapDrag.x, dy = my - mapDrag.y;
+  if (Math.hypot(dx,dy) > 5) mapDrag.moved = true; if (mapDrag.moved){ mapPan = [mapDrag.pan[0]+dx, mapDrag.pan[1]+dy]; renderMap(); } });
+$('#mapC').addEventListener('pointerup', e => { const d = mapDrag; mapDrag = null; if (!d || d.moved) return; const [mx,my] = mapXY(e);
+  const {list, pt} = mapProj(); let best = null, bd = 28; list.forEach(c => { const [x,y] = pt(c); const dd = Math.hypot(x-mx, y-my); if (dd < bd){ bd = dd; best = c; } });
+  if (best && best.id !== S.city){ mapSel = best.id; renderMap(); } });
+
+// ---------- police ----------
+function flashRadar(){ const f = $('#flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); }
+function policeStop(kmh, limit){
+  P.speed = 0; const over = Math.round(kmh - limit); const fine = 60 + over*8; S.money -= Math.min(S.money, fine); S.rep = Math.max(0, S.rep - 2); policeCD = 40;
+  generic('Policejní kontrola', `<div class="neg"><div class="avatar" style="background:#3d7fd0;color:#fff">P</div><div><div style="font-weight:800">Policie</div><div class="d">Silniční kontrola</div></div></div>
+    <div class="bubble">Dobrý den, řidičský průkaz prosím. Jel jste ${Math.round(kmh)} km/h, povoleno je ${limit} km/h.</div>
+    <p>Pokuta: <b style="color:var(--red)">${fmt(fine)}</b> · pověst −2</p>
+    <div class="row"><button class="btn" id="ok">Zaplatit a jet dál</button><button class="btn alt" id="sorry">Omluvit se</button></div>`,
+    b => { b.querySelector('#ok').onclick = closeAll;
+      b.querySelector('#sorry').onclick = () => { if (S.rep > 40 && Math.random() < 0.5){ const back = Math.round(fine/2); S.money += back; b.querySelector('.bubble').textContent = `Dobře, tentokrát jen polovina. Vracím ${fmt(back)}. Jezděte opatrně!`; }
+        else b.querySelector('.bubble').textContent = 'Omluva se cení, ale pokuta platí. Šťastnou cestu.'; b.querySelector('#sorry').disabled = true; }; }); }
+function checkPolice(dt){
+  policeCD -= dt; if (!P.inCar) return;
+  const kmh = Math.abs(P.speed)*4.5, limit = world === 'highway' ? 130 : 50;
+  for (const r of radars){ r.cd -= dt;
+    if (r.cd <= 0 && Math.hypot(r.x - car.position.x, r.z - car.position.z) < 10 && kmh > limit + 4){ r.cd = 8; flashRadar();
+      const fine = 40 + Math.round(kmh - limit)*5; S.money -= Math.min(S.money, fine); S.rep = Math.max(0, S.rep - 1);
+      toast(`Radar tě vyfotil! ${Math.round(kmh)} km/h místo ${limit}. Pokuta ${fmt(fine)}`, '#ff6b6b'); } }
+  if (policeCD <= 0 && kmh > limit + 15){ for (const p of patrols){ const w = new THREE.Vector3(); p.getWorldPosition(w);
+      if (Math.hypot(w.x - car.position.x, w.z - car.position.z) < 24){ policeStop(kmh, limit); break; } } }
+}
+
+// ================= cars & player =================
+function makeCar(type, color){
+  const C = CARS[type]; const g = new THREE.Group();
+  const paint = M(color,{metalness:.6, roughness:.28}); const dark = cm(0x15181c,{roughness:.6});
+  const glass = M(0x1a2633,{metalness:.9, roughness:.05});
+  box(C.w, C.h*0.7, C.l, paint, 0, 0.75, 0, g);
+  box(C.w*0.86, C.h*0.62, C.l*(type>=2?0.42:0.52), glass, 0, 0.75+C.h*0.62, type>=2?0.25:0.1, g);
+  if (type===0) box(C.w*0.88,0.12,C.l*0.5,paint,0,0.75+C.h*0.95,0.1,g);
+  if (type===4){ box(0.2,0.9,1.2,paint,0,1.6,C.l/2-0.6,g); box(C.w*1.5,0.08,0.8,paint,0,1.3,C.l/2-0.4,g); }
+  const wheelG = new THREE.CylinderGeometry(0.42,0.42,0.32,16); wheelG.rotateZ(Math.PI/2);
+  g.userData.wheels = [];
+  for (const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ const w = new THREE.Mesh(wheelG, dark); w.position.set(x*(C.w/2), 0.42, z*(C.l/2-0.8)); w.castShadow=true; g.add(w); g.userData.wheels.push(w);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.34,8), cm(0xcfd6dc)); hub.rotation.z = Math.PI/2; w.add(hub); }
+  const hl = cm(0xfffffe,{emissive:0xfff4d6, emissiveIntensity:1.2});
+  box(0.5,0.18,0.08,hl,-C.w/2+0.4,0.85,-C.l/2-0.01,g); box(0.5,0.18,0.08,hl,C.w/2-0.4,0.85,-C.l/2-0.01,g);
+  const tl = cm(0xff2020,{emissive:0xff1010, emissiveIntensity:.9});
+  box(0.5,0.16,0.08,tl,-C.w/2+0.4,0.9,C.l/2+0.01,g); box(0.5,0.16,0.08,tl,C.w/2-0.4,0.9,C.l/2+0.01,g);
+  if (type>=3) box(C.w*0.9,0.06,0.06,cm(0x6cf0ff,{emissive:0x3ad8ff,emissiveIntensity:2}),0,0.95,-C.l/2-0.02,g);
+  g.userData.paint = paint; return g;
+}
+const player = new THREE.Group(); scene.add(player);
+const suit = M(0x1f2a3a), skin = M(0xf0c8a0), shirt = M(0xffffff), tie = M(0xd23b3b);
+const legs = [limb(0.32,0.9,0.32,suit,-0.18,0.9,0,player), limb(0.32,0.9,0.32,suit,0.18,0.9,0,player)];
+box(0.8,1.0,0.45,suit,0,1.4,0,player); box(0.3,0.75,0.02,shirt,0,1.5,-0.235,player); box(0.1,0.6,0.03,tie,0,1.48,-0.25,player);
+const arms = [limb(0.22,0.85,0.25,suit,-0.52,1.82,0,player), limb(0.22,0.85,0.25,suit,0.52,1.82,0,player)];
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.32,20,14), skin); head.position.y = 2.2; head.castShadow=true; player.add(head);
+const hair = new THREE.Mesh(new THREE.SphereGeometry(0.34,20,10,0,Math.PI*2,0,Math.PI/2), M(0x3a2618)); hair.position.y = 2.25; player.add(hair);
+box(0.5,0.35,0.12,M(0x5a3a22),0,-0.75,-0.1,arms[1]);
+
+let car = null; const carLight = new THREE.SpotLight(0xfff1d0, 0, 45, 0.5, 0.5, 1.2); scene.add(carLight); scene.add(carLight.target);
+function spawnCar(keepPos){ const old = car ? {x:car.position.x, z:car.position.z, r:car.rotation.y} : null;
+  if (car) scene.remove(car); car = makeCar(S.car, S.carColor); scene.add(car);
+  if (keepPos && old){ car.position.set(old.x,0,old.z); car.rotation.y = old.r; } else { car.position.set(blockC(-1)+12, 0, blockC(0)+BLOCK/2+4); car.rotation.y = Math.PI/2; }
+  car.visible = mode === 'city'; }
+
+let mode = 'city';
+const P = { x:0, z:0, rot:0, inCar:false, speed:0, walk:0, camYaw:0 };
+function placePlayerStart(){ P.x = blockC(0)+6; P.z = blockC(0)+BLOCK/2+10; P.rot = 0.6; P.inCar=false; P.speed=0; mode='city'; }
+
+// ================= interiors =================
+const INT = {};
+const intLights = [0,1,2].map(() => { const l = new THREE.PointLight(0xffe2b8, 1.3, 26, 1.6); scene.add(l); return l; });
+function room(id, ox, oz, w, d, floorMap, wallCol, cityZone, title){
+  if (INT[id]) scene.remove(INT[id].group);
+  const g = new THREE.Group(); scene.add(g); const I = {group:g, col:[], zones:[], ox, oz, w, d, cityZone, title, spawn:{x:ox, z:oz + d/2 - 2.5}};
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(160,160), M(0x4c7a36,{roughness:1})); grass.rotation.x = -Math.PI/2; grass.position.set(ox,-0.02,oz); grass.receiveShadow = true; g.add(grass);
+  floorMap = floorMap.clone(); floorMap.needsUpdate = true; floorMap.repeat.set(w/6, d/6);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(w,d), M(0xffffff,{map:floorMap, roughness:.75})); fl.rotation.x = -Math.PI/2; fl.position.set(ox,0.01,oz); fl.receiveShadow = true; g.add(fl);
+  const wm = M(wallCol,{roughness:.9}), H = 3.6, T = 0.3;
+  box(w+T,H,T,wm,ox,H/2,oz-d/2,g); box(T,H,d,wm,ox-w/2,H/2,oz,g); box(T,H,d,wm,ox+w/2,H/2,oz,g);
+  const fw = (w-3)/2; box(fw,1.0,T,wm,ox-w/2+fw/2,0.5,oz+d/2,g); box(fw,1.0,T,wm,ox+w/2-fw/2,0.5,oz+d/2,g);
+  box(3,0.08,T,M(0x6b4a2f),ox,0.04,oz+d/2,g);
+  addCollider(ox,oz-d/2,w,T*2,I.col); addCollider(ox-w/2,oz,T*2,d,I.col); addCollider(ox+w/2,oz,T*2,d,I.col); addCollider(ox,oz+d/2+0.2,w,T*2,I.col);
+  zone('exit','VÝCHOD',ox,oz+d/2-1.3,'#ffffff',{parent:g, list:I.zones, r:1.2, small:true});
+  INT[id] = I; return I;
+}
+const iz = (I,id,text,x,z,color) => zone(id,text,I.ox+x,I.oz+z,color,{parent:I.group, list:I.zones, r:1.3, small:true});
+const ib = (I,w,h,d,mat,x,y,z,solid=true) => { const m = box(w,h,d,mat,I.ox+x,y,I.oz+z,I.group); if (solid) addCollider(I.ox+x,I.oz+z,w,d,I.col); return m; };
+function windowPanel(I, x, z, w, rotY=0){ const m = box(w,1.8,0.08,M(0xbfe3ff,{emissive:0x9fd0ff,emissiveIntensity:.6}),I.ox+x,2,I.oz+z,I.group); m.rotation.y = rotY; m.castShadow = false; return m; }
+
+let easelTex = null, boothCar = null, intDyn = [];
+function buildInteriors(){ intDyn = [];
+  // ---- HOME ----
+  { const I = room('home', 4000, 0, 18, 14, woodTex, 0xe9e0d2, 'home', 'Domov'); const lv = S.home;
+    windowPanel(I,-4,-6.8,4); windowPanel(I,4,-6.8,4);
+    // bed
+    ib(I,3.2,0.5,4.4,cm(0x6b4a2f),-6.2,0.25,-3.8); ib(I,3,0.35,4.1,cm(0xffffff),-6.2,0.65,-3.8,false);
+    ib(I,3,0.25,2.6,M(lv>=2?0x7b2cbf:0x3d6fb6),-6.2,0.9,-3.0,false); ib(I,1.2,0.25,0.7,cm(0xf4f4f4),-6.9,0.95,-5.4,false); ib(I,1.2,0.25,0.7,cm(0xf4f4f4),-5.5,0.95,-5.4,false);
+    ib(I,3.2,1.6,0.25,cm(0x4a3020),-6.2,1.1,-6.1,false);
+    ib(I,0.8,0.7,0.8,cm(0x8a6a44),-8.1,0.35,-5.6); const lampL = ib(I,0.3,0.4,0.3,cm(0xfff2c8,{emissive:0xffd27a,emissiveIntensity:1}),-8.1,0.95,-5.6,false);
+    iz(I,'bed','POSTEL',-6.2,-0.6,'#c79bff');
+    // kitchen
+    ib(I,5,1.0,1.2,cm(0xf2f2f2),5,0.5,-6.2); ib(I,5,0.08,1.25,cm(0x333a44),5,1.04,-6.2,false);
+    ib(I,1.3,2.3,1.2,M(0xdfe6ee,{roughness:.3}),8.1,1.15,-6.1); ib(I,0.06,0.8,0.06,cm(0x888888),7.5,1.4,-5.45,false);
+    ib(I,0.6,0.3,0.4,cm(0x111111),3.5,1.25,-6.2,false);
+    iz(I,'fridge','LEDNICE',7.4,-4.2,'#4fe3b0');
+    // living room
+    ib(I,6,0.05,4,M(lv>=1?0xa23b3b:0x556b8a),2,0.04,1,false);
+    ib(I,4,0.8,1.4,cm(0x3a4a5e),2,0.4,3.2); ib(I,4,0.9,0.4,cm(0x3a4a5e),2,0.9,3.8,false);
+    ib(I,2.4,0.5,1,cm(0x6b4a2f),2,0.25,-1.2); const tv = ib(I,3.4,1.9,0.15,M(0x0a0f18,{emissive:0x3a6ea8,emissiveIntensity:.8}),2,1.6,-1.5,false);
+    iz(I,'tv','TELEVIZE',2,1.4,'#6cb6ff');
+    ib(I,0.8,0.8,0.8,cm(0xb5523b),-8,0.4,5.6); const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8,1), M(0x3c8d2f,{flatShading:true})); pl.position.set(I.ox-8,1.4,I.oz+5.6); I.group.add(pl);
+    if (lv>=1){ ib(I,0.5,2.6,3,cm(0x6b4a2f),8.7,1.3,2); for(let y=0.6;y<2.6;y+=0.6) for(let k=0;k<5;k++) ib(I,0.3,0.45,0.25,cm(SHIRTS[(k+y*3|0)%SHIRTS.length]),8.5,y+0.25,0.9+k*0.5,false); }
+    if (lv>=2){ ib(I,1.6,1.2,0.6,M(0x1e7ab8,{emissive:0x0d4f80,emissiveIntensity:.5,roughness:.1}),-2,0.9,-6.2); }
+    if (lv>=3){ const ch = new THREE.Mesh(new THREE.SphereGeometry(0.7,12,8), M(0xf5c04a,{emissive:0xffcc55,emissiveIntensity:1})); ch.position.set(I.ox,3.2,I.oz); I.group.add(ch); }
+  }
+  // ---- WORKSHOP ----
+  { const I = room('workshop', 4000, 300, 24, 16, concTex, 0x9aa3ad, 'workshop', 'Dílna');
+    const stripe = M(0xf5c04a); ib(I,23,0.02,0.3,stripe,0,0.03,-4,false);
+    windowPanel(I,-6,-7.8,5); windowPanel(I,6,-7.8,5);
+    // lathe
+    ib(I,4,1.0,1.2,M(0x3d6e8a),-8,0.5,-6.4); ib(I,4,0.3,1,cm(0x5d6873),-8,1.15,-6.4,false); const chuck = cyl(0.35,0.35,0.6,M(0xcfd6dc,{metalness:.9,roughness:.2}),I.ox-9.5,1.5,I.oz-6.4,I.group,12); chuck.rotation.z = Math.PI/2;
+    intDyn.push(chuck);
+    iz(I,'lathe','SOUSTRUH',-8,-4.3,'#4fe3b0');
+    // welder
+    ib(I,1.2,1.2,1,M(0xd94e2b),-3,0.6,-6.6); cyl(0.3,0.3,1.8,M(0x2a9d8f),I.ox-1.9,0.9,I.oz-6.9,I.group); cyl(0.3,0.3,1.8,cm(0x777777),I.ox-1.2,0.9,I.oz-6.9,I.group);
+    ib(I,2.4,0.9,1.4,cm(0x555a60),-3,0.45,-4.9);
+    iz(I,'weld','SVÁŘEČKA',-3,-3.0,'#ff9b42');
+    // 3D printer
+    ib(I,1.6,1.8,1.4,M(0x22262c),2.5,0.9,-6.5); ib(I,1.3,1.2,0.05,M(0x6cf0ff,{emissive:0x3ad8ff,emissiveIntensity:.8,transparent:true,opacity:.6}),2.5,1.1,-5.78,false);
+    iz(I,'print','3D TISKÁRNA',2.5,-4.3,'#6cb6ff');
+    // PC desk
+    ib(I,3,0.9,1.3,cm(0x8a6a44),8,0.45,-6.4); const mon = ib(I,1.6,1.0,0.1,M(0x0a0f18,{emissive:0x4fa3ff,emissiveIntensity:1}),8,1.55,-6.7,false); ib(I,0.15,0.4,0.15,cm(0x222222),8,1.05,-6.75,false);
+    ib(I,1,0.05,0.4,cm(0x222222),8,0.93,-6.0,false); ib(I,0.8,0.9,0.8,cm(0x222a36),8,0.45,-4.9,false);
+    iz(I,'pc','POČÍTAČ',8,-3.8,'#6cb6ff');
+    // easel
+    const eg = new THREE.Group(); eg.position.set(I.ox-9,0,I.oz+1.5); I.group.add(eg);
+    for (const dx of [-0.6,0.6]){ const l = box(0.1,2.6,0.1,cm(0x8a6a44),dx,1.3,0,eg); l.rotation.z = -dx*0.15; }
+    box(0.1,2.4,0.1,cm(0x8a6a44),0,1.2,0.5,eg);
+    easelTex = new THREE.CanvasTexture($('#paint')); easelTex.encoding = THREE.sRGBEncoding;
+    const cv = new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.2), new THREE.MeshStandardMaterial({map:easelTex, roughness:.9})); cv.position.set(0,1.9,0.08); cv.rotation.x = -0.12; eg.add(cv);
+    addCollider(I.ox-9,I.oz+1.5,1.4,1,I.col);
+    iz(I,'easel','MALOVÁNÍ',-9,3.6,'#ff8fb1');
+    // paint booth with car
+    ib(I,7,0.05,5,M(0x2a2f36),7,0.03,3,false); box(0.1,3.4,5,M(0xffffff,{transparent:true,opacity:.25}),I.ox+3.4,1.7,I.oz+3,I.group);
+    boothCar = makeCar(S.car, S.carColor); boothCar.position.set(I.ox+7,0,I.oz+3); boothCar.rotation.y = Math.PI/2; I.group.add(boothCar); addCollider(I.ox+7,I.oz+3,5,2.6,I.col);
+    iz(I,'booth','LAKOVNA',3.8,6.1,'#ff9b42');
+    // tool wall & workbench
+    ib(I,0.2,2,6,cm(0x5d6873),-11.8,1.6,-1,false); for(let k=0;k<6;k++) ib(I,0.1,0.6,0.15,cm([0xd94e2b,0xf5c04a,0x2b6dd9][k%3]),-11.65,1.8,-3+k*0.8,false);
+    ib(I,4,0.9,1.2,cm(0x6b4a2f),-4,0.45,2.5);
+  }
+  // ---- OFFICE ----
+  { const I = room('office', 4000, 600, 22, 16, carpetTex, 0xdfe6ee, 'office', 'Kancelář');
+    for (let i=-2;i<=2;i++) windowPanel(I,i*4.2,-7.8,4);
+    ib(I,4.5,0.9,2,cm(0x2b2f36),0,0.45,-5); ib(I,1.8,1.1,0.1,M(0x0a0f18,{emissive:0x4fe3b0,emissiveIntensity:.9}),0,1.5,-5.6,false); ib(I,1,1.3,1,cm(0x111111),0,0.65,-6.6,false);
+    iz(I,'officepc','POČÍTAČ',0,-2.8,'#4fe3b0');
+    ib(I,6,0.8,2.6,cm(0x8a6a44),-5,0.4,3);
+    for (const [dx,dz] of [[-7,1.2],[-5,1.2],[-3,1.2],[-7,4.8],[-5,4.8],[-3,4.8]]) ib(I,0.7,0.9,0.7,cm(0x3a4a5e),dx,0.45,dz,false);
+    iz(I,'meet','JEDNACÍ STŮL',-5,6.2,'#f5c04a');
+    ib(I,0.6,2.8,5,cm(0x6b4a2f),10.6,1.4,2); for(let k=0;k<8;k++) ib(I,0.3,0.5,0.3,cm(SHIRTS[k%SHIRTS.length]),10.3,0.7+(k%4)*0.6,0.6+Math.floor(k/4)*2,false);
+    const pc2 = {orig:0xff8fb1, volta:0xe03b3b, nova:0x2f6bff, land:0xf5c04a}; let i = 0;
+    for (const id in S.partners){ ib(I,0.8,1,0.8,cm(0xeeeeee),6+i*1.4,0.5,-6.6); const t = ib(I,0.5,0.5,0.5,M(pc2[id],{emissive:pc2[id],emissiveIntensity:.5}),6+i*1.4,1.3,-6.6,false); t.rotation.y = 0.7; i++; }
+    const lg = new THREE.Mesh(new THREE.CircleGeometry(1,32), M(0xffffff,{emissive:0xffffff,emissiveIntensity:.4})); lg.position.set(I.ox-10.8,2.2,I.oz-3); lg.rotation.y = Math.PI/2; I.group.add(lg);
+    ib(I,0.8,0.8,0.8,cm(0xb5523b),9.5,0.4,6.5); const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9,1), M(0x3c8d2f,{flatShading:true})); pl.position.set(I.ox+9.5,1.5,I.oz+6.5); I.group.add(pl);
+  }
+  Object.keys(INT).forEach((k,i) => { const I = INT[k]; intLights[i].position.set(I.ox, 3.2, I.oz); });
+}
+
+// ================= input =================
+const keys = {}; let uiOpen = false, paused = false;
+addEventListener('keydown', e => { const k = e.key.toLowerCase();
+  if (uiOpen){ if (k==='escape' || (k==='p' && paused)) closeAll(); return; }
+  if ((k==='p' || k==='escape') && running){ pauseGame(); return; }
+  if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+  keys[k] = true; if (k==='e' && !e.repeat) interact(); if (k==='f' && !e.repeat) toggleCar(); if (k==='m' && !e.repeat && running) openMap(false); });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+document.querySelectorAll('#touch button').forEach(b => { const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); if (uiOpen) return; keys[k] = true; if (k==='e') interact(); if (k==='f') toggleCar(); if (k==='m' && running) openMap(false); });
+  for (const ev of ['pointerup','pointerleave','pointercancel']) b.addEventListener(ev, () => keys[k] = false); });
+let drag = null;
+canvas.addEventListener('pointerdown', e => { drag = {x:e.clientX, yaw:P.camYaw}; });
+addEventListener('pointerup', () => { drag = null; });
+addEventListener('pointermove', e => { if (drag && mode==='city') P.camYaw = drag.yaw - (e.clientX - drag.x)*0.008; });
+const key = (...ks) => ks.some(k => keys[k]);
+
+function toggleCar(){
+  if (mode !== 'city') return;
+  if (P.inCar && world === 'highway'){ toast('Na dálnici se nevystupuje! Dojeď do města.', '#ff6b6b'); return; }
+  if (P.inCar){ P.inCar = false; const a = car.rotation.y; P.x = car.position.x + Math.cos(a)*2.4; P.z = car.position.z - Math.sin(a)*2.4; P.speed = 0; P.rot = car.rotation.y; return; }
+  if (Math.hypot(car.position.x-P.x, car.position.z-P.z) < 4.5){ P.inCar = true; P.speed = 0; toast('Nasedl jsi do auta: ' + CARS[S.car].n); }
+  else toast('Auto je moc daleko. Najdi ho na minimapě (modrá tečka).');
+}
+const actZones = () => mode==='city' ? zones : INT[mode].zones;
+const actCols = () => mode==='city' ? colliders : INT[mode].col;
+function nearZone(){ const px = P.inCar ? car.position.x : P.x, pz = P.inCar ? car.position.z : P.z;
+  return actZones().find(z => Math.hypot(z.x-px, z.z-pz) < z.r); }
+function interact(){ const z = nearZone(); if (!z) return; openZone(z.id); }
+function collide(x,z,r){ for (const c of actCols()){ if (x > c.minX-r && x < c.maxX+r && z > c.minZ-r && z < c.maxZ+r) return true; }
+  if (mode !== 'city' || world !== 'city') return false; const lim = EXT + 330; return Math.abs(x)>lim || Math.abs(z)>lim; }
+
+// ================= enter / exit buildings =================
+function fadeDo(text, fn, after){ const f = $('#fade'); f.textContent = text; f.classList.add('on');
+  setTimeout(() => { fn(); setTimeout(() => { f.classList.remove('on'); if (after) after(); }, 350); }, 520); }
+function enterInterior(id){
+  if (P.inCar){ toggleCar(); }
+  fadeDo(INT[id].title, () => { mode = id; const I = INT[id]; city.visible = false; car.visible = false; player.visible = true;
+    P.x = I.spawn.x; P.z = I.spawn.z; P.rot = 0; camPos.set(P.x, 10, P.z + 8); camLook.set(P.x, 1, P.z); $('#where').textContent = 'Uvnitř: ' + I.title; });
+}
+function exitInterior(){ const I = INT[mode]; const cz = zones.find(q => q.id === I.cityZone);
+  fadeDo('', () => { mode = 'city'; city.visible = true; car.visible = true; P.x = cz.x; P.z = cz.z + 3.5; P.rot = Math.PI; P.camYaw = 0;
+    camPos.set(P.x, 6, P.z + 10); $('#where').textContent = COUNTRIES[S.country].n; }); }
+
+// ================= panels =================
+function closeAll(){ document.querySelectorAll('.panel').forEach(p => p.hidden = true); uiOpen = false; paused = false; stopMachines(); save(); }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
+document.querySelectorAll('.panel').forEach(p => p.addEventListener('pointerdown', e => { if (e.target === p) closeAll(); }));
+function openPanel(id){ Object.keys(keys).forEach(k=>keys[k]=false); document.querySelector(id).hidden = false; uiOpen = true; }
+function generic(title, html, bind){ $('#gTitle').textContent = title; $('#gBody').innerHTML = html; openPanel('#pGeneric'); if (bind) bind($('#gBody')); }
+const hourNow = () => S.t*24;
+function passHours(h){ S.t += h/24; S.money += income()*h/24; if (S.t >= 1){ S.t -= 1; newDay(); } }
+
+function openZone(id){
+  // meetings take priority at their location
+  const m = activeMeeting();
+  if (m && ((m.loc === id && m.loc !== 'office') || (id === 'meet' && m.loc === 'office'))){ openNegotiation(m); return; }
+  if (id==='office'||id==='home'||id==='workshop'){ enterInterior(id); return; }
+  if (id==='exit'){ exitInterior(); return; }
+  if (id==='officepc'||id==='pc'){ offTab = 'prod'; $('#offTitle').dataset.pc = id; openPanel('#pOffice'); renderOffice(); return; }
+  if (id==='meet'){ generic('Jednací stůl', `<p>Tady jednáš s klienty. ${m ? 'Teď máš schůzku jinde: ' + MEET_PLACES[m.loc] + '.' : 'Žádná schůzka tu právě není. Podívej se do kalendáře v počítači.'}</p>`); return; }
+  if (id==='bed') { sleep(); return; }
+  if (id==='fridge') { if (S.groceries > 0){ S.groceries--; S.hunger = Math.max(0, S.hunger - 45); toast(`Najedl ses doma. V lednici zbývá ${S.groceries} jídel.`, '#4fe3b0'); }
+    else toast('Lednice je prázdná. Kup jídlo v SUPERMARKETU.', '#ffa24f'); return; }
+  if (id==='tv') { generic('Televize', `<p><b>Zprávy:</b> ${news()}</p><button class="btn" id="relax">Odpočinout si u filmu (1 hodina)</button>`,
+      b => b.querySelector('#relax').onclick = () => { passHours(1); S.energy = Math.min(100, S.energy + 12); toast('Odpočinul sis. +12 energie'); closeAll(); }); return; }
+  if (id==='easel'){ openWorkshop('paint'); return; }
+  if (id==='lathe'||id==='weld'||id==='print'){ openWorkshop('mach', id); return; }
+  if (id==='booth'){ openWorkshop('car'); return; }
+  if (id==='airport'){ openPanel('#pTravel'); renderFlights(); return; }
+  if (id==='highway'){ if (!P.inCar){ toast('Na dálnici musíš autem. Nasedni do auta (F).', '#2a9d8f'); return; } openMap(true); return; }
+  if (id==='hotel') { generic('Hotel', `<p>Pokoj na noc stojí ${fmt(200)}. Vyspíš se a ráno budeš plný energie.</p><button class="btn" id="sl">Vyspat se</button>`, b => b.querySelector('#sl').onclick = () => { if (spend(200)) { closeAll(); sleep(); } }); return; }
+  if (id==='food') return renderFood();
+  if (id==='cars') return renderCars();
+  if (id==='branch') return renderBranch();
+  if (id==='hospital') return renderHospital();
+  if (id==='fuel') return renderFuel();
+  if (id==='market') return renderMarket();
+  if (id==='bank') return renderBank();
+  if (id==='school') return renderSchool();
+  if (id==='cafe') return generic('Kavárna', `<p>Voní tu káva. Tady se často konají obchodní schůzky.</p><div class="row"><button class="btn" id="cf">Espresso · $6</button><button class="btn alt" id="ck">Dort · $9</button></div>`,
+    b => { b.querySelector('#cf').onclick = () => { if (spend(6)){ S.energy = Math.min(100,S.energy+20); toast('Káva! +20 energie'); } };
+           b.querySelector('#ck').onclick = () => { if (spend(9)){ S.hunger = Math.max(0,S.hunger-25); toast('Mňam, dort.'); } }; });
+  if (id==='cinema') return generic('Kino', `<p>Dnes hrají film „Robot z garáže“. Lístek stojí $15 a film trvá 2 hodiny.</p><button class="btn" id="mv">Jít na film</button>`,
+    b => b.querySelector('#mv').onclick = () => { if (spend(15)){ passHours(2); S.energy = Math.min(100,S.energy+20); S.rep = Math.min(100,S.rep+1); toast('Skvělý film! +20 energie'); closeAll(); } });
+  if (id==='townhall') return generic('Radnice', `<p>Starosta tě zdraví. ${S.partners.land ? 'Teď jsi ale vládce celé země ty!' : 'Pokud budeš dost bohatý, můžeš jednou koupit celou zemi.'}</p>
+    <div class="stat"><span>Obyvatel ve městě <b>${(peds.length*1830).toLocaleString('cs-CZ')}</b></span><span>Tvoje pověst <b>${Math.round(S.rep)}/100</b></span><span>Uzavřených obchodů <b>${S.deals}</b></span></div>`);
+  if (id==='rocket') return generic('NOVA Space', `<p>Raketa je natankovaná. Odpal nese satelit tvé firmy a přinese ${fmt(income()*0.5)}.</p><button class="btn" id="go">Odpálit raketu</button>`,
+    b => b.querySelector('#go').onclick = () => { if (rocket && rocket.t < 0){ rocket.t = 0; closeAll(); toast('3… 2… 1… START!','#2f6bff'); } else toast('Raketa už letí.'); });
+}
+function news(){ return pick([`Firma ${S.co} je ${S.rep>70?'nejoblíbenější':'stále oblíbenější'} firmou v zemi.`, 'Zítra bude slunečno, 24 °C.', `Lidé stojí frontu na ${S.co} Telefon.`,
+  'Ceny benzínu tento týden rostou.', 'V kině hrají nový film o robotech.', `Podnikatel ${S.name} prý chystá velké spojení firem.`]); }
+
+let offTab = 'prod';
+$('#offTabs').onclick = e => { const t = e.target.dataset.t; if (!t) return; offTab = t; renderOffice(); };
+function renderOffice(){
+  $('#offTitle').textContent = (mode==='workshop' ? 'Počítač v dílně' : S.co + ' · ředitelství');
+  document.querySelectorAll('#offTabs button').forEach(b => b.classList.toggle('on', b.dataset.t===offTab));
+  $('#offStat').innerHTML = `<span>Peníze <b>${fmt(S.money)}</b></span><span>Příjem za den <b>${fmt(income())}</b></span><span>Pobočky <b>${Object.keys(S.branches).length}</b></span><span>Pověst <b>${Math.round(S.rep)}</b></span><span>Prototypy <b>${S.protos}</b></span>`;
+  const B = $('#offBody'); let h = '<div class="grid">';
+  if (offTab==='prod'){ PRODUCTS.forEach(p => { const l = S.prod[p.id]||0; const locked = (p.req && !S.prod[p.req]) || (p.partner && !S.partners[p.partner]);
+      const why = p.partner ? 'Potřebuješ spojení s ' + PARTNERS.find(x=>x.id===p.partner).n : 'Nejdřív vyvin: ' + (PRODUCTS.find(x=>x.id===p.req)||{}).n;
+      h += `<div class="item ${locked?'locked':''} ${l?'done':''}"><div class="t">${S.co} ${p.n} ${l?'· verze '+l:''}</div><div class="d">${p.d}<br>${l?'Vydělává '+fmt(p.inc*l*(1+0.15*(l-1)))+' / den (před bonusy)':'Vydělá '+fmt(p.inc)+' / den'}</div>
+        ${locked?`<div class="d">${why}</div>`:`<button class="btn" data-p="${p.id}">${l?'Nová verze':'Vyvinout'} · ${fmt(prodCost(p))}</button>`}</div>`; }); }
+  if (offTab==='fact'){ h += `<div class="item"><div class="t">Továrna · úroveň ${S.factory}</div><div class="d">Větší továrna vyrobí víc kusů. Každá úroveň přidá +60 % k příjmu a zvedne tvůj mrakodrap.</div><button class="btn" id="fup">Rozšířit · ${fmt(factoryCost())}</button></div>`;
+    h += `<div class="item"><div class="t">Pobočky ve světě</div><div class="d">${Object.keys(S.branches).map(c=>CITIES[c].n).join(', ')}<br>Každá další pobočka přidá +15 %. Jeď po dálnici nebo leť do jiného města a otevři tam pobočku.</div></div>`;
+    h += `<div class="item"><div class="t">Pověst firmy · ${Math.round(S.rep)}/100</div><div class="d">Dobrá pověst zvyšuje příjem až o 20 %. Zvedneš ji dobrými obchody na schůzkách. Zmeškaná schůzka ji sníží.</div></div>`; }
+  if (offTab==='part'){ PARTNERS.forEach(p => { const has = S.partners[p.id]; const locked = p.req && !S.partners[p.req];
+      h += `<div class="item ${has?'done':''} ${locked?'locked':''}"><div class="t">${p.id==='land'?'Koupit celou zemi':'Spojit se s '+p.n}</div><div class="d">${p.d}</div>
+        ${has?'<div class="d" style="color:var(--mint)">Hotovo ✓</div>':locked?'<div class="d">Nejdřív předchozí krok.</div>':`<button class="btn" data-m="${p.id}">Spojit · ${fmt(p.cost)}</button>`}</div>`; }); }
+  if (offTab==='cal'){ const list = S.meets.filter(m => m.day >= S.day - 1).slice(-8);
+    if (!list.length) h += `<div class="item"><div class="t">Žádné schůzky</div><div class="d">Nové schůzky přibývají každé ráno.</div></div>`;
+    list.forEach(m => { const st = m.state==='won' ? 'Obchod uzavřen ✓' : m.state==='lost' ? 'Klient odešel' : m.state==='missed' ? 'Zmeškáno' : m.state==='cancel' ? 'Zrušeno' : 'Čeká na tebe';
+      h += `<div class="item ${m.state==='won'?'done':''} ${m.state==='missed'||m.state==='lost'?'late':''}"><div class="t">Den ${m.day} · ${hh(m.h)} · ${MEET_PLACES[m.loc]}</div><div class="d">${(CITIES[m.city]||{}).n||''}</div><div class="d">${m.who} (${m.firm})<br>${m.topic}</div><div class="d"><b style="color:var(--fg)">${st}</b></div></div>`; }); }
+  B.innerHTML = h + '</div>';
+  B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = PRODUCTS.find(x=>x.id===b.dataset.p); if (spend(prodCost(p))) {
+      S.prod[p.id] = (S.prod[p.id]||0)+1; if (S.protos) S.protos--; toast(`${S.co} ${p.n} ${S.prod[p.id]} je na trhu!`,'#4fe3b0'); renderOffice(); } });
+  const f = B.querySelector('#fup'); if (f) f.onclick = () => { if (spend(factoryCost())) { S.factory++; toast('Továrna rozšířena!','#4fe3b0'); rebuildKeepPos(); renderOffice(); } };
+  B.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const p = PARTNERS.find(x=>x.id===b.dataset.m); if (spend(p.cost)) { S.partners[p.id] = 1;
+      rebuildKeepPos(); buildInteriors();
+      if (p.id==='land'){ S.won = true; closeAll(); celebrate(); } else { toast(`${S.co} + ${p.n} = jedna firma!`,'#f5c04a'); renderOffice(); } } });
+}
+function rebuildKeepPos(){ buildCity(); city.visible = mode==='city'; }
+
+function renderFood(){ const menu = [['Párek v rohlíku',8,25],['Svíčková',25,60],['Sushi menu',60,80],['Degustační menu',400,100]];
+  generic('Restaurace', '<div class="grid">' + menu.map((m,i)=>`<div class="item"><div class="t">${m[0]}</div><div class="d">Zažene hlad o ${m[2]} %.</div><button class="btn" data-i="${i}">Sníst · ${fmt(m[1])}</button></div>`).join('') + '</div>',
+    b => b.querySelectorAll('[data-i]').forEach(x => x.onclick = () => { const m = menu[+x.dataset.i]; if (spend(m[1])) { S.hunger = Math.max(0, S.hunger - m[2]); S.energy = Math.min(100, S.energy + 5); toast('Mňam! ' + m[0]); } })); }
+function renderCars(){ generic('Autosalon', '<div class="grid">' + CARS.map((c,i)=>{ const own = S.carsOwned[i]; const lock = c.partner && !S.partners[c.partner];
+    return `<div class="item ${own?'done':''} ${lock?'locked':''}"><div class="t">${c.n}</div><div class="d">Max. rychlost ${Math.round(c.speed*4.5)} km/h · spotřeba ${c.eco<0.6?'malá (elektro)':c.eco>1.1?'velká':'střední'}</div>
+    ${lock?`<div class="d">Odemkne spojení s ${PARTNERS.find(p=>p.id===c.partner).n}</div>`: own ? `<button class="btn ${S.car===i?'alt':''}" data-u="${i}">${S.car===i?'Řídíš ho':'Vzít si ho'}</button>` : `<button class="btn" data-b="${i}">Koupit · ${fmt(c.price)}</button>`}</div>`; }).join('') + '</div>',
+    b => { b.querySelectorAll('[data-b]').forEach(x => x.onclick = () => { const i = +x.dataset.b; if (spend(CARS[i].price)) { S.carsOwned[i]=1; S.car=i; S.fuel = 100; spawnCar(true); buildInteriors(); toast('Nové auto: '+CARS[i].n,'#6cb6ff'); renderCars(); } });
+      b.querySelectorAll('[data-u]').forEach(x => x.onclick = () => { S.car = +x.dataset.u; spawnCar(true); buildInteriors(); renderCars(); }); }); }
+function renderBranch(){ const CI = CITIES[S.city]; const own = S.branches[S.city]; const cost = branchCost(S.city);
+  generic('Pobočka · ' + CI.n, own ? `<p>Tvoje pobočka ve městě ${CI.n} prodává naplno. Zákazníci stojí frontu na nový ${S.co} Telefon.</p>` :
+    `<p>Otevři obchod ${S.co} ve městě ${CI.n} (${COUNTRIES[CI.c].n}). Celá firma bude vydělávat o 15 % víc.</p><button class="btn" id="ob">Otevřít pobočku · ${fmt(cost)}</button>`,
+    b => { const o = b.querySelector('#ob'); if (o) o.onclick = () => { if (spend(cost)) { S.branches[S.city] = 1; toast('Pobočka ve městě ' + CI.n + ' otevřena!','#4fe3b0'); closeAll(); rebuildKeepPos(); } }; }); }
+function renderHospital(){ generic('Nemocnice', `<p>Tvoje zdraví: <b>${Math.round(S.health)} %</b>. Zdraví klesá, když máš velký hlad, jsi úplně vyčerpaný nebo když nabouráš.</p>
+  <div class="grid"><div class="item"><div class="t">Ošetření u lékaře</div><div class="d">Zdraví zpět na 100 %. Trvá 1 hodinu.</div><button class="btn" id="hl">Ošetřit · $120</button></div>
+  <div class="item"><div class="t">Vitamíny</div><div class="d">+15 % zdraví, +10 energie.</div><button class="btn alt" id="vt">Koupit · $25</button></div></div>`,
+  b => { b.querySelector('#hl').onclick = () => { if (spend(120)){ S.health = 100; passHours(1); toast('Jsi zdravý jako řípa!','#ff6b8a'); closeAll(); } };
+         b.querySelector('#vt').onclick = () => { if (spend(25)){ S.health = Math.min(100,S.health+15); S.energy = Math.min(100,S.energy+10); toast('Vitamíny zabraly.'); } }; }); }
+function renderFuel(){ const need = 100 - S.fuel; const ev = CARS[S.car].eco < 0.6; const cost = Math.ceil(need * (ev ? 0.8 : 1.6));
+  generic(ev ? 'Nabíjecí stanice' : 'Benzínová pumpa', `<p>${ev ? 'Baterie' : 'Nádrž'}: <b>${Math.round(S.fuel)} %</b>. ${P.inCar ? '' : 'Tankovat můžeš, i když stojíš vedle auta.'}</p>
+    <div class="row"><button class="btn" id="fl" ${need<1?'disabled':''}>${ev?'Nabít':'Natankovat'} do plna · ${fmt(cost)}</button><button class="btn alt" id="sn">Bageta z pumpy · $5</button></div>`,
+    b => { b.querySelector('#fl').onclick = () => { if (spend(cost)){ S.fuel = 100; toast(ev ? 'Nabito!' : 'Natankováno!','#2a9d8f'); closeAll(); } };
+      b.querySelector('#sn').onclick = () => { if (spend(5)){ S.hunger = Math.max(0,S.hunger-20); toast('Bageta snědena.'); } }; }); }
+function renderMarket(){ generic('Supermarket', `<p>Jídlo domů je levnější než restaurace. Doma ho najdeš v lednici. Teď máš doma <b>${S.groceries}</b> jídel.</p>
+  <div class="grid"><div class="item"><div class="t">Nákup na 3 dny</div><div class="d">6 jídel do lednice.</div><button class="btn" data-g="6" data-c="30">Koupit · $30</button></div>
+  <div class="item"><div class="t">Velký nákup</div><div class="d">15 jídel do lednice.</div><button class="btn" data-g="15" data-c="65">Koupit · $65</button></div>
+  <div class="item"><div class="t">Svačina</div><div class="d">Sníš hned: hlad −20 %.</div><button class="btn alt" id="sv">Koupit · $4</button></div></div>`,
+  b => { b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { if (spend(+x.dataset.c)){ S.groceries += +x.dataset.g; toast(`Nakoupeno. Doma máš ${S.groceries} jídel.`,'#f28c28'); renderMarket(); } });
+    b.querySelector('#sv').onclick = () => { if (spend(4)){ S.hunger = Math.max(0,S.hunger-20); toast('Svačina.'); } }; }); }
+function renderBank(){ generic('Banka', `<p>Spořicí účet: <b>${fmt(S.savings)}</b>. Každý den dostaneš 2 % úrok.</p>
+  <div class="row"><button class="btn" id="dp">Uložit polovinu peněz</button><button class="btn alt" id="wd">Vybrat všechno</button></div>`,
+  b => { b.querySelector('#dp').onclick = () => { const v = Math.floor(S.money/2); S.money -= v; S.savings += v; toast('Uloženo ' + fmt(v), '#f5c04a'); renderBank(); };
+    b.querySelector('#wd').onclick = () => { S.money += S.savings; toast('Vybráno ' + fmt(S.savings)); S.savings = 0; renderBank(); }; }); }
+function renderSchool(){ const next = SCHOOL[S.skill];
+  generic('Škola', `<p>Učení se vyplatí. Každý kurz ti pomůže lépe vyjednávat: uvidíš přesněji, kolik je klient ochotný zaplatit, a klienti ti budou víc věřit.</p>
+  <div class="grid">${SCHOOL.map((c,i)=>`<div class="item ${i<S.skill?'done':''} ${i>S.skill?'locked':''}"><div class="t">${c.n}</div><div class="d">Trvá 3 hodiny.</div>
+  ${i<S.skill?'<div class="d" style="color:var(--mint)">Hotovo ✓</div>': i===S.skill?`<button class="btn" id="lr">Studovat · ${fmt(c.c)}</button>`:''}</div>`).join('')}</div>`,
+  b => { const l = b.querySelector('#lr'); if (l) l.onclick = () => { if (spend(next.c)){ S.skill++; passHours(3); S.energy = Math.max(0,S.energy-10); toast('Dokončil jsi: ' + next.n, '#f3d36b'); renderSchool(); } }; }); }
+const flightCost = id => regionOf(id) === regionOf(S.city) ? Math.round(150 + kmBetween(S.city,id)*0.25) : 900;
+function renderFlights(){ const byC = {};
+  Object.values(CITIES).filter(c => c.air && c.id !== S.city).forEach(c => (byC[c.c] = byC[c.c] || []).push(c));
+  $('#flights').innerHTML = Object.entries(byC).map(([cc, arr]) => arr.map(c => `<div class="item ${S.branches[c.id]?'done':''}"><div class="t">${c.n} · ${COUNTRIES[cc].n}</div>
+    <div class="d">${S.branches[c.id]?'Máš tu pobočku ✓':'Pobočka: '+fmt(branchCost(c.id))}</div><button class="btn" data-f="${c.id}">Letět · ${fmt(flightCost(c.id))}</button></div>`).join('')).join('');
+  document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const id = b.dataset.f; if (spend(flightCost(id))) travel(id); }); }
+function travel(id){ const sameReg = regionOf(id) === regionOf(S.city); closeAll(); if (P.inCar) toggleCar(); leaveCity();
+  const f = $('#fade'); f.textContent = '✈ Letíš: ' + CITIES[id].n; f.classList.add('on');
+  setTimeout(() => { passHours(sameReg ? 1.5 : 9); arrive(id, true); }, 700); save(); }
+function sleep(){
+  fadeDo('Zzz…', () => {
+    const skip = ((1 - S.t) + 0.3) % 1 || 1; const earned = income()*skip;
+    const crossed = S.t > 0.3; S.money += earned; S.t = 0.3; if (crossed) newDay(true);
+    S.energy = 100; S.hunger = Math.min(100, S.hunger + 15); S.health = Math.min(100, S.health + 10);
+    checkMeetings(); toast('Dobré ráno! Den ' + S.day + '. Firma přes noc vydělala ' + fmt(earned), '#c79bff'); }); }
+function newDay(quiet){ S.day++; if (S.savings > 0){ const i = S.savings*0.02; S.savings += i; }
+  if (!quiet) toast('Nový den ' + S.day + '. Příjem firmy: ' + fmt(income()) + ' / den');
+  genMeetings(); }
+
+// ================= meetings & negotiation =================
+const TOPICS = () => { const t = ['chce koupit součástky z tvé dílny', 'chce, abys jim navrhl nové logo', 'chce tvoje obrazy do své kanceláře'];
+  if (S.prod.phone) t.push('chce odebrat 2 000 telefonů pro své obchody', 'chce telefony pro všechny své zaměstnance');
+  if (S.prod.laptop) t.push('chce tvoje laptopy pro školy');
+  if (S.prod.watch) t.push('chce prodávat tvoje hodinky');
+  if (S.prod.tablet) t.push('chce tablety pro nemocnice');
+  if (S.prod.ev) t.push('chce 300 elektroaut pro taxislužbu');
+  if (S.prod.sat) t.push('chce internet ze satelitů pro celou zemi');
+  return t; };
+function genMeetings(force){
+  if (!force && S.meetDay === S.day) return; S.meetDay = S.day;
+  const C = COUNTRIES[S.country]; const places = zones.filter(z => MEET_PLACES[z.id]).map(z => z.id);
+  if (!places.length) return;
+  const n = 1 + (Math.random() < 0.55 ? 1 : 0) + (S.rep > 70 && Math.random()<0.5 ? 1 : 0);
+  let h0 = Math.max(Math.ceil(hourNow()) + 1, 9);
+  for (let i=0;i<n;i++){ const h = h0 + Math.floor(Math.random()*2); if (h > 19) break; h0 = h + 3;
+    const base = Math.round(Math.max(350 + S.day*60, income()*(0.5 + Math.random()*0.5)) / 10) * 10;
+    S.meets.push({ id: Date.now()+i, day:S.day, h, loc: pick(places), who: pick(C.people), firm: pick(C.firms), topic: pick(TOPICS()), country:S.country, city:S.city,
+      base, max: Math.round(base * (1.1 + Math.random()*0.5) * (1 + 0.06*S.skill) * (0.9 + S.rep/500)), pat: 3, state:null, warned:false, praised:false, proto:false,
+      hint: (Math.random()-0.5) });
+  }
+  if (S.meets.length > 40) S.meets = S.meets.slice(-40);
+  const next = upcoming(); if (next) toast(`Nová schůzka: ${hh(next.h)} · ${MEET_PLACES[next.loc]} (${next.who})`, '#f5c04a');
+}
+const upcoming = () => S.meets.filter(m => !m.state && m.day === S.day && m.city === S.city).sort((a,b)=>a.h-b.h)[0];
+function activeMeeting(){ const m = upcoming(); if (!m) return null; const h = hourNow(); return (h >= m.h - 1 && h <= m.h + 2) ? m : null; }
+function checkMeetings(){ const h = hourNow();
+  S.meets.forEach(m => { if (m.state) return;
+    if (m.day < S.day || (m.day === S.day && h > m.h + 2)){ m.state = 'missed'; S.rep = Math.max(0, S.rep - 8); toast(`Zmeškal jsi schůzku s ${m.who}! Pověst −8`, '#ff6b6b'); }
+    else if (!m.warned && m.day === S.day && h >= m.h - 1.2){ m.warned = true; toast(`Za hodinu máš schůzku: ${MEET_PLACES[m.loc]} (${m.who}). Sleduj žlutý paprsek.`, '#f5c04a'); } }); }
+
+const AV_COLS = ['#f5c04a','#4fe3b0','#6cb6ff','#ff8fb1','#c79bff','#ffa24f'];
+function openNegotiation(m){
+  const lo = Math.round(m.base*0.5/10)*10, hi = Math.round(m.base*2.4/10)*10;
+  let offer = m.base; let say = `Dobrý den! Jsem ${m.who} z firmy ${m.firm}. Naše firma ${m.topic}. Kolik byste za to chtěl?`;
+  const spread = [0.4, 0.28, 0.18, 0.1, 0.05][Math.min(S.skill,4)];
+  const render = () => {
+    const est = m.max * (1 + m.hint*spread*0.6); const a = Math.round(est*(1-spread)/10)*10, b = Math.round(est*(1+spread)/10)*10;
+    const init = m.who.split(' ').filter(w=>w.length>2).map(w=>w[0].toUpperCase()).join('').slice(0,2) || 'K';
+    generic('Schůzka · ' + MEET_PLACES[m.loc], `
+      <div class="neg"><div class="avatar" style="background:${AV_COLS[m.who.length % AV_COLS.length]}">${init}</div>
+        <div><div style="font-weight:800;font-size:17px">${m.who}</div><div class="d">${m.firm}</div><div class="pat" title="Trpělivost klienta">${'●'.repeat(m.pat)}${'○'.repeat(3-m.pat)}</div></div></div>
+      <div class="bubble">${say}</div>
+      <div class="offer"><label for="offer">Tvoje cena</label><b id="ov">${fmt(offer)}</b><input type="range" id="offer" min="${lo}" max="${hi}" step="10" value="${offer}"></div>
+      <div class="hint">Tvůj odhad: klient zaplatí zhruba ${fmt(a)} až ${fmt(b)}. ${S.skill<2?'Ve ŠKOLE se naučíš odhadovat přesněji.':''}</div>
+      <div class="row"><button class="btn" id="go">Nabídnout cenu</button>
+        <button class="btn alt" id="pr" ${m.praised?'disabled':''}>Pochválit jejich firmu</button>
+        <button class="btn alt" id="pt" ${m.proto||!S.protos?'disabled':''}>Ukázat prototyp (${S.protos})</button>
+        <button class="btn alt" id="lv">Odejít</button></div>
+      <p class="d">Čím vyšší cenu klient přijme, tím víc vyděláš. Když budeš moc drahý, klientovi dojde trpělivost a odejde.</p>`, bindNeg);
+  };
+  const bindNeg = b => {
+    const r = b.querySelector('#offer'); r.oninput = () => { offer = +r.value; b.querySelector('#ov').textContent = fmt(offer); };
+    b.querySelector('#pr').onclick = () => { m.praised = true; if (Math.random() < 0.7){ m.max = Math.round(m.max*1.06); say = 'Děkuji, to mě těší! Naše firma je na to hrdá.'; } else say = 'Hm, díky. Ale zpátky k obchodu.'; render(); };
+    b.querySelector('#pt').onclick = () => { if (!S.protos) return; S.protos--; m.proto = true; m.max = Math.round(m.max*1.12); say = 'Páni! To je krásný prototyp. To mě přesvědčuje.'; render(); };
+    b.querySelector('#lv').onclick = () => { m.state = 'lost'; S.rep = Math.max(0, S.rep-2); toast('Odešel jsi ze schůzky.'); closeAll(); };
+    b.querySelector('#go').onclick = () => {
+      if (offer <= m.max){ m.state = 'won'; S.money += offer; S.deals++;
+        const q = offer / m.max; const rep = q > 0.9 ? 6 : q > 0.75 ? 4 : 2; S.rep = Math.min(100, S.rep + rep); passHours(1);
+        const verdict = q > 0.92 ? 'Výborně vyjednáno! Lepší cenu jsi dostat nemohl.' : q > 0.75 ? 'Dobrý obchod.' : `Klient rychle souhlasil. Mohl jsi chtít víc (zaplatil by až ${fmt(m.max)}).`;
+        generic('Obchod uzavřen!', `<div class="bubble">Platí! Těším se na spolupráci.</div><p style="font-size:18px">Vydělal jsi <b style="color:var(--gold)">${fmt(offer)}</b> · pověst +${rep}</p><p class="d">${verdict}</p><button class="btn" data-close2>Super</button>`,
+          bb => bb.querySelector('[data-close2]').onclick = closeAll);
+        toast('Obchod uzavřen: +' + fmt(offer), '#4fe3b0'); return; }
+      m.pat--; const over = offer / m.max;
+      if (m.pat <= 0){ m.state = 'lost'; S.rep = Math.max(0, S.rep-4);
+        generic('Klient odešel', `<div class="bubble">To je na nás moc drahé. Na shledanou.</div><p class="d">Klient byl ochotný zaplatit nejvýš ${fmt(m.max)}. Příště nabídni o kousek méně. Pověst −4.</p><button class="btn" data-close2>Rozumím</button>`,
+          bb => bb.querySelector('[data-close2]').onclick = closeAll); return; }
+      say = over > 1.35 ? 'Cože?! To je mnohem víc, než můžeme dát.' : over > 1.12 ? 'Hmm, to je pořád moc. Zkuste to níž.' : 'Už jsme blízko… ještě kousek dolů a podepíšu.';
+      render(); };
+  };
+  render();
+}
+
+// ================= workshop =================
+function openWorkshop(tab, machine){ openPanel('#pWorkshop'); setWsTab(tab, machine); }
+function setWsTab(t, machine){ document.querySelectorAll('#wsTabs button').forEach(b => b.classList.toggle('on', b.dataset.t===t));
+  $('#wsPaint').hidden = t!=='paint'; $('#wsMach').hidden = t!=='mach'; $('#wsCar').hidden = t!=='car'; stopMachines(); if (t==='mach') renderMachines(machine); }
+$('#wsTabs').onclick = e => { const t = e.target.dataset.t; if (t) setWsTab(t); };
+const pc = $('#paint'), pg = pc.getContext('2d'); let pColor = '#1d3557', pStrokes = 0, pColors = new Set(), painting = false, last = null;
+const PALETTE = ['#111111','#ffffff','#e63946','#f4a261','#f5c04a','#2a9d8f','#4fe3b0','#1d3557','#457b9d','#6cb6ff','#9b5de5','#ff8fb1','#8d5524','#606c38'];
+function clearCanvas(){ pg.fillStyle='#fff'; pg.fillRect(0,0,pc.width,pc.height); pStrokes=0; pColors.clear(); if (easelTex) easelTex.needsUpdate = true; }
+clearCanvas();
+$('#swatches').innerHTML = PALETTE.map(c=>`<button class="sw ${c===pColor?'on':''}" style="background:${c}" data-c="${c}" aria-label="barva ${c}"></button>`).join('');
+$('#swatches').onclick = e => { const c = e.target.dataset.c; if (!c) return; pColor = c; document.querySelectorAll('#swatches .sw').forEach(s=>s.classList.toggle('on', s.dataset.c===c)); };
+const ppos = e => { const r = pc.getBoundingClientRect(); return [(e.clientX-r.left)*pc.width/r.width, (e.clientY-r.top)*pc.height/r.height]; };
+pc.addEventListener('pointerdown', e => { painting = true; last = ppos(e); pc.setPointerCapture(e.pointerId); pStrokes++; pColors.add(pColor); draw(e); });
+pc.addEventListener('pointermove', e => { if (painting) draw(e); });
+pc.addEventListener('pointerup', () => { painting = false; if (easelTex) easelTex.needsUpdate = true; });
+function draw(e){ const p = ppos(e); pg.strokeStyle = pColor; pg.lineWidth = +$('#brush').value; pg.lineCap = pg.lineJoin = 'round';
+  pg.beginPath(); pg.moveTo(last[0], last[1]); pg.lineTo(p[0]+0.01, p[1]); pg.stroke(); last = p; }
+$('#clearPaint').onclick = clearCanvas;
+$('#sellPaint').onclick = () => { if (pStrokes < 3){ toast('Na plátně skoro nic není. Namaluj víc!'); return; }
+  const fame = 1 + S.sold*0.15 + (S.partners.orig?1:0);
+  const v = Math.round((40 + pStrokes*6 + pColors.size*35) * fame * (0.8 + Math.random()*0.6));
+  S.money += v; S.sold++; toast(`Obraz prodán za ${fmt(v)}! Sběratelé tě znají čím dál víc.`, '#ff8fb1'); clearCanvas(); };
+const CARCOLS = ['#c0392b','#111418','#f4f6f8','#1f5fbf','#f5c04a','#2a9d8f','#9b5de5','#ff8fb1','#ff7a1a','#7d8a96','#0b3d2e','#6b0f1a'];
+$('#carSwatches').innerHTML = CARCOLS.map(c=>`<button class="sw" style="background:${c};width:44px;height:44px" data-c="${c}" aria-label="lak ${c}"></button>`).join('');
+$('#carSwatches').onclick = e => { const c = e.target.dataset.c; if (c) paintCar(c); };
+$('#carCustom').onchange = e => paintCar(e.target.value);
+function paintCar(c){ if (!spend(50)) return; S.carColor = c; car.userData.paint.color.set(c); if (boothCar) boothCar.userData.paint.color.set(c); toast('Auto nalakováno! (−$50)'); }
+
+const MACH = [
+  {id:'lathe', n:'Soustruh', d:'Zastav ručičku v zeleném poli a vyrob kovovou součástku.', base:60},
+  {id:'weld',  n:'Svářečka', d:'Drž tlačítko, ať se kov rozžhaví. Pusť v zeleném poli.', base:90},
+  {id:'print', n:'3D tiskárna', d:'Vytiskni prototyp. Zlevní vývoj výrobku o 10 % a pomůže na schůzkách.', base:0},
+];
+let machTimers = [];
+function stopMachines(){ machTimers.forEach(t=>cancelAnimationFrame(t)); machTimers = []; }
+function renderMachines(only){ const mult = Math.pow(2.5, S.tools);
+  const list = only ? MACH.filter(m => m.id === only) : MACH;
+  $('#machines').innerHTML = list.map(m => `<div class="item" id="m_${m.id}"><div class="t">${m.n}</div><div class="d">${m.d}${m.base?'<br>Výdělek až '+fmt(m.base*mult*1.5):''}</div>
+    ${m.id==='lathe'?'<div class="spindle run"></div><div class="track"><div class="zone"></div><div class="needle"></div></div><button class="btn">Obrobit</button>':''}
+    ${m.id==='weld'?'<div class="track"><div class="zone" style="left:68%;width:16%"></div><div class="fill" style="width:0"></div></div><button class="btn">Držet a svařovat</button>':''}
+    ${m.id==='print'?'<div class="track"><div class="fill" style="width:0;background:linear-gradient(90deg,#4fe3b0,#6cb6ff)"></div></div><button class="btn">Tisknout · $100</button>':''}
+  </div>`).join('') + `<div class="item"><div class="t">Lepší nářadí · úroveň ${S.tools}</div><div class="d">Profesionální stroje: výdělek z dílny ×2,5.</div><button class="btn" id="tup">Koupit · ${fmt(toolsCost())}</button></div>`;
+  $('#tup').onclick = () => { if (spend(toolsCost())) { S.tools++; toast('Nové nářadí v dílně!','#ff9b42'); stopMachines(); renderMachines(only); } };
+  const el1 = $('#m_lathe'); if (el1){ const z = el1.querySelector('.zone'), n = el1.querySelector('.needle'); let zl = 40, zw = 18, pos = 0, dir = 1;
+    const setZone = () => { zw = 10 + Math.random()*12; zl = Math.random()*(96-zw); z.style.left = zl+'%'; z.style.width = zw+'%'; }; setZone();
+    const tick = () => { pos += dir*1.4; if (pos>98||pos<0) dir*=-1; n.style.left = pos+'%'; machTimers.push(requestAnimationFrame(tick)); }; tick();
+    el1.querySelector('button').onclick = () => { if (pos>=zl && pos<=zl+zw){ const centre = 1 - Math.abs(pos-(zl+zw/2))/(zw/2); const v = Math.round(MACH[0].base*mult*(1+centre*0.5));
+        S.money += v; toast('Přesná součástka! +' + fmt(v), '#4fe3b0'); } else toast('Zmetek. Zkus to znovu.', '#ff6b6b'); setZone(); }; }
+  const el2 = $('#m_weld'); if (el2){ const f = el2.querySelector('.fill'), b = el2.querySelector('button'); let heat = 0, hold = false;
+    const tick = () => { heat = clamp(heat + (hold ? 0.9 : -0.6), 0, 100); f.style.width = heat+'%'; machTimers.push(requestAnimationFrame(tick)); }; tick();
+    b.onpointerdown = e => { e.preventDefault(); hold = true; };
+    b.onpointerup = b.onpointerleave = () => { if (!hold) return; hold = false;
+      if (heat>=68 && heat<=84){ const v = Math.round(MACH[1].base*mult*(1+Math.random()*0.5)); S.money += v; toast('Pevný svár! +' + fmt(v), '#4fe3b0'); }
+      else if (heat > 84) toast('Přehřáté, kov se propálil.', '#ff6b6b'); else if (heat > 5) toast('Moc studené, svár nedrží.', '#ff6b6b');
+      heat = 0; }; }
+  const el3 = $('#m_print'); if (el3){ const f = el3.querySelector('.fill'), b = el3.querySelector('button'); let p = -1;
+    const tick = () => { if (p >= 0){ p += 0.35; f.style.width = Math.min(p,100)+'%'; if (p >= 100){ p = -1; S.protos++; toast('Prototyp hotový!','#6cb6ff'); b.disabled = false; f.style.width='0'; } }
+      machTimers.push(requestAnimationFrame(tick)); }; tick();
+    b.onclick = () => { if (p >= 0) return; if (spend(100)){ p = 0; b.disabled = true; } }; }
+}
+
+// ================= HUD & minimap =================
+const mm = $('#minimap'), mg = mm.getContext('2d');
+function updateHud(){
+  $('#hMoney').textContent = fmt(S.money); $('#hIncome').textContent = fmt(income());
+  $('#hCompanyLbl').textContent = S.name; $('#hCompany').textContent = S.co + (S.partners.land ? ' · vládce' : '');
+  const mins = Math.floor(S.t*24*60); $('#hDay').textContent = `${S.day} · ${String(Math.floor(mins/60)).padStart(2,'0')}:${String(mins%60).padStart(2,'0')}`;
+  $('#hRep').textContent = Math.round(S.rep) + ' ★';
+  const m = upcoming(); $('#hMeet').textContent = m ? `${hh(m.h)} · ${MEET_PLACES[m.loc].split(' ')[0]}` : 'žádná dnes';
+  const sc = $('#hSpeedChip'); sc.hidden = !P.inCar || mode !== 'city';
+  if (P.inCar){ const kmh = Math.round(Math.abs(P.speed)*4.5), lim = world==='highway' ? 130 : 50; $('#hSpeed').textContent = kmh + ' km/h'; $('#hLimit').textContent = 'Limit ' + lim; sc.classList.toggle('over', kmh > lim + 4); }
+  $('#energy i').style.width = S.energy+'%'; $('#hunger i').style.width = S.hunger+'%'; $('#health i').style.width = S.health+'%'; $('#fuel i').style.width = S.fuel+'%';
+}
+let blink = 0;
+function drawMinimap(){ const W = mm.width; mg.clearRect(0,0,W,W);
+  if (mode !== 'city'){ const I = INT[mode]; const s = W/(Math.max(I.w,I.d)+4); const tx = (x,o) => (x - o)*s + W/2;
+    mg.fillStyle='rgba(40,50,64,.9)'; mg.fillRect(tx(I.ox-I.w/2,I.ox), tx(I.oz-I.d/2,I.oz), I.w*s, I.d*s);
+    I.zones.forEach(z => { mg.fillStyle = z.color; mg.beginPath(); mg.arc(tx(z.x,I.ox), tx(z.z,I.oz), 9, 0, 7); mg.fill(); });
+    mg.save(); mg.translate(tx(P.x,I.ox), tx(P.z,I.oz)); mg.rotate(-P.rot); mg.fillStyle='#fff'; mg.beginPath(); mg.moveTo(0,-12); mg.lineTo(8,9); mg.lineTo(-8,9); mg.closePath(); mg.fill(); mg.restore(); return; }
+  if (world === 'highway' && trip){ const prog = clamp(-car.position.z / trip.L, 0, 1);
+    mg.fillStyle = 'rgba(30,40,55,.9)'; mg.fillRect(0,0,W,W); mg.fillStyle = '#3a3e45'; mg.fillRect(W/2-14, 30, 28, W-60);
+    mg.fillStyle = '#2a9d8f'; mg.fillRect(W/2-14, 30 + (1-prog)*(W-60), 28, prog*(W-60));
+    if (trip.border){ mg.fillStyle = '#f5c04a'; mg.fillRect(W/2-30, W/2-2, 60, 4); }
+    mg.fillStyle = '#fff'; mg.font = 'bold 22px Manrope, sans-serif'; mg.textAlign = 'center'; mg.fillText(CITIES[trip.to].n, W/2, 22); mg.fillText(CITIES[trip.from].n, W/2, W-6);
+    mg.beginPath(); mg.arc(W/2, 30 + (1-prog)*(W-60), 10, 0, 7); mg.fill(); return; }
+  const ext = EXT + 95, s = W/(ext*2); const tx = x => (x+ext)*s;
+  mg.fillStyle = '#2f4a30'; mg.fillRect(0,0,W,W);
+  mg.fillStyle = '#2a2d33'; for(let i=-N;i<=N+1;i++){ const p = tx((i-0.5)*CELL); mg.fillRect(p-ROAD*s/2, tx(-EXT-ROAD/2), ROAD*s, (2*EXT+ROAD)*s); mg.fillRect(tx(-EXT-ROAD/2), p-ROAD*s/2, (2*EXT+ROAD)*s, ROAD*s); }
+  mg.fillRect(tx(EXT), tx(-CELL/2)-ROAD*s/2, 95*s, ROAD*s);
+  const BC = {bld:'#6b7480', park:'#4f9a45', sp:'#8a96a6', air:'#9aa7b6', land:'#c9a27e'};
+  mapBlocks.forEach(b => { mg.fillStyle = BC[b.t]; mg.fillRect(tx(b.x-BLOCK/2)+1, tx(b.z-BLOCK/2)+1, BLOCK*s-2, BLOCK*s-2); });
+  radars.forEach(r => { mg.fillStyle = '#ff3b3b'; mg.fillRect(tx(r.x)-3, tx(r.z)-3, 6, 6); });
+  const tick = performance.now()/200;
+  patrols.forEach(p => { const w = new THREE.Vector3(); p.getWorldPosition(w); mg.fillStyle = Math.sin(tick) > 0 ? '#3d7fff' : '#ff3b3b'; mg.beginPath(); mg.arc(tx(w.x), tx(w.z), 4, 0, 7); mg.fill(); });
+  mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.font = 'bold 11px Manrope, sans-serif';
+  zones.forEach(z => { const x = tx(z.x), y = tx(z.z); mg.fillStyle = '#0d1117'; mg.beginPath(); mg.arc(x, y, 8, 0, 7); mg.fill();
+    mg.fillStyle = z.color; mg.beginPath(); mg.arc(x, y, 6.5, 0, 7); mg.fill(); mg.fillStyle = '#0d1117'; mg.fillText(z.text[0], x, y + 0.5); });
+  const m = upcoming(); if (m){ const z = zones.find(q => q.id === m.loc); if (z){ blink += 0.1; mg.strokeStyle = '#f5c04a'; mg.lineWidth = 3; mg.beginPath(); mg.arc(tx(z.x), tx(z.z), 13 + Math.sin(blink)*3, 0, 7); mg.stroke(); } }
+  mg.fillStyle = '#6cb6ff'; mg.strokeStyle = '#0d1117'; mg.lineWidth = 2; mg.beginPath(); mg.arc(tx(car.position.x), tx(car.position.z), 5, 0, 7); mg.fill(); mg.stroke();
+  const px = P.inCar?car.position.x:P.x, pz = P.inCar?car.position.z:P.z, r = P.inCar?car.rotation.y:P.rot;
+  mg.save(); mg.translate(tx(px), tx(pz)); mg.rotate(-r); mg.fillStyle = '#fff'; mg.strokeStyle = '#0d1117'; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(0,-12); mg.lineTo(8,9); mg.lineTo(0,5); mg.lineTo(-8,9); mg.closePath(); mg.fill(); mg.stroke(); mg.restore();
+  mg.fillStyle = 'rgba(13,17,23,.75)'; mg.fillRect(W-30, 4, 26, 22); mg.fillStyle = '#fff'; mg.font = 'bold 14px Manrope, sans-serif'; mg.fillText('S', W-17, 16); }
+
+$('#minimap').style.cursor = 'pointer';
+$('#minimap').addEventListener('click', () => { if (running && !uiOpen) openMap(false); });
+
+// meeting beacon
+const beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,80,16,1,true), new THREE.MeshBasicMaterial({color:0xf5c04a, transparent:true, opacity:.35, side:THREE.DoubleSide, depthWrite:false, fog:false}));
+beacon.position.y = 40; scene.add(beacon); beacon.visible = false;
+
+function celebrate(){ const c = $('#confetti'), g = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const ps = Array.from({length:220}, () => ({x:Math.random()*c.width, y:-Math.random()*c.height, v:2+Math.random()*4, r:Math.random()*6, col:['#f5c04a','#4fe3b0','#ff6b6b','#6cb6ff','#fff'][Math.random()*5|0]}));
+  let f = 0; const loop = () => { g.clearRect(0,0,c.width,c.height); ps.forEach(p => { p.y += p.v; p.x += Math.sin((p.y+p.r*40)/40); g.fillStyle = p.col; g.fillRect(p.x,p.y,6,10); });
+    if (++f < 400) requestAnimationFrame(loop); else g.clearRect(0,0,c.width,c.height); }; loop();
+  generic('Jsi vládce celé země!', `<p style="font-size:17px">${S.name}, tvoje firma ${S.co} se spojila s Originál Studiem, Volta Motors a NOVA Space a teď jí patří celá země. Ve městě vlají tvoje vlajky a příjem je trojnásobný.</p><p class="d">Hra pokračuje: dostav si palác, kup Jet-auto a odpaluj rakety.</p>`); }
+
+function faint(){ const hosp = zones.find(z => z.id==='hospital');
+  if (!hosp){ S.health = 35; toast('Je ti hodně zle. Hned po příjezdu jeď do NEMOCNICE!', '#ff6b8a'); return; }
+  fadeDo('Omdlel jsi… probouzíš se v nemocnici', () => { if (mode !== 'city'){ mode = 'city'; city.visible = true; car.visible = true; }
+    P.inCar = false; P.x = hosp.x; P.z = hosp.z + 3; P.rot = Math.PI; const bill = Math.min(S.money, 300); S.money -= bill;
+    S.health = 60; S.energy = 60; S.hunger = 20; passHours(4); camPos.set(P.x, 6, P.z+10);
+    toast(`Lékaři tě dali do pořádku. Účet: ${fmt(bill)}. Jez a spi pravidelně!`, '#ff6b8a'); }); }
+
+// ================= pause =================
+function pauseGame(){ if (!running) return; if (uiOpen) closeAll(); paused = true; openPanel('#pPause'); save(); }
+$('#pauseBtn').onclick = () => { if (paused) closeAll(); else pauseGame(); };
+$('#resumeBtn').onclick = closeAll;
+$('#saveBtn').onclick = () => { save(); toast('Hra uložena.', '#4fe3b0'); };
+$('#menuBtn').onclick = () => { save(); closeAll(); running = false;
+  if (mode !== 'city'){ mode = 'city'; city.visible = true; car.visible = true; }
+  $('#prompt').hidden = true; $('#contBtn').hidden = false; $('#intro').hidden = false; };
+
+// ================= save / start =================
+function save(){ store.set('magnat3d', S); }
+function startGame(){ $('#intro').hidden = true; buildCity(); buildInteriors(); spawnCar(false); placePlayerStart();
+  if (S.city !== HOME_CITY){ const hz = zones.find(z => z.id==='hotel') || zones[0]; P.x = hz.x; P.z = hz.z + 4; car.position.set(hz.x + 6, 0, hz.z + 4); }
+  genMeetings(); updateHud(); running = true;
+  toast(`Vítej, ${S.name}! Zajdi do DÍLNY vydělat první peníze.`, '#ff9b42');
+  setTimeout(()=>toast('Pak v KANCELÁŘI u počítače vyvin první telefon.', '#4fe3b0'), 4500);
+  setTimeout(()=>toast('Nezapomeň na schůzky! Čas a místo vidíš nahoře.', '#f5c04a'), 9000); }
+{ const sv = store.get('magnat3d'); if (sv && sv.co) $('#contBtn').hidden = false; }
+$('#startBtn').onclick = () => { S = fresh(); S.name = $('#inName').value.trim() || 'Podnikatel'; S.co = $('#inCo').value.trim() || 'Jablko'; startGame(); };
+$('#contBtn').onclick = () => { const saved = store.get('magnat3d') || {}; S = Object.assign(fresh(), saved);
+  if (!CITIES[S.city]) S.city = CAPITAL[saved.country] || 'praha';
+  const nb = {}; Object.keys(S.branches || {}).forEach(k => nb[CITIES[k] ? k : (CAPITAL[k] || 'praha')] = 1); nb.praha = 1; S.branches = nb;
+  (S.meets||[]).forEach(m => { if (!m.city) m.city = S.city; }); startGame(); };
+
+// ================= loop =================
+let running = false, lastT = performance.now(), saveT = 0, meetT = 0;
+const camPos = new THREE.Vector3(0,20,40), camLook = new THREE.Vector3();
+const night = () => { const e = Math.sin((S.t-0.25)*Math.PI*2); return clamp(1 - (e+0.15)/0.35, 0, 1); };
+const cDay = new THREE.Color(), tmpC = new THREE.Color(), V = new THREE.Vector3();
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - lastT)/1000); lastT = now;
+  if (running && !uiOpen) update(dt);
+  else if (running && !paused) { S.money += income()*dt/DAY_LEN; }
+  if (running) { if (!paused) animateWorld(dt, now/1000); updateHud(); }
+  else { if (!city) { buildCity(); spawnCar(false); } camera.position.set(Math.cos(now/9000)*170, 75, Math.sin(now/9000)*170); camera.lookAt(0,10,0); animateWorld(dt, now/1000); }
+  renderer.render(scene, camera);
+}
+function update(dt){
+  S.t += dt/DAY_LEN; if (S.t >= 1){ S.t -= 1; newDay(); }
+  S.money += income()*dt/DAY_LEN;
+  S.hunger = clamp(S.hunger + dt*100/(DAY_LEN*0.9), 0, 100);
+  S.energy = clamp(S.energy - dt*100/(DAY_LEN*1.2)*(S.hunger>=100?2:1), 0, 100);
+  if (S.hunger >= 100) S.health -= dt*0.5; if (S.energy <= 0) S.health -= dt*0.4;
+  S.health = clamp(S.health, 0, 100); if (S.health <= 0){ faint(); S.health = 1; }
+  meetT += dt; if (meetT > 1){ meetT = 0; checkMeetings(); }
+  if (mode === 'city') checkPolice(dt);
+  const tired = S.energy < 5 ? 0.45 : S.health < 25 ? 0.6 : 1;
+  if (S.hunger > 85 && Math.random() < dt/14) toast('Máš hlad! Najez se: lednice doma, restaurace, supermarket.', '#ffa24f');
+  if (S.energy < 15 && Math.random() < dt/14) toast('Jsi unavený. Jdi DOMŮ do postele.', '#c79bff');
+  const fwd = key('w','arrowup') ? 1 : 0, back = key('s','arrowdown') ? 1 : 0, left = key('a','arrowleft') ? 1 : 0, right = key('d','arrowright') ? 1 : 0;
+  if (mode !== 'city'){
+    // interior: screen-relative movement
+    const mx = right - left, mz = back - fwd; const len = Math.hypot(mx, mz);
+    const sp = len ? 4.2 * tired * (key('shift')?1.5:1) : 0;
+    if (len){ const nx = P.x + mx/len*sp*dt, nz = P.z + mz/len*sp*dt;
+      if (!collide(nx, P.z, 0.4)) P.x = nx; if (!collide(P.x, nz, 0.4)) P.z = nz;
+      const target = Math.atan2(-mx, -mz); let d = target - P.rot; d = Math.atan2(Math.sin(d), Math.cos(d)); P.rot += d*Math.min(1, dt*12); }
+    animWalk(sp, dt);
+    camPos.lerp(V.set(P.x, 9.5, P.z + 7.5), 1 - Math.pow(0.01, dt)); camera.position.copy(camPos);
+    camLook.lerp(V.set(P.x, 0.8, P.z - 1), 0.2); camera.lookAt(camLook);
+  } else if (P.inCar){
+    const C = CARS[S.car]; let max = C.speed * (key('shift')?1.2:1); if (S.fuel <= 0) max = 3;
+    const target = (fwd - back*0.5) * max;
+    P.speed = lerp(P.speed, target, dt * (target===0 ? 1.2 : 1.6));
+    const steer = (left - right) * dt * 1.9 * clamp(Math.abs(P.speed)/10, 0, 1) * Math.sign(P.speed||1);
+    car.rotation.y += steer;
+    const nx = car.position.x - Math.sin(car.rotation.y)*P.speed*dt, nz = car.position.z - Math.cos(car.rotation.y)*P.speed*dt;
+    if (!collide(nx, nz, 1.4)) { car.position.x = nx; car.position.z = nz; }
+    else { if (Math.abs(P.speed) > 18){ const dmg = Math.round(Math.abs(P.speed)/3); S.health -= dmg; toast(`Bum! Nabourals. Zdraví −${dmg}`, '#ff6b6b'); } P.speed *= -0.3; }
+    const prevFuel = S.fuel; S.fuel = Math.max(0, S.fuel - Math.abs(P.speed)*dt*0.012*C.eco);
+    if (prevFuel > 15 && S.fuel <= 15) toast('Dochází palivo! Zajeď na BENZÍNU.', '#6cb6ff');
+    if (prevFuel > 0 && S.fuel <= 0) toast('Došlo palivo. Auto jede jen krokem. Dojeď na BENZÍNU.', '#ff6b6b');
+    car.userData.wheels.forEach(w => w.rotation.x -= P.speed*dt/0.42);
+    car.rotation.z = lerp(car.rotation.z, -steer*3, 0.1);
+    P.x = car.position.x; P.z = car.position.z; player.visible = false;
+    if (world === 'highway' && trip){
+      if (trip.border && !trip.crossed && car.position.z < trip.border){ trip.crossed = true; toast('Překročil jsi hranici: ' + COUNTRIES[CITIES[trip.to].c].n + '!', COUNTRIES[CITIES[trip.to].c].col); }
+      if (!trip.arriving && car.position.z < -trip.L + 10){ trip.arriving = true; arrive(trip.to); } }
+  } else {
+    player.visible = true;
+    P.rot += (left - right) * dt * 2.6;
+    const sp = (fwd - back*0.6) * 7 * tired * (key('shift')?1.7:1);
+    const nx = P.x - Math.sin(P.rot)*sp*dt, nz = P.z - Math.cos(P.rot)*sp*dt;
+    if (!collide(nx, P.z, 0.5)) P.x = nx; if (!collide(P.x, nz, 0.5)) P.z = nz;
+    animWalk(Math.abs(sp), dt);
+  }
+  if (mode === 'city'){
+    if (!drag) P.camYaw = lerp(P.camYaw, 0, dt*1.5);
+    const tgt = P.inCar ? car.position : player.position; const yaw = (P.inCar ? car.rotation.y : P.rot) + P.camYaw;
+    const dist = P.inCar ? 13 + Math.abs(P.speed)*0.12 : 10, hgt = P.inCar ? 6 : 5.5;
+    camPos.lerp(V.set(tgt.x + Math.sin(yaw)*dist, hgt, tgt.z + Math.cos(yaw)*dist), 1 - Math.pow(0.002, dt));
+    camera.position.copy(camPos); camLook.lerp(V.set(tgt.x, 2.6, tgt.z), 0.25); camera.lookAt(camLook);
+  }
+  // prompt
+  const z = nearZone(); const pr = $('#prompt'); const am = activeMeeting();
+  if (z){ const isMeet = am && ((am.loc === z.id && z.id !== 'office') || (z.id === 'meet' && am.loc === 'office'));
+    pr.hidden = false; pr.innerHTML = `<kbd>E</kbd>${isMeet ? 'Schůzka: ' + am.who : z.text.charAt(0) + z.text.slice(1).toLowerCase()}`; }
+  else if (mode==='city' && !P.inCar && Math.hypot(car.position.x-P.x, car.position.z-P.z) < 4.5){ pr.hidden = false; pr.innerHTML = `<kbd>F</kbd>Nasednout do auta`; }
+  else pr.hidden = true;
+  saveT += dt; if (saveT > 8){ saveT = 0; save(); }
+  drawMinimap();
+}
+function groundY(x,z){ if (world !== 'city') return 0.03; const bx = Math.round(x/CELL), bz = Math.round(z/CELL);
+  return (Math.abs(bx)<=N && Math.abs(bz)<=N && Math.abs(x-bx*CELL)<BLOCK/2 && Math.abs(z-bz*CELL)<BLOCK/2) ? 0.3 : 0.03; }
+function animWalk(sp, dt){ P.walk += sp*dt*1.6; const sw = Math.sin(P.walk)*(sp?0.6:0);
+  legs[0].rotation.x = sw; legs[1].rotation.x = -sw; arms[0].rotation.x = -sw*0.8; arms[1].rotation.x = sw*0.8;
+  player.position.set(P.x, (mode==='city'?groundY(P.x,P.z):0) + Math.abs(Math.sin(P.walk))*0.06*(sp?1:0), P.z); player.rotation.y = P.rot; }
+function animateWorld(dt, t){
+  const ang = (S.t-0.25)*Math.PI*2; const elev = Math.sin(ang); const n = night();
+  const fx = running ? (P.inCar?car.position.x:P.x) : 0, fz = running ? (P.inCar?car.position.z:P.z) : 0;
+  sun.position.set(fx + Math.cos(ang)*120, Math.max(elev,0.05)*160 + 10, fz + 60); sun.target.position.set(fx,0,fz);
+  sun.intensity = lerp(1.7, 0.05, n); sun.color.setHSL(0.09, 0.8, lerp(0.85, 0.6, clamp(1-elev*3,0,1)));
+  hemi.intensity = lerp(0.75, 0.18, n);
+  const C = COUNTRIES[S.country];
+  cDay.setHex(C.sky[0]); tmpC.setHex(0x050b1c); skyMat.uniforms.top.value.copy(cDay).lerp(tmpC, n);
+  cDay.setHex(C.sky[1]); const dusk = clamp(1 - Math.abs(elev)*4, 0, 1); tmpC.setHex(0xff9a5c); cDay.lerp(tmpC, dusk*0.6); tmpC.setHex(0x0c1430); skyMat.uniforms.bot.value.copy(cDay).lerp(tmpC, n);
+  skyMat.uniforms.sunDir.value.set(Math.cos(ang), elev, 0.5); skyMat.uniforms.night.value = n;
+  scene.fog.color.copy(skyMat.uniforms.bot.value); sky.position.copy(camera.position);
+  renderer.toneMappingExposure = lerp(1.05, 0.85, n);
+  windowMats.forEach(m => m.emissiveIntensity = n*1.4);
+  lampMat.emissiveIntensity = n*3;
+  intLights.forEach(l => l.intensity = lerp(0.9, 1.8, n));
+  if (car){ carLight.intensity = (mode==='city') ? n*3 : 0; carLight.position.set(car.position.x - Math.sin(car.rotation.y)*2.5, 1.2, car.position.z - Math.cos(car.rotation.y)*2.5);
+    carLight.target.position.set(car.position.x - Math.sin(car.rotation.y)*20, 0, car.position.z - Math.cos(car.rotation.y)*20); }
+  const zl = mode==='city' ? zones : (INT[mode] ? INT[mode].zones : []);
+  zl.forEach(z => { const s = 1 + Math.sin(t*3)*0.06; z.ring.scale.set(s,s,s); z.beam.material.opacity = 0.06 + Math.sin(t*2)*0.03; });
+  flags.forEach((f,i) => f.rotation.y = Math.sin(t*3+i)*0.25);
+  mills.forEach(m => m.rotation.z += dt*0.8);
+  dynamic.forEach(d => { const o = d.obj;
+    if (d.kind==='spin') o.rotation.y += dt*0.5;
+    if (d.kind==='spinX') o.rotation.x += dt*8;
+    if (d.kind==='clock') o.parent && (o.rotation.z = -S.t*Math.PI*4);
+    if (d.kind==='hw'){ const u = o.userData; u.s += u.v*dt*u.dir; if (trip){ if (u.s < -trip.L-150) u.s = 40; if (u.s > 60) u.s = -trip.L-100; }
+      o.position.set(u.x, 0, u.s); o.rotation.y = u.dir < 0 ? 0 : Math.PI; o.userData.wheels.forEach(w => w.rotation.x -= u.v*dt/0.42); }
+    if (d.kind==='barrier'){ const near = car && Math.abs(car.position.z - d.z) < 45; o.rotation.z = lerp(o.rotation.z, near ? 1.35 : 0, dt*3); }
+    if (d.kind==='traffic'){ const u = o.userData; u.s += u.v*dt*u.dir; if (u.s > EXT) u.s = -EXT; if (u.s < -EXT) u.s = EXT;
+      if (u.vert){ o.position.set(u.pos, 0, u.s); o.rotation.y = u.dir>0 ? Math.PI : 0; } else { o.position.set(u.s, 0, u.pos); o.rotation.y = u.dir>0 ? -Math.PI/2 : Math.PI/2; }
+      if (!o.userData.parked) o.userData.wheels.forEach(w => w.rotation.x -= u.v*dt/0.42); } });
+  intDyn.forEach(o => o.rotation.x += dt*8);
+  if (city && city.visible) updatePeds(dt);
+  patrols.forEach(p => p.userData.lb.forEach((m,i) => m.material.emissiveIntensity = Math.sin(t*14 + i*Math.PI) > 0 ? 2.2 : 0.05));
+  // beacon on the place of the next meeting
+  const m = running && upcoming(); const bz = m && zones.find(q => q.id === m.loc);
+  beacon.visible = !!(bz && mode === 'city'); if (beacon.visible){ beacon.position.x = bz.x; beacon.position.z = bz.z; beacon.material.opacity = activeMeeting() ? 0.45 + Math.sin(t*5)*0.15 : 0.18; }
+  if (rocket && rocket.t >= 0){ rocket.t += dt; rocket.flame.visible = true; rocket.flame.scale.y = 1 + Math.random()*0.4;
+    rocket.g.position.y = Math.pow(rocket.t, 2.2) * 3;
+    if (rocket.t > 9){ rocket.t = -1; rocket.g.position.y = 0; rocket.flame.visible = false; const v = income()*0.5; S.money += v; toast('Satelit je na oběžné dráze! +' + fmt(v), '#2f6bff'); } }
+}
+requestAnimationFrame(frame);
+})();
+</script>
