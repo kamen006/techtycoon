@@ -317,8 +317,8 @@ const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catc
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
 
 // ================= data =================
-let DAY_LEN = 600; // real seconds per game day; set from the time-speed setting
-const TIME_SPEEDS = {slow:{len:1200, n:'Pomalý (den = 20 min)'}, normal:{len:600, n:'Normální (den = 10 min)'}, fast:{len:240, n:'Rychlý (den = 4 min)'}};
+let DAY_LEN = 1200; // real seconds per game day; set from the time-speed setting
+const TIME_SPEEDS = {slow:{len:2400, n:'Pomalý (den = 40 min)'}, normal:{len:1200, n:'Normální (den = 20 min)'}, fast:{len:600, n:'Rychlý (den = 10 min)'}};
 const PRODUCTS = [
   {id:'phone',  n:'Telefon',     d:'Chytrý telefon s dotykovým displejem.', cost:800,     inc:500},
   {id:'laptop', n:'Laptop',      d:'Tenký hliníkový počítač.',              cost:7000,    inc:2600, req:'phone'},
@@ -418,13 +418,13 @@ function spend(x){ if (S.money < x){ toast('Nemáš dost peněz. Chybí ' + fmt(
 // ================= three.js setup =================
 const canvas = $('#three');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xcfe3f5, 140, 560);
-const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 2000);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 820);
 let composer = null, bloomPass = null;
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); if (composer){ composer.setSize(w, h); } }
 addEventListener('resize', resize); resize();
@@ -437,7 +437,7 @@ try { if (THREE.EffectComposer && THREE.UnrealBloomPass && THREE.RenderPass){
 
 const hemi = new THREE.HemisphereLight(0xdfefff, 0x445533, 0.7); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1d6, 1.6);
-sun.castShadow = true; sun.shadow.mapSize.set(2048,2048);
+sun.castShadow = true; sun.shadow.mapSize.set(1536,1536);
 Object.assign(sun.shadow.camera, {left:-90,right:90,top:90,bottom:-90,near:1,far:400});
 sun.shadow.bias = -0.0005; scene.add(sun); scene.add(sun.target);
 
@@ -450,7 +450,7 @@ const skyMat = new THREE.ShaderMaterial({ side:THREE.BackSide, depthWrite:false,
       float s = max(dot(vP, normalize(sunDir)),0.0); c += vec3(1.0,0.85,0.6)*pow(s,350.0)*3.0 + vec3(1.0,0.6,0.3)*pow(s,8.0)*0.25*(1.0-night);
       vec3 q = floor(vP*400.0); float st = step(0.997, h(q)) * night * y; c += vec3(st);
       gl_FragColor = vec4(c,1.0); }` });
-const sky = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), skyMat); scene.add(sky);
+const sky = new THREE.Mesh(new THREE.SphereGeometry(780, 32, 16), skyMat); scene.add(sky);
 
 function tex(w,h,draw){ const c = document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h);
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
@@ -524,11 +524,12 @@ function tree(x,z,col,palm,parent){
   else { box(0.45,2.4,0.45,cm(0x6b4a2f),0,1.2,0,g);
     const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.8,1), M(col,{flatShading:true})); crown.position.y = 3.6; crown.castShadow = true; g.add(crown);
     const c2 = crown.clone(); c2.scale.setScalar(0.7); c2.position.set(0.8,4.6,0.3); g.add(c2); }
+  g.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = false; } });
   parent.add(g);
 }
 function lamp(x,z,parent){ const g = new THREE.Group(); g.position.set(x,0,z);
   box(0.18,6,0.18,cm(0x30343a),0,3,0,g); box(1.4,0.15,0.3,cm(0x30343a),0.6,6,0,g);
-  const b = box(0.6,0.15,0.4,lampMat,1.1,5.9,0,g); b.castShadow=false; parent.add(g); }
+  box(0.6,0.15,0.4,lampMat,1.1,5.9,0,g); g.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = false; } }); parent.add(g); }
 
 function building(x,z,w,d,h,theme,parent){
   const col = theme.cols[(rnd()*theme.cols.length)|0];
@@ -721,19 +722,21 @@ function makePerson(shirt, pants, skinC, hairC){
 }
 function spawnPeds(){
   peds = [];
-  for (let i=0;i<70;i++){
+  for (let i=0;i<45;i++){
     const bx = ((rnd()*(2*N+1))|0) - N, bz = ((rnd()*(2*N+1))|0) - N;
     const p = makePerson(SHIRTS[(rnd()*SHIRTS.length)|0], [0x2b2d42,0x3d405b,0x1d3557,0x6b4f3a][(rnd()*4)|0], SKINS[(rnd()*SKINS.length)|0], [0x2b1a10,0x5a3a22,0xd9b26a,0x111111,0x9a9a9a][(rnd()*5)|0]);
     const hs = BLOCK/2 - 1.3;
     p.userData.b = {cx:blockC(bx), cz:blockC(bz), hs, u:rnd()*8*hs, dir: rnd()<0.5?1:-1, v:1.1+rnd()*1.1, ph:rnd()*6, off:0, wait:0};
-    city.add(p); peds.push(p);
+    p.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = false; } }); city.add(p); peds.push(p);
   }
 }
 function perim(hs, u){ const L = 2*hs, per = 4*L; u = ((u % per) + per) % per; const s = Math.floor(u/L), t = (u % L) - hs;
   if (s===0) return [t, hs]; if (s===1) return [hs, -t]; if (s===2) return [-t, -hs]; return [-hs, t]; }
 function updatePeds(dt){
   const carNear = mode==='city' && P.inCar && Math.abs(P.speed) > 3;
+  const cx = camera.position.x, cz = camera.position.z;
   for (const p of peds){ const b = p.userData.b;
+    const far = Math.abs(b.cx - cx) > 170 || Math.abs(b.cz - cz) > 170; p.visible = !far; if (far) continue;
     if (b.wait > 0){ b.wait -= dt; } else { b.u += b.v*dt*b.dir; if (Math.random() < dt*0.02) b.wait = 1 + Math.random()*3; }
     let scared = false; if (b.scare > 0){ b.scare -= dt; scared = true; }
     if (carNear){ const dx = car.position.x - p.position.x, dz = car.position.z - p.position.z; if (dx*dx+dz*dz < 30) scared = true; }
@@ -1825,7 +1828,7 @@ function animateExtras(dt, t){
     engOsc.frequency.setTargetAtTime(38 + Math.abs(P.speed)*3.2, actx.currentTime, 0.1);
     rainGain.gain.setTargetAtTime(S.sound && running && mode === 'city' && !paused && S.weather === 'dest' ? 0.05 : 0, actx.currentTime, 0.4); }
 }
-function applySettings(){ applyLook(); if (composer && composer.setPixelRatio) composer.setPixelRatio(S.lowq ? 1 : Math.min(devicePixelRatio, 2)); DAY_LEN = (TIME_SPEEDS[S.timeSpeed] || TIME_SPEEDS.normal).len; sun.castShadow = S.shadows !== false; renderer.setPixelRatio(S.lowq ? 1 : Math.min(devicePixelRatio, 2)); resize(); }
+function applySettings(){ applyLook(); if (composer && composer.setPixelRatio) composer.setPixelRatio(S.lowq ? 1 : Math.min(devicePixelRatio, 1.5)); DAY_LEN = (TIME_SPEEDS[S.timeSpeed] || TIME_SPEEDS.normal).len; sun.castShadow = S.shadows !== false; renderer.setPixelRatio(S.lowq ? 1 : Math.min(devicePixelRatio, 1.5)); resize(); }
 
 // ---------- online multiplayer (peer-to-peer through PeerJS) ----------
 const NET = {peer:null, conns:[], host:false, code:null, others:{}, status:'off', err:'', chat:[], sendT:0};
@@ -2197,12 +2200,12 @@ const cloudTex = tex(256,128,(g,w,h)=>{ for (let i=0;i<22;i++){ const x = 40 + M
 const clouds = [];
 for (let i=0;i<26;i++){ const m = new THREE.SpriteMaterial({map: cloudTex, transparent:true, opacity:.85, depthWrite:false, fog:false});
   const s2 = new THREE.Sprite(m); const sc = 90 + Math.random()*110; s2.scale.set(sc, sc*0.45, 1);
-  s2.position.set((Math.random()*2-1)*700, 150 + Math.random()*90, (Math.random()*2-1)*700); scene.add(s2); clouds.push(s2); }
+  s2.position.set((Math.random()*2-1)*450, 150 + Math.random()*70, (Math.random()*2-1)*450); scene.add(s2); clouds.push(s2); }
 function updateClouds(dt){
   const n = night(); const vis = mode === 'city';
   const cc = tmpC.copy(skyMat.uniforms.bot.value).lerp(new THREE.Color(0xffffff), 0.6 - n*0.5);
-  clouds.forEach(c => { c.visible = vis; c.position.x += dt*4; if (c.position.x > camera.position.x + 750) c.position.x = camera.position.x - 750;
-    if (c.position.z - camera.position.z > 750) c.position.z -= 1500; if (c.position.z - camera.position.z < -750) c.position.z += 1500;
+  clouds.forEach(c => { c.visible = vis; c.position.x += dt*4; if (c.position.x > camera.position.x + 450) c.position.x = camera.position.x - 450;
+    if (c.position.z - camera.position.z > 450) c.position.z -= 900; if (c.position.z - camera.position.z < -450) c.position.z += 900;
     c.material.color.copy(cc); c.material.opacity = (0.55 + wxBlend*0.4) * (1 - n*0.6); });
 }
 
@@ -2334,7 +2337,7 @@ $('#phScreen').addEventListener('click', e => { const b = e.target.closest('butt
 $('#phHome').onclick = () => { phApp = 'home'; renderPhone(); };
 $('#phClose').onclick = closeAll;
 $('#phoneBtn').onclick = () => { if (!$('#pPhone').hidden) closeAll(); else openPhone(); };
-const timeLabel = () => ({slow:'Čas: pomalý (den = 20 min)', normal:'Čas: normální (den = 10 min)', fast:'Čas: rychlý (den = 4 min)'})[S.timeSpeed || 'normal'];
+const timeLabel = () => 'Čas: ' + (TIME_SPEEDS[S.timeSpeed] || TIME_SPEEDS.normal).n.toLowerCase();
 $('#timeBtn').onclick = () => { const order = ['slow','normal','fast']; S.timeSpeed = order[(order.indexOf(S.timeSpeed || 'normal') + 1) % 3]; applySettings(); $('#timeBtn').textContent = timeLabel(); };
 $('#sndBtn').onclick = () => { S.sound = !S.sound; if (S.sound) initAudio(); $('#sndBtn').textContent = 'Zvuk: ' + (S.sound ? 'zapnutý' : 'vypnutý'); };
 
@@ -2376,7 +2379,20 @@ $('#startBtn').onclick = () => { initAudio(); S = fresh(); S.name = $('#inName')
   profileId = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,5); startGame(); save(); };
 
 // ================= loop =================
-let running = false, lastT = performance.now(), saveT = 0, meetT = 0;
+let running = false, lastT = performance.now(), saveT = 0, meetT = 0, hudT = 0, mmT = 0;
+// automatic quality: when the game runs slowly, turn off the expensive effects step by step
+const PERF = {t:0, frames:0, step:0, done:false};
+function perfWatch(dt){
+  if (!running || paused || uiOpen || PERF.done || S.autoQ === false) return;
+  PERF.t += dt; PERF.frames++;
+  if (PERF.t < 5) return;
+  const fps = PERF.frames / PERF.t; PERF.t = 0; PERF.frames = 0;
+  if (fps >= 38){ if (PERF.step > 0 || fps >= 50) PERF.done = true; return; }
+  if (S.bloom !== false){ S.bloom = false; toast('Hra se sekala, vypnul jsem záři světel. Zapneš ji v mobilu → Nastavení.', '#9fb0c8'); return; }
+  if (S.shadows !== false){ S.shadows = false; applySettings(); toast('Pořád se to seká, vypnul jsem i stíny.', '#9fb0c8'); PERF.step = 1; return; }
+  if (!S.lowq){ S.lowq = true; applySettings(); toast('Zapnul jsem rychlejší grafiku.', '#9fb0c8'); }
+  PERF.done = true;
+}
 const camPos = new THREE.Vector3(0,20,40), camLook = new THREE.Vector3();
 const night = () => { const e = Math.sin((S.t-0.25)*Math.PI*2); return clamp(1 - (e+0.15)/0.35, 0, 1); };
 const cDay = new THREE.Color(), tmpC = new THREE.Color(), V = new THREE.Vector3();
@@ -2386,7 +2402,7 @@ function frame(now){
   if (running && !uiOpen) update(dt);
   else if (running && !paused) { S.money += income()*dt/DAY_LEN; }
   if (running && !paused) tickExtras(dt);
-  if (running) { if (!paused) animateWorld(dt, now/1000); updateHud(); }
+  if (running) { if (!paused) animateWorld(dt, now/1000); hudT += dt; if (hudT > 0.2){ hudT = 0; updateHud(); } perfWatch(dt); }
   else { if (!city) { buildCity(); spawnCar(false); } camera.position.set(Math.cos(now/9000)*170, 75, Math.sin(now/9000)*170); camera.lookAt(0,10,0); animateWorld(dt, now/1000); }
   if (composer && (!S || (S.bloom !== false && !S.lowq))) composer.render(); else renderer.render(scene, camera);
 }
@@ -2459,7 +2475,7 @@ function update(dt){
   else if (mode==='city' && !P.inCar && Math.hypot(car.position.x-P.x, car.position.z-P.z) < 4.5){ pr.hidden = false; pr.innerHTML = `<kbd>F</kbd>Nasednout do auta`; }
   else pr.hidden = true;
   saveT += dt; if (saveT > 8){ saveT = 0; save(); }
-  drawMinimap();
+  mmT += dt; if (mmT > 0.066){ mmT = 0; drawMinimap(); }
 }
 function groundY(x,z){ if (world !== 'city') return 0.03; const bx = Math.round(x/CELL), bz = Math.round(z/CELL);
   return (Math.abs(bx)<=N && Math.abs(bz)<=N && Math.abs(x-bx*CELL)<BLOCK/2 && Math.abs(z-bz*CELL)<BLOCK/2) ? 0.3 : 0.03; }
