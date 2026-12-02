@@ -31,7 +31,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .bars{display:grid;grid-template-columns:auto 80px;gap:3px 8px;align-items:center}
 .bar{height:6px;width:80px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--mint);transition:width .3s}
-#hunger i{background:#ffa24f} #health i{background:#ff6b8a} #fuel i{background:#6cb6ff}
+#hunger i{background:#ffa24f} #xpbar{margin-top:5px;width:96px} #xpbar i{background:linear-gradient(90deg,#f5c04a,#ff9b42)} #health i{background:#ff6b8a} #fuel i{background:#6cb6ff}
 #minimap{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));
   width:160px;height:160px;border-radius:14px;border:1px solid var(--line);background:var(--glass);z-index:5}
 #prompt{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
@@ -180,7 +180,7 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
   <div class="chip"><small>Příjem / den</small><b id="hIncome">$0</b></div>
   <div class="chip"><small id="hCompanyLbl">Firma</small><b id="hCompany">—</b></div>
   <div class="chip"><small>Den · čas</small><b id="hDay">1 · 08:00</b></div>
-  <div class="chip"><small>Pověst</small><b id="hRep">50</b></div>
+  <div class="chip"><small id="hLevel">Úr. 1</small><div class="bar xp" id="xpbar"><i></i></div><small style="margin-top:5px">Pověst</small><b id="hRep" style="font-size:15px">50</b></div>
   <div class="chip"><small id="hSeason">Počasí</small><b id="hWx">☀ 20 °C</b></div>
   <div class="chip meet" id="hMeetChip"><small>Další schůzka</small><b id="hMeet">—</b></div>
   <div class="chip speed" id="hJobChip" hidden><small>Zakázka</small><b id="hJob"></b></div>
@@ -290,6 +290,13 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script>
 (() => {
 'use strict';
@@ -395,6 +402,7 @@ function income(){
   m *= 1 + 0.15*(Object.keys(S.branches).length - 1);
   if (S.partners.orig) m *= 1.5;
   if (S.partners.land) m *= 3;
+  m *= 1 + 0.03*((S.level||1) - 1);
   m *= 1 + 0.1*((S.staff||{}).sales||0) + 0.08*Object.keys(S.bill||{}).length;
   if (((S.ads||{}).tv||0) >= S.day) m *= 1.25; if (((S.ads||{}).celeb||0) >= S.day) m *= 1.5;
   if (S.ev && S.ev.until >= S.day) m *= S.ev.mult;
@@ -417,8 +425,15 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xcfe3f5, 140, 560);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 2000);
-function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+let composer = null, bloomPass = null;
+function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); if (composer){ composer.setSize(w, h); } }
 addEventListener('resize', resize); resize();
+// glow post-processing (falls back to plain rendering if the helper scripts are missing)
+try { if (THREE.EffectComposer && THREE.UnrealBloomPass && THREE.RenderPass){
+  const crt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, {minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat}); crt.texture.encoding = THREE.sRGBEncoding;
+  composer = new THREE.EffectComposer(renderer, crt); composer.addPass(new THREE.RenderPass(scene, camera));
+  bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.55, 0.85); composer.addPass(bloomPass);
+  composer.setSize(innerWidth, innerHeight); } } catch(e){ composer = null; bloomPass = null; }
 
 const hemi = new THREE.HemisphereLight(0xdfefff, 0x445533, 0.7); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1d6, 1.6);
@@ -1537,7 +1552,7 @@ $('#minimap').addEventListener('click', () => { if (running && !uiOpen) openMap(
 const beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,80,16,1,true), new THREE.MeshBasicMaterial({color:0xf5c04a, transparent:true, opacity:.35, side:THREE.DoubleSide, depthWrite:false, fog:false}));
 beacon.position.y = 40; scene.add(beacon); beacon.visible = false;
 
-function celebrate(){ const c = $('#confetti'), g = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+function celebrate(){ fireworks(12); const c = $('#confetti'), g = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
   const ps = Array.from({length:220}, () => ({x:Math.random()*c.width, y:-Math.random()*c.height, v:2+Math.random()*4, r:Math.random()*6, col:['#f5c04a','#4fe3b0','#ff6b6b','#6cb6ff','#fff'][Math.random()*5|0]}));
   let f = 0; const loop = () => { g.clearRect(0,0,c.width,c.height); ps.forEach(p => { p.y += p.v; p.x += Math.sin((p.y+p.r*40)/40); g.fillStyle = p.col; g.fillRect(p.x,p.y,6,10); });
     if (++f < 400) requestAnimationFrame(loop); else g.clearRect(0,0,c.width,c.height); }; loop();
@@ -1711,7 +1726,7 @@ const QUESTS = [
   {id:'land',   n:'Vládce', d:'Kup celou zemi.', p:()=>[S.partners.land?1:0,1], r:0},
 ];
 function checkQuests(){ for (const q of QUESTS){ if (S.quests[q.id]) continue; const [a,b] = q.p();
-  if (a >= b){ S.quests[q.id] = 1; S.money += q.r; sfx('quest'); toast(`🏆 Úkol splněn: ${q.n}!${q.r ? ' +' + fmt(q.r) : ''}`, '#f3d36b'); msg('Úkoly', `Splnil jsi úkol „${q.n}“.`); } } }
+  if (a >= b){ S.quests[q.id] = 1; S.money += q.r; sfx('quest'); toast(`🏆 Úkol splněn: ${q.n}!${q.r ? ' +' + fmt(q.r) : ''}`, '#f3d36b'); fireworks(2); msg('Úkoly', `Splnil jsi úkol „${q.n}“.`); } } }
 function renderTracker(){ const el = $('#quest'); const open = QUESTS.filter(q => !S.quests[q.id]).slice(0,2);
   if (!running || !open.length || uiOpen){ el.hidden = true; return; } el.hidden = false; el.style.top = ($('#hud').offsetHeight + 12) + 'px';
   el.innerHTML = '<small>Úkoly · ' + Object.keys(S.quests).length + '/' + QUESTS.length + '</small>' + open.map(q => { const [a,b] = q.p(); const pct = Math.min(100, a/b*100);
@@ -1801,16 +1816,16 @@ let extraT = 0;
 function tickExtras(dt){
   const H = S.day*24 + Math.floor(S.t*24); if (S.lastH == null) S.lastH = H;
   let n = Math.min(24, H - S.lastH); while (n-- > 0) stockTick(); S.lastH = H;
-  extraT += dt; if (extraT > 1){ extraT = 0; checkQuests(); renderTracker(); }
+  extraT += dt; if (extraT > 1){ extraT = 0; checkQuests(); renderTracker(); checkLevel(); }
 }
 function animateExtras(dt, t){
-  updateWeather(dt, t); updateDog(dt); updateOnline(dt); moreAnimate(dt, t); if (running) updateJob(dt);
+  updateWeather(dt, t); updateDog(dt); updateOnline(dt); moreAnimate(dt, t); maxAnimate(dt, t); if (running) updateJob(dt);
   if (actx && engGain){ const on = S.sound && running && (P.inCar || P.inHeli) && mode === 'city' && !uiOpen && !paused;
     engGain.gain.setTargetAtTime(on ? 0.03 + Math.abs(P.speed)*0.001 : 0, actx.currentTime, 0.1);
     engOsc.frequency.setTargetAtTime(38 + Math.abs(P.speed)*3.2, actx.currentTime, 0.1);
     rainGain.gain.setTargetAtTime(S.sound && running && mode === 'city' && !paused && S.weather === 'dest' ? 0.05 : 0, actx.currentTime, 0.4); }
 }
-function applySettings(){ applyLook(); DAY_LEN = (TIME_SPEEDS[S.timeSpeed] || TIME_SPEEDS.normal).len; sun.castShadow = S.shadows !== false; renderer.setPixelRatio(S.lowq ? 1 : Math.min(devicePixelRatio, 2)); resize(); }
+function applySettings(){ applyLook(); if (composer && composer.setPixelRatio) composer.setPixelRatio(S.lowq ? 1 : Math.min(devicePixelRatio, 2)); DAY_LEN = (TIME_SPEEDS[S.timeSpeed] || TIME_SPEEDS.normal).len; sun.castShadow = S.shadows !== false; renderer.setPixelRatio(S.lowq ? 1 : Math.min(devicePixelRatio, 2)); resize(); }
 
 // ---------- online multiplayer (peer-to-peer through PeerJS) ----------
 const NET = {peer:null, conns:[], host:false, code:null, others:{}, status:'off', err:'', chat:[], sendT:0};
@@ -2047,7 +2062,7 @@ function startRace(){
 function endRace(won, why){
   if (!race) return;
   race.gates.forEach(g => g.parent && g.parent.remove(g)); if (race.rival.parent) race.rival.parent.remove(race.rival); if (race.rl.parent) race.rl.parent.remove(race.rl);
-  if (won){ S.money += race.prize; S.racesWon = (S.racesWon||0) + 1; S.rep = Math.min(100, S.rep + 2); sfx('quest'); toast(`🏆 Vyhrál jsi závod za ${race.t.toFixed(1).replace('.',',')} s! +${fmt(race.prize)}`, '#4fe3b0'); }
+  if (won){ S.money += race.prize; S.racesWon = (S.racesWon||0) + 1; S.rep = Math.min(100, S.rep + 2); sfx('quest'); fireworks(4); toast(`🏆 Vyhrál jsi závod za ${race.t.toFixed(1).replace('.',',')} s! +${fmt(race.prize)}`, '#4fe3b0'); }
   else if (why) toast(why, '#ff6b6b');
   race = null; jobBeacon.visible = false; }
 function updateRace(dt){
@@ -2114,6 +2129,92 @@ function bindCarExtras(b){
   const n = b.querySelector('#buyNitro'); if (n) n.onclick = () => { if (spend(5000)){ S.nitroKit = 1; S.nitro = 100; toast('Nitro namontováno! Při jízdě drž N.', '#6cb6ff'); renderCars(); } };
   const h = b.querySelector('#buyHeli'); if (h) h.onclick = () => { if (spend(250000)){ S.heli = 1; placeHeli(); toast('Máš vrtulník! Stojí na heliportu u dálnice.', '#6cb6ff'); renderCars(); } }; }
 
+// ================= MAX: levels & XP, fireworks, clouds, music, bloom =================
+// ---------- levels ----------
+const TITLES = ['Začátečník','Učeň','Živnostník','Podnikatel','Manažer','Ředitel','Šéf korporace','Magnát','Miliardář','Legenda'];
+function xpTotal(){
+  const prodLv = Object.values(S.prod).reduce((a,b)=>a+b, 0);
+  return (S.stats.parts||0)*5 + (S.sold||0)*15 + (S.deals||0)*50 + (S.stats.jobs||0)*30 + (S.racesWon||0)*80 + (S.coinsTotal||0)*10
+    + Object.keys(S.quests).length*100 + prodLv*60 + (Object.keys(S.branches).length-1)*80 + Object.keys(S.stats.cities).length*40
+    + Object.keys(S.partners).length*300 + Math.floor(S.stats.km||0)*2 + S.factory*70 + S.home*90 + staffCount()*25; }
+const xpFor = L => 60*(L-1)*(L-1)*(1 + (L-1)*0.15);           // xp needed to reach level L
+function levelOf(xp){ let L = 1; while (xp >= xpFor(L+1)) L++; return L; }
+const titleOf = L => TITLES[Math.min(TITLES.length-1, Math.floor((L-1)/3))];
+let lastLevel = null;
+function checkLevel(){
+  const xp = xpTotal(), L = levelOf(xp);
+  if (lastLevel === null) lastLevel = L;
+  if (L > lastLevel){ lastLevel = L; S.level = L;
+    sfx('quest'); setTimeout(() => sfx('quest'), 350);
+    toast(`⭐ Nová úroveň ${L}! Jsi ${titleOf(L)}. Příjem firmy +3 %.`, '#f3d36b'); msg('Úroveň', `Dosáhl jsi úrovně ${L} (${titleOf(L)}).`);
+    fireworks(6); }
+  const a = xpFor(L), b = xpFor(L+1);
+  $('#hLevel').textContent = `Úr. ${L} · ${titleOf(L)}`; $('#xpbar i').style.width = Math.min(100, (xp-a)/(b-a)*100) + '%';
+}
+
+// ---------- fireworks ----------
+const fwList = [];
+const FW_COLORS = [0xff4d6d, 0xf5c04a, 0x4fe3b0, 0x6cb6ff, 0xc79bff, 0xff9b42, 0xff5fd2];
+const fwTex = tex(32,32,(g)=>{ const gr = g.createRadialGradient(16,16,0,16,16,16); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.4,'rgba(255,255,255,.7)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0,0,32,32); });
+function fireworks(n){ if (!running || mode !== 'city') return;
+  for (let k=0; k<n; k++) setTimeout(() => fwBurst(), k*380); }
+function fwBurst(){
+  const cnt = 110, pos = new Float32Array(cnt*3), vel = [];
+  const dx = camLook.x - camera.position.x, dz = camLook.z - camera.position.z, dl = Math.hypot(dx, dz) || 1;
+  const bx = camera.position.x + dx/dl*48 + (Math.random()*40-20), bz = camera.position.z + dz/dl*48 + (Math.random()*40-20), by = camera.position.y + 1 + Math.random()*5;
+  for (let i=0;i<cnt;i++){ pos[i*3] = bx; pos[i*3+1] = by; pos[i*3+2] = bz;
+    const u = Math.random()*2-1, th = Math.random()*Math.PI*2, r = Math.sqrt(1-u*u), sp = 15 + Math.random()*7;
+    vel.push([Math.cos(th)*r*sp, u*sp, Math.sin(th)*r*sp]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const m = new THREE.PointsMaterial({color: pick(FW_COLORS), size: 1.1, map: fwTex, transparent:true, opacity:1, depthWrite:false, depthTest:false, blending:THREE.AdditiveBlending, fog:false});
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 999; scene.add(pts); fwList.push({pts, vel, t:0});
+  tone(90, 0.5, 'sawtooth', 0.05); noiseBurst(0.35, 0.18);
+}
+function updateFireworks(dt){
+  for (let k = fwList.length-1; k >= 0; k--){ const f = fwList[k]; f.t += dt;
+    const a = f.pts.geometry.attributes.position.array;
+    for (let i=0; i<f.vel.length; i++){ const v = f.vel[i]; v[1] -= 9*dt; v[0] *= 0.985; v[1] *= 0.985; v[2] *= 0.985; a[i*3] += v[0]*dt; a[i*3+1] += v[1]*dt; a[i*3+2] += v[2]*dt; }
+    f.pts.geometry.attributes.position.needsUpdate = true; f.pts.material.opacity = Math.max(0, 1 - f.t/2.4);
+    if (f.t > 2.4){ scene.remove(f.pts); f.pts.geometry.dispose(); f.pts.material.dispose(); fwList.splice(k, 1); } }
+}
+
+// ---------- clouds ----------
+const cloudTex = tex(256,128,(g,w,h)=>{ for (let i=0;i<22;i++){ const x = 40 + Math.random()*176, y = 50 + Math.random()*40, r = 18 + Math.random()*30;
+  const gr = g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,'rgba(255,255,255,.9)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); } });
+const clouds = [];
+for (let i=0;i<26;i++){ const m = new THREE.SpriteMaterial({map: cloudTex, transparent:true, opacity:.85, depthWrite:false, fog:false});
+  const s2 = new THREE.Sprite(m); const sc = 90 + Math.random()*110; s2.scale.set(sc, sc*0.45, 1);
+  s2.position.set((Math.random()*2-1)*700, 150 + Math.random()*90, (Math.random()*2-1)*700); scene.add(s2); clouds.push(s2); }
+function updateClouds(dt){
+  const n = night(); const vis = mode === 'city';
+  const cc = tmpC.copy(skyMat.uniforms.bot.value).lerp(new THREE.Color(0xffffff), 0.6 - n*0.5);
+  clouds.forEach(c => { c.visible = vis; c.position.x += dt*4; if (c.position.x > camera.position.x + 750) c.position.x = camera.position.x - 750;
+    if (c.position.z - camera.position.z > 750) c.position.z -= 1500; if (c.position.z - camera.position.z < -750) c.position.z += 1500;
+    c.material.color.copy(cc); c.material.opacity = (0.55 + wxBlend*0.4) * (1 - n*0.6); });
+}
+
+// ---------- background music (generated) ----------
+let musicNext = 0, musicStep = 0;
+const PROG = [[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,65]]; // Cmaj7 Am7 Fmaj7 G7
+const mtf = n => 440*Math.pow(2, (n-69)/12);
+function musicTick(){
+  if (!actx || !S || !S.sound || S.music === false || !running || paused) return;
+  const now = actx.currentTime; if (musicNext < now) musicNext = now + 0.1;
+  while (musicNext < now + 0.4){
+    const bar = Math.floor(musicStep/8) % PROG.length, st = musicStep % 8, ch = PROG[bar], when = musicNext - now;
+    if (st === 0){ tone(mtf(ch[0]-24), 1.9, 'triangle', 0.045, when); ch.forEach(n => tone(mtf(n), 2.0, 'sine', 0.012, when)); }
+    const arp = [0,1,2,3,2,1,2,3][st]; if (Math.random() < 0.85) tone(mtf(ch[arp]+12), 0.22, 'triangle', 0.022, when);
+    if (st % 4 === 2) tone(70, 0.08, 'sine', 0.05, when, -30);
+    musicStep++; musicNext += 0.26; }
+}
+setInterval(musicTick, 120);
+
+// ---------- bloom (glow) ----------
+function updateBloom(){ if (!bloomPass) return; const n = night();
+  bloomPass.strength = lerp(0.12, 0.9, n) + (nitroActive ? 0.25 : 0); bloomPass.threshold = lerp(0.93, 0.62, n); bloomPass.radius = 0.55; }
+
+function maxAnimate(dt, t){ updateFireworks(dt); updateClouds(dt); updateBloom(); }
+
 // ---------- phone ----------
 const APPS = [
   {id:'quests', n:'Úkoly', i:'🏆', c:'#c9972b'}, {id:'stocks', n:'Burza', i:'📈', c:'#1f7a6e'}, {id:'team', n:'Tým', i:'👥', c:'#2d6cb5'}, {id:'ads', n:'Reklama', i:'📣', c:'#c2447a'},
@@ -2164,6 +2265,8 @@ function renderPhone(){
       <div class="row2"><span>Součástky z dílny</span><b>${S.stats.parts}</b></div><div class="row2"><span>Sebrané mince</span><b>${S.coinsTotal||0}</b></div><div class="row2"><span>Vyhrané závody</span><b>${S.racesWon||0}</b></div><div class="row2"><span>Pokuty</span><b>${S.stats.fines}</b></div><div class="row2"><span>Pobočky</span><b>${Object.keys(S.branches).length}</b></div></div>
       <div class="d">Navštívená města: ${Object.keys(S.stats.cities).map(c => (CITIES[c]||{}).n).filter(Boolean).join(', ')}</div>`; }
   if (phApp === 'settings'){ h = phHead('Nastavení') + `<div class="mini"><div class="row2"><span>Zvuk</span><button class="btn sm ${S.sound?'':'alt'}" data-act="sound">${S.sound ? 'Zapnutý' : 'Vypnutý'}</button></div>
+      <div class="row2"><span>Hudba</span><button class="btn sm ${S.music!==false?'':'alt'}" data-act="music">${S.music!==false ? 'Zapnutá' : 'Vypnutá'}</button></div>
+      <div class="row2"><span>Záře světel (hezčí grafika)</span><button class="btn sm ${S.bloom!==false?'':'alt'}" data-act="bloom">${S.bloom!==false ? 'Zapnutá' : 'Vypnutá'}</button></div>
       <div class="row2"><span>Rychlost času</span><button class="btn sm" data-act="time">${(TIME_SPEEDS[S.timeSpeed] || TIME_SPEEDS.normal).n}</button></div>
       <div class="row2"><span>Stíny</span><button class="btn sm ${S.shadows!==false?'':'alt'}" data-act="shadows">${S.shadows!==false ? 'Zapnuté' : 'Vypnuté'}</button></div>
       <div class="row2"><span>Rychlejší grafika (pro slabší počítač)</span><button class="btn sm ${S.lowq?'':'alt'}" data-act="lowq">${S.lowq ? 'Zapnutá' : 'Vypnutá'}</button></div></div>
@@ -2192,6 +2295,8 @@ function phoneAct(act, v){
   if (act === 'dep'){ const x = Math.floor(S.money/2); S.money -= x; S.savings += x; sfx('click'); }
   if (act === 'wd'){ S.money += S.savings; S.savings = 0; sfx('click'); }
   if (act === 'sound'){ S.sound = !S.sound; if (S.sound) initAudio(); }
+  if (act === 'music'){ S.music = S.music === false; initAudio(); }
+  if (act === 'bloom'){ S.bloom = S.bloom === false; }
   if (act === 'shadows'){ S.shadows = S.shadows === false; applySettings(); }
   if (act === 'lowq'){ S.lowq = !S.lowq; applySettings(); }
   if (act === 'race'){ closeAll(); startRace(); return; }
@@ -2248,7 +2353,7 @@ $('#accList').addEventListener('click', e => { const b = e.target.closest('butto
     const id = b.dataset.del; try { localStorage.removeItem('magnat3d_p_' + id); } catch(err){} store.set('magnat3d_profiles', accIndex().filter(x => x.id !== id)); renderAccounts(); } });
 function startGame(){ $('#intro').hidden = true; buildCity(); buildInteriors(); spawnCar(false); placePlayerStart();
   if (S.city !== HOME_CITY){ const hz = zones.find(z => z.id==='hotel') || zones[0]; P.x = hz.x; P.z = hz.z + 4; car.position.set(hz.x + 6, 0, hz.z + 4); }
-  if (!WEATHERS[S.weather]) rollWeather(); applySettings(); S.lastH = null;
+  if (!WEATHERS[S.weather]) rollWeather(); applySettings(); S.lastH = null; lastLevel = null;
   genMeetings(); updateHud(); running = true;
   toast(`Vítej, ${S.name}! Zajdi do DÍLNY vydělat první peníze.`, '#ff9b42');
   setTimeout(()=>toast('Pak v KANCELÁŘI u počítače vyvin první telefon.', '#4fe3b0'), 4500);
@@ -2270,7 +2375,7 @@ function frame(now){
   if (running && !paused) tickExtras(dt);
   if (running) { if (!paused) animateWorld(dt, now/1000); updateHud(); }
   else { if (!city) { buildCity(); spawnCar(false); } camera.position.set(Math.cos(now/9000)*170, 75, Math.sin(now/9000)*170); camera.lookAt(0,10,0); animateWorld(dt, now/1000); }
-  renderer.render(scene, camera);
+  if (composer && (!S || (S.bloom !== false && !S.lowq))) composer.render(); else renderer.render(scene, camera);
 }
 function update(dt){
   S.t += dt/DAY_LEN; if (S.t >= 1){ S.t -= 1; newDay(); }
