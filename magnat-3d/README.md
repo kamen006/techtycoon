@@ -32,6 +32,7 @@ Otevři `index.html` v prohlížeči (potřebuje internet kvůli knihovně three
 - zvuky motoru, klaksonu, radaru a sirény
 - náhodné události (konkurence, virální video, výpadek proudu…)
 - pes, který s tebou chodí všude
+- úrovně a XP (od Začátečníka po Legendu), ohňostroje, mraky, záře světel v noci a hudba na pozadí
 - zlaté mince po ulicích, pouliční závody s branami, nitro, vrtulník a šatník (oblek a čepice)
 
 ## Hraní s kamarádem online
