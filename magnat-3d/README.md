@@ -30,3 +30,13 @@ Otevři `index.html` v prohlížeči (potřebuje internet kvůli knihovně three
 - zvuky motoru, klaksonu, radaru a sirény
 - náhodné události (konkurence, virální video, výpadek proudu…)
 - pes, který s tebou chodí všude
+
+## Hraní s kamarádem online
+
+Hraj na webu https://kamen006.github.io/techtycoon/magnat-3d/ (GitHub Pages musí být zapnuté).
+
+1. Jeden hráč otevře mobil (T) → **Kamarád** → **Založit online hru** a dostane kód.
+2. Druhý hráč otevře stejnou adresu, v mobilu dá **Kamarád**, napíše kód a **Připojit se**.
+3. Když jste ve stejném městě, vidíte se. Můžete si psát v chatu a posílat peníze.
+
+Spojení je přímo mezi prohlížeči (PeerJS / WebRTC). Uvnitř Claude artifactu online hraní nefunguje.
