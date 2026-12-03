@@ -196,7 +196,7 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
 <div id="where">Česko</div>
 <canvas id="minimap" width="320" height="320"></canvas>
 <div id="prompt" hidden></div>
-<div id="help"><kbd>W A S D</kbd> chůze / jízda · <kbd>Shift</kbd> rychleji · <kbd>E</kbd> vstoupit / použít · <kbd>F</kbd> auto · <kbd>M</kbd> mapa · <kbd>T</kbd> mobil · <kbd>H</kbd> klakson · <kbd>N</kbd> nitro · <kbd>P</kbd> pauza · <kbd>myš</kbd> táhni = rozhlížení</div>
+<div id="help"><kbd>W A S D</kbd> chůze / jízda · <kbd>Shift</kbd> rychleji · <kbd>E</kbd> vstoupit / použít · <kbd>F</kbd> auto · <kbd>M</kbd> mapa · <kbd>T</kbd> mobil · <kbd>H</kbd> klakson · <kbd>N</kbd> nitro · <kbd>L</kbd> omezovač, <kbd>+ −</kbd> změna · <kbd>P</kbd> pauza · <kbd>myš</kbd> táhni = rozhlížení</div>
 <div id="toasts"></div>
 <div id="flash"></div>
 <div id="fade"></div>
@@ -207,7 +207,7 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
     <span></span><button data-k="w">▲</button><span></span>
     <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
   </div>
-  <div class="acts"><button data-k="n">N</button><button data-k=" " aria-label="Výš">⤒</button><button data-k="c" aria-label="Níž">⤓</button><button data-k="t">📱</button><button data-k="h">📯</button><button data-k="m">M</button><button data-k="f">F</button><button data-k="e">E</button></div>
+  <div class="acts"><button data-k="l">L</button><button data-k="-">−</button><button data-k="+">+</button><button data-k="n">N</button><button data-k=" " aria-label="Výš">⤒</button><button data-k="c" aria-label="Níž">⤓</button><button data-k="t">📱</button><button data-k="h">📯</button><button data-k="m">M</button><button data-k="f">F</button><button data-k="e">E</button></div>
 </div>
 
 <div id="intro">
@@ -876,7 +876,7 @@ function buildHighway(from, to, kmv){
   city = new THREE.Group(); scene.add(city); colliders = []; zones = []; windowMats = []; dynamic = []; peds = []; flags = []; mills = []; rocket = null; radars = []; patrols = [];
   world = 'highway'; job = null; const L = clamp(kmv*2.2, 450, 1400);
   const C1 = COUNTRIES[CITIES[from].c], C2 = COUNTRIES[CITIES[to].c]; const cross = C1 !== C2;
-  trip = {from, to, km:kmv, L, border: cross ? -L/2 : null, crossed:false, arriving:false};
+  trip = {from, to, km:kmv, L, border: cross ? -L/2 : null, crossed:false, arriving:false, c1:CITIES[from].c, c2:CITIES[to].c};
   seed = 99 + kmv; ground.material.color.setHex(C1.ground);
   const g1 = new THREE.Mesh(new THREE.PlaneGeometry(900, L/2+400), M(C1.ground,{roughness:1})); g1.rotation.x = -Math.PI/2; g1.position.set(0,0.005,200-(L/2+400)/2); g1.receiveShadow = true; city.add(g1);
   const g2 = new THREE.Mesh(new THREE.PlaneGeometry(900, L/2+400), M(C2.ground,{roughness:1})); g2.rotation.x = -Math.PI/2; g2.position.set(0,0.004,-L/2-(L/2+400)/2); g2.receiveShadow = true; city.add(g2);
@@ -890,11 +890,26 @@ function buildHighway(from, to, kmv){
     f.rotation.x = -Math.PI/2; f.position.set((rnd()<0.5?-1:1)*(60+rnd()*120), 0.02, z); city.add(f); }
   for (let i=0;i<8;i++){ const hill = new THREE.Mesh(new THREE.SphereGeometry(120+rnd()*60,16,10), M(0x3f6a35,{flatShading:true,roughness:1})); hill.scale.y = 0.35; hill.position.set((i%2?-1:1)*(330+rnd()*80), -8, 100 - i*(L+300)/8); city.add(hill); }
   // distance gantries
-  for (let z=-120; z > -L+60; z -= 320){ const gg = grp(0,z,city); box(0.5,8,0.5,cm(0x8a9099),-12,4,0,gg); box(0.5,8,0.5,cm(0x8a9099),12,4,0,gg); box(24.5,2.4,0.4,M(0x1f7a4c),0,8,0,gg);
+  for (let z=-120; z > -L+60; z -= 320){ const gg = grp(0,z,city); box(0.5,8,0.5,cm(0x8a9099),-12,4,0,gg); box(0.5,8,0.5,cm(0x8a9099),12,4,0,gg); box(24.5,2.4,0.4,M(((z > -L/2) ? CITIES[from].c : CITIES[to].c) === 'de' ? 0x1f4fa8 : 0x1f7a4c),0,8,0,gg);
     sign(`${CITIES[to].n}  ${Math.max(1, Math.round(kmv*(1 + z/L)))} km`, '#2a9d8f', 0, 8, 0.4, gg, 14); }
   // speed cameras + parked police
-  for (const f of [0.28, 0.72]){ radar(12.6, -L*f, 130, city); }
-  const pol = makePolice(); pol.position.set(14.5, 0, -L*0.72 + 18); pol.userData.parked = true; city.add(pol); patrols.push(pol);
+  const secC = f => f < 0.5 || !cross ? CITIES[from].c : CITIES[to].c;
+  for (const f of [0.28, 0.72]){ const c = secC(f); if (HW_LIMIT[c] !== Infinity) radar(12.6, -L*f, HW_LIMIT[c], city); }
+  // speed signs at the start of each country's section
+  for (const f of cross ? [0.02, 0.52] : [0.02]){ const c = secC(f), z = -L*f - 15, gs = grp(13.2, z, city);
+    box(0.18, 3.2, 0.18, cm(0x8a9099), 0, 1.6, 0, gs);
+    if (HW_LIMIT[c] === Infinity){
+      const t = tex(256,256,(g2,w,h)=>{ g2.fillStyle = '#1f4fa8'; g2.fillRect(0,0,w,h); g2.strokeStyle = '#fff'; g2.lineWidth = 10; g2.strokeRect(14,14,w-28,h-28);
+        g2.fillStyle = '#fff'; g2.font = 'bold 110px sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText('130', w/2, h/2 - 10); g2.font = 'bold 30px sans-serif'; g2.fillText('DOPORUČENO', w/2, h - 46); });
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.6), new THREE.MeshBasicMaterial({map:t, side:THREE.DoubleSide})); pl.position.set(0, 3.6, 0); gs.add(pl);
+      const t2 = tex(128,128,(g2,w,h)=>{ g2.fillStyle = '#fff'; g2.beginPath(); g2.arc(64,64,60,0,7); g2.fill(); g2.strokeStyle = '#333'; g2.lineWidth = 4; g2.stroke();
+        g2.strokeStyle = '#333'; g2.lineWidth = 5; for (let k=-2;k<=2;k++){ g2.beginPath(); g2.moveTo(24 + k*9, 104 + k*9 - 18); g2.lineTo(104 + k*9 - 18, 24 + k*9); g2.stroke(); } });
+      const pl2 = new THREE.Mesh(new THREE.CircleGeometry(0.75, 32), new THREE.MeshBasicMaterial({map:t2, side:THREE.DoubleSide})); pl2.position.set(0, 2.2, 0); gs.add(pl2);
+      sign('BEZ OMEZENÍ · DOPORUČENO 130', '#6cb6ff', -13.2, 11.5, 0, gs, 16);
+    } else {
+      const pl = new THREE.Mesh(new THREE.CircleGeometry(0.85, 32), new THREE.MeshBasicMaterial({map:limitSign(HW_LIMIT[c]), side:THREE.DoubleSide})); pl.position.set(0, 3.4, 0); gs.add(pl);
+    } }
+  const pol = makePolice(); pol.position.set(14.5, 0, -L*(HW_LIMIT[secC(0.72)] === Infinity ? 0.28 : 0.72) + 18); pol.userData.parked = true; city.add(pol); patrols.push(pol);
   // border crossing
   if (cross){ const bz = -L/2; const gg = grp(0,bz,city);
     box(32,0.7,12,cm(0xf2f2f2),0,6.5,0,gg); box(32.2,0.9,12.2,M(0x1f4fa8),0,6,0,gg);
@@ -915,13 +930,19 @@ function buildHighway(from, to, kmv){
   camPos.set(5.5, 6, 40); player.visible = false; car.visible = true;
   $('#where').textContent = 'Dálnice → ' + CITIES[to].n;
 }
+const HW_LIMIT = {cz:130, sk:130, at:130, pl:140, de:Infinity, us:110, jp:100, ae:140};
+// speed rules for where the car is right now: {limit, rec} in km/h (rec = recommended speed on an unlimited German autobahn)
+function roadRule(){
+  if (world !== 'highway' || !trip) return {limit:50, rec:0};
+  const c = (trip.border && car.position.z < trip.border) ? trip.c2 : trip.c1; const lim = HW_LIMIT[c] || 130;
+  return lim === Infinity ? {limit:Infinity, rec:130, de:true} : {limit:lim, rec:0}; }
 function leaveCity(){ S.meets.forEach(m => { if (!m.state && m.city === S.city) m.state = 'cancel'; }); }
 function startTrip(to, drive){
   const d = kmBetween(S.city, to); S.stats.km += d; const need = d*0.1*CARS[S.car].eco;
   if (need > S.fuel){ const extra = Math.ceil((need - S.fuel)*1.6); if (!spend(extra)) return; S.fuel = 20; toast(`Cesta je dlouhá, po cestě tankuješ: −${fmt(extra)}`, '#6cb6ff'); }
   else S.fuel -= need;
   closeAll(); leaveCity();
-  if (drive) fadeDo('Najíždíš na dálnici → ' + CITIES[to].n, () => buildHighway(S.city, to, d), () => toast('Dodržuj rychlost 130 km/h, jsou tu radary!', '#ff6b6b'));
+  if (drive) fadeDo('Najíždíš na dálnici → ' + CITIES[to].n, () => buildHighway(S.city, to, d), () => { const r = roadRule(); toast(r.limit === Infinity ? 'Německá dálnice: bez omezení rychlosti, doporučeno 130 km/h.' : `Na dálnici je limit ${r.limit} km/h a jsou tu radary! Omezovač zapneš klávesou L.`, '#6cb6ff'); });
   else { passHours(d/85); arrive(to); }
 }
 function arrive(to, air){
@@ -947,7 +968,7 @@ const SHAPES = {
   ae:[[51.5,24.2],[52,23.9],[55.2,22.7],[55.8,24],[56,24.9],[56.4,26.3],[55.9,25.8],[55,25],[54,24.2],[52.6,24.2],[51.6,24.5]],
 };
 const SEA_EU = [[3,58],[3,53.3],[7,53.3],[8.5,53.6],[8.9,54],[8.6,54.9],[8.1,55.5],[8.6,57.1],[10.6,57.7],[10.9,56.4],[12.6,56],[12,54.9],[11,54],[12.5,54.4],[14.2,53.9],[16,54.3],[17.5,54.8],[18.6,54.4],[19.6,54.4],[22.8,54.4],[25,56],[25,58]];
-function openMap(fromHw){ mapFromHw = !!fromHw; mapSel = null; mapZoom = 1; mapPan = [0,0]; openPanel('#pMap'); renderMap(); }
+function openMap(fromHw, keepSel){ mapFromHw = !!fromHw; mapSel = keepSel || null; mapZoom = 1; mapPan = [0,0]; openPanel('#pMap'); renderMap(); }
 function mapProj(){ const reg = regionOf(S.city); const list = Object.values(CITIES).filter(c => COUNTRIES[c.c].reg === reg);
   const lat0 = list.reduce((a,c)=>a+c.lat,0)/list.length, k = Math.cos(lat0*Math.PI/180);
   const xs = list.map(c=>c.lon*k), ys = list.map(c=>-c.lat); const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
@@ -1032,7 +1053,8 @@ function renderMap(){
     const cross = c.c !== CITIES[S.city].c;
     I.innerHTML = `<div class="item"><div class="t">${c.n} · ${COUNTRIES[c.c].n}</div>
       <div class="d">${d} km · asi ${hrs < 1 ? Math.round(hrs*60) + ' min' : hrs.toFixed(1).replace('.',',') + ' h'} jízdy<br>Spotřebuješ ${need} % paliva (máš ${Math.round(S.fuel)} %)${cross ? '<br>Cesta vede přes státní hranici.' : ''}<br>${S.branches[c.id] ? 'Máš tu pobočku ✓' : 'Pobočka tu stojí ' + fmt(branchCost(c.id))}${c.air ? '<br>Město má letiště ✈' : ''}</div>
-      ${mapFromHw ? `<button class="btn" id="drv">Jet po dálnici (řídíš sám)</button><button class="btn alt" id="fst">Rychlá jízda (přeskočit cestu)</button>` : '<div class="d">Dojeď autem k DÁLNICI na kraji města.</div>'}</div>`;
+      ${mapFromHw ? `<button class="btn" id="drv">Jet po dálnici (řídíš sám)</button><button class="btn alt" id="fst">Rychlá jízda (přeskočit cestu)</button>` : `<div class="d">Na cestu do jiného města nebo země dojeď autem k DÁLNICI na kraji města.</div>${world === 'city' ? '<button class="btn" id="navHw">🧭 Navigovat k dálnici</button>' : ''}`}</div>`;
+    const nv = I.querySelector('#navHw'); if (nv) nv.onclick = () => { NAV.target = mapSel; NAV.on = true; closeAll(); toast(`Jeď k azurovému paprsku na kraji města. Tam vyjedeš na dálnici do: ${CITIES[mapSel].n}.`, '#2a9d8f'); };
     const dv = I.querySelector('#drv'); if (dv){ dv.onclick = () => startTrip(mapSel, true); I.querySelector('#fst').onclick = () => startTrip(mapSel, false); } }
   I.insertAdjacentHTML('afterbegin', `<div class="row"><button class="btn alt" id="zIn" aria-label="Přiblížit">+</button><button class="btn alt" id="zOut" aria-label="Oddálit">−</button><button class="btn alt" id="zHome">Najít mě</button></div>`);
   I.querySelector('#zIn').onclick = () => zoomMap(1.4); I.querySelector('#zOut').onclick = () => zoomMap(1/1.4);
@@ -1050,6 +1072,25 @@ $('#mapC').addEventListener('pointerup', e => { const d = mapDrag; mapDrag = nul
   const {list, pt} = mapProj(); let best = null, bd = 28; list.forEach(c => { const [x,y] = pt(c); const dd = Math.hypot(x-mx, y-my); if (dd < bd){ bd = dd; best = c; } });
   if (best && best.id !== S.city){ mapSel = best.id; renderMap(); } });
 
+// ---------- speed limiter: full throttle never goes over the chosen speed ----------
+function limiterKey(k){
+  S.lim = S.lim || {on:false, v:50};
+  if (k === 'l'){ S.lim.on = !S.lim.on;
+    if (S.lim.on){ const r = roadRule(); S.lim.v = r.limit === Infinity ? 130 : r.limit; }
+    toast(S.lim.on ? `Omezovač zapnutý: max ${S.lim.v} km/h. Klávesami + a − ho změníš.` : 'Omezovač vypnutý.', '#6cb6ff'); return; }
+  if (!S.lim.on){ S.lim.on = true; }
+  S.lim.v = clamp(S.lim.v + ((k === '+' || k === '=') ? 10 : -10), 20, 300);
+  toast(`Omezovač: max ${S.lim.v} km/h`, '#6cb6ff'); }
+
+// navigation beacon to the highway exit
+const NAV = {on:false, target:null};
+const navBeacon = new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,90,16,1,true), new THREE.MeshBasicMaterial({color:0x2ad4ff, transparent:true, opacity:.4, side:THREE.DoubleSide, depthWrite:false, fog:false}));
+navBeacon.visible = false; scene.add(navBeacon);
+function updateNav(){ const hz = NAV.on && world === 'city' && mode === 'city' ? zones.find(z => z.id === 'highway') : null;
+  navBeacon.visible = !!hz; if (!hz) return; navBeacon.position.set(hz.x, 45, hz.z); navBeacon.material.opacity = 0.3 + Math.sin(performance.now()/180)*0.12;
+  const px = P.inCar ? car.position.x : P.x, pz = P.inCar ? car.position.z : P.z;
+  if (P.inCar && !uiOpen && Math.hypot(px - hz.x, pz - hz.z) < 6){ NAV.on = false; openMap(true, NAV.target); } }
+
 // ---------- police ----------
 function flashRadar(){ sfx('flash'); const f = $('#flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); }
 function policeStop(kmh, limit){
@@ -1063,7 +1104,7 @@ function policeStop(kmh, limit){
         else b.querySelector('.bubble').textContent = 'Omluva se cení, ale pokuta platí. Šťastnou cestu.'; b.querySelector('#sorry').disabled = true; }; }); }
 function checkPolice(dt){
   policeCD -= dt; if (!P.inCar) return;
-  const kmh = Math.abs(P.speed)*4.5, limit = world === 'highway' ? 130 : 50;
+  const kmh = Math.abs(P.speed)*4.5, limit = roadRule().limit;
   for (const r of radars){ r.cd -= dt;
     if (r.cd <= 0 && Math.hypot(r.x - car.position.x, r.z - car.position.z) < 10 && kmh > limit + 4){ r.cd = 8; flashRadar();
       const fine = 40 + Math.round(kmh - limit)*5; S.money -= Math.min(S.money, fine); S.rep = Math.max(0, S.rep - 1);
@@ -1217,10 +1258,10 @@ addEventListener('keydown', e => { const k = e.key.toLowerCase();
   if (uiOpen){ if (k==='escape' || (k==='p' && paused) || (k==='t' && !$('#pPhone').hidden)) closeAll(); return; }
   if ((k==='p' || k==='escape') && running){ pauseGame(); return; }
   if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
-  keys[k] = true; if (k==='e' && !e.repeat) interact(); if (k==='f' && !e.repeat) toggleCar(); if (k==='m' && !e.repeat && running) openMap(false); if (k==='t' && !e.repeat && running) openPhone(); if (k==='h' && !e.repeat && running) horn(); });
+  keys[k] = true; if (k==='e' && !e.repeat) interact(); if (k==='f' && !e.repeat) toggleCar(); if (k==='m' && !e.repeat && running) openMap(false); if (running && !e.repeat && (k==='l' || k==='+' || k==='=' || k==='-' || k==='_')) limiterKey(k); if (k==='t' && !e.repeat && running) openPhone(); if (k==='h' && !e.repeat && running) horn(); });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 document.querySelectorAll('#touch button').forEach(b => { const k = b.dataset.k;
-  b.addEventListener('pointerdown', e => { e.preventDefault(); if (uiOpen) return; keys[k] = true; if (k==='e') interact(); if (k==='f') toggleCar(); if (k==='m' && running) openMap(false); if (k==='t' && running) openPhone(); if (k==='h' && running) horn(); });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); if (uiOpen) return; keys[k] = true; if (k==='e') interact(); if (k==='f') toggleCar(); if (k==='m' && running) openMap(false); if (running && (k==='l' || k==='+' || k==='-')) limiterKey(k); if (k==='t' && running) openPhone(); if (k==='h' && running) horn(); });
   for (const ev of ['pointerup','pointerleave','pointercancel']) b.addEventListener(ev, () => keys[k] = false); });
 let drag = null;
 canvas.addEventListener('pointerdown', e => { drag = {x:e.clientX, yaw:P.camYaw}; });
@@ -1284,7 +1325,7 @@ function openZone(id){
   if (id==='booth'){ openWorkshop('car'); return; }
   if (id==='airport'){ openPanel('#pTravel'); renderFlights(); return; }
   if (id==='partner'){ renderPartnerVisit(); return; }
-  if (id==='highway'){ if (!P.inCar){ toast('Na dálnici musíš autem. Nasedni do auta (F).', '#2a9d8f'); return; } openMap(true); return; }
+  if (id==='highway'){ if (!P.inCar){ toast('Na dálnici musíš autem. Nasedni do auta (F).', '#2a9d8f'); return; } const sel = NAV.on ? NAV.target : null; NAV.on = false; openMap(true, sel); return; }
   if (id==='hotel') { generic('Hotel', `<p>Pokoj na noc stojí ${fmt(200)}. Vyspíš se a ráno budeš plný energie.</p><button class="btn" id="sl">Vyspat se</button>`, b => b.querySelector('#sl').onclick = () => { if (spend(200)) { closeAll(); sleep(); } }); return; }
   if (id==='food') return renderFood();
   if (id==='cars') return renderCars();
@@ -1544,7 +1585,9 @@ function updateHud(){
   $('#hRep').textContent = Math.round(S.rep) + ' ★';
   const m = upcoming(); $('#hMeet').textContent = m ? `${hh(m.h)} · ${MEET_PLACES[m.loc].split(' ')[0]}` : 'žádná dnes';
   const sc = $('#hSpeedChip'); sc.hidden = !P.inCar || mode !== 'city';
-  if (P.inCar){ const kmh = Math.round(Math.abs(P.speed)*4.5), lim = world==='highway' ? 130 : 50; $('#hSpeed').textContent = kmh + ' km/h'; $('#hLimit').textContent = 'Limit ' + lim + (S.nitroKit ? ' · Nitro ' + Math.round(S.nitro) + ' %' : ''); sc.classList.toggle('over', kmh > lim + 4); }
+  if (P.inCar){ const kmh = Math.round(Math.abs(P.speed)*4.5), rr = roadRule(), lim = rr.limit; $('#hSpeed').textContent = kmh + ' km/h';
+    $('#hLimit').textContent = (lim === Infinity ? 'Bez limitu · dopor. 130' : 'Limit ' + lim) + (S.lim && S.lim.on ? ' · Omezovač ' + S.lim.v : '') + (S.nitroKit ? ' · Nitro ' + Math.round(S.nitro) + ' %' : '');
+    sc.classList.toggle('over', lim !== Infinity && kmh > lim + 4); }
   $('#hWx').textContent = `${(WEATHERS[S.weather]||WEATHERS.jasno).i} ${S.temp} °C`; $('#hSeason').textContent = SEASONS[season()];
   $('#energy i').style.width = S.energy+'%'; $('#hunger i').style.width = S.hunger+'%'; $('#health i').style.width = S.health+'%'; $('#fuel i').style.width = S.fuel+'%';
 }
@@ -1858,7 +1901,7 @@ function tickExtras(dt){
   extraT += dt; if (extraT > 1){ extraT = 0; checkQuests(); renderTracker(); checkLevel(); }
 }
 function animateExtras(dt, t){
-  updateWeather(dt, t); updateDog(dt); updateOnline(dt); moreAnimate(dt, t); maxAnimate(dt, t); if (running) updateJob(dt);
+  updateWeather(dt, t); updateDog(dt); updateOnline(dt); moreAnimate(dt, t); maxAnimate(dt, t); updateNav(); if (running) updateJob(dt);
   if (actx && engGain){ const on = S.sound && running && (P.inCar || P.inHeli) && mode === 'city' && !uiOpen && !paused;
     engGain.gain.setTargetAtTime(on ? 0.03 + Math.abs(P.speed)*0.001 : 0, actx.currentTime, 0.1);
     engOsc.frequency.setTargetAtTime(38 + Math.abs(P.speed)*3.2, actx.currentTime, 0.1);
@@ -2520,6 +2563,7 @@ function update(dt){
   } else if (P.inCar){
     const C = CARS[S.car]; nitroActive = !!S.nitroKit && key('n') && S.nitro > 1 && fwd > 0 && S.fuel > 0;
     let max = C.speed * (key('shift')?1.2:1) * (nitroActive ? 1.65 : 1); if (S.fuel <= 0) max = 3;
+    if (S.lim && S.lim.on) max = Math.min(max, S.lim.v/4.5);
     const target = (fwd - back*0.5) * max;
     const grip = S.weather==='snih' ? 0.5 : S.weather==='dest' ? 0.8 : 1;
     P.speed = lerp(P.speed, target, dt * (target===0 ? 1.2 : 1.6) * grip * (nitroActive ? 2.3 : 1));
@@ -2535,7 +2579,7 @@ function update(dt){
     car.rotation.z = lerp(car.rotation.z, -steer*3, 0.1);
     P.x = car.position.x; P.z = car.position.z; player.visible = false;
     if (world === 'highway' && trip){
-      if (trip.border && !trip.crossed && car.position.z < trip.border){ trip.crossed = true; toast('Překročil jsi hranici: ' + COUNTRIES[CITIES[trip.to].c].n + '!', COUNTRIES[CITIES[trip.to].c].col); }
+      if (trip.border && !trip.crossed && car.position.z < trip.border){ trip.crossed = true; toast('Překročil jsi hranici: ' + COUNTRIES[CITIES[trip.to].c].n + '! ' + (roadRule().limit === Infinity ? 'Tady je dálnice bez omezení (doporučeno 130).' : 'Limit je tu ' + roadRule().limit + ' km/h.'), COUNTRIES[CITIES[trip.to].c].col); }
       if (!trip.arriving && car.position.z < -trip.L + 10){ trip.arriving = true; arrive(trip.to); } }
   } else {
     player.visible = true;

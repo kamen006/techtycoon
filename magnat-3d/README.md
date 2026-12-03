@@ -14,6 +14,7 @@ Otevři `index.html` v prohlížeči (potřebuje internet kvůli knihovně three
 - **T** – mobil (úkoly, burza, tým, reklama, zakázky…)
 - **H** – klakson
 - **N** – nitro (když ho máš)
+- **L** – omezovač rychlosti, **+ / −** – změna o 10 km/h
 - **Mezerník / C** – vrtulník výš / níž
 - **myš** – táhni = rozhlížení
 
@@ -22,7 +23,7 @@ Otevři `index.html` v prohlížeči (potřebuje internet kvůli knihovně three
 - více hráčů (účtů) – každý má svou uloženou hru, vybírá se na úvodní obrazovce
 
 - 36 měst: všechna krajská města Česka, Německo, Slovensko, Rakousko, Polsko, USA, Japonsko a Emiráty
-- dálnice mezi městy, hraniční přechody, letiště
+- dálnice mezi městy, hraniční přechody, letiště; německá dálnice bez omezení (doporučeno 130), jinde limity podle země
 - radary a policie (limit 50 km/h ve městě, 130 km/h na dálnici)
 - domov, dílna a kancelář, do kterých se dá vejít
 - schůzky s klienty a vyjednávání o ceně
