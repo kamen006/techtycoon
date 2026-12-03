@@ -1451,12 +1451,12 @@ const TOPICS = () => { const t = ['chce koupit součástky z tvé dílny', 'chce
   if (S.prod.ev) t.push('chce 300 elektroaut pro taxislužbu');
   if (S.prod.sat) t.push('chce internet ze satelitů pro celou zemi');
   return t; };
-function genMeetings(force){
+function genMeetings(force, quiet){
   if (!force && S.meetDay === S.day) return; S.meetDay = S.day;
   const C = COUNTRIES[S.country]; const places = zones.filter(z => MEET_PLACES[z.id]).map(z => z.id);
   if (!places.length) return;
-  const n = 1 + (Math.random() < 0.55 ? 1 : 0) + (S.rep > 70 && Math.random()<0.5 ? 1 : 0);
-  let h0 = Math.max(Math.ceil(hourNow()) + 1, 9);
+  const n = S.day === 1 ? 1 : 1 + (Math.random() < 0.55 ? 1 : 0) + (S.rep > 70 && Math.random()<0.5 ? 1 : 0);
+  let h0 = Math.max(Math.ceil(hourNow()) + (S.day === 1 ? 6 : 1), S.day === 1 ? 15 : 9);
   for (let i=0;i<n;i++){ const h = h0 + Math.floor(Math.random()*2); if (h > 19) break; h0 = h + 3;
     const base = Math.round(Math.max(350 + S.day*60, income()*(0.5 + Math.random()*0.5)) / 10) * 10;
     S.meets.push({ id: Date.now()+i, day:S.day, h, loc: pick(places), who: pick(C.people), firm: pick(C.firms), topic: pick(TOPICS()), country:S.country, city:S.city,
@@ -1464,7 +1464,7 @@ function genMeetings(force){
       hint: (Math.random()-0.5) });
   }
   if (S.meets.length > 40) S.meets = S.meets.slice(-40);
-  const next = upcoming(); if (next) toast(`Nová schůzka: ${hh(next.h)} · ${MEET_PLACES[next.loc]} (${next.who})`, '#f5c04a');
+  const next = upcoming(); if (next && !quiet) toast(`Nová schůzka: ${hh(next.h)} · ${MEET_PLACES[next.loc]} (${next.who})`, '#f5c04a');
 }
 const upcoming = () => S.meets.filter(m => !m.state && m.day === S.day && m.city === S.city).sort((a,b)=>a.h-b.h)[0];
 function activeMeeting(){ const m = upcoming(); if (!m) return null; const h = hourNow(); return (h >= m.h - 1 && h <= m.h + 2) ? m : null; }
@@ -2499,10 +2499,11 @@ $('#accList').addEventListener('click', e => { const b = e.target.closest('butto
 function startGame(){ $('#intro').hidden = true; buildCity(); buildInteriors(); spawnCar(false); placePlayerStart();
   if (S.city !== HOME_CITY){ const hz = zones.find(z => z.id==='hotel') || zones[0]; P.x = hz.x; P.z = hz.z + 4; car.position.set(hz.x + 6, 0, hz.z + 4); }
   if (!WEATHERS[S.weather]) rollWeather(); applySettings(); S.lastH = null; lastLevel = null;
-  genMeetings(); updateHud(); running = true;
-  toast(`Vítej, ${S.name}! Zajdi do DÍLNY vydělat první peníze.`, '#ff9b42');
-  setTimeout(()=>toast('Pak v KANCELÁŘI u počítače vyvin první telefon.', '#4fe3b0'), 4500);
-  setTimeout(()=>toast('Nezapomeň na schůzky! Čas a místo vidíš nahoře.', '#f5c04a'), 9000); }
+  genMeetings(false, true); updateHud(); running = true;
+  const isNew = S.day === 1 && !Object.keys(S.quests).length;
+  toast(isNew ? `Vítej, ${S.name}! Zajdi do DÍLNY vydělat první peníze.` : `Vítej zpátky, ${S.name}!`, '#ff9b42');
+  if (isNew) setTimeout(() => { if (running) toast('Až budeš mít peníze, v KANCELÁŘI u počítače vyvin první telefon.', '#2a9d8f'); }, 9000);
+  setTimeout(() => { const m = running && upcoming(); if (m) toast(`📅 Dnes v ${hh(m.h)} máš schůzku: ${MEET_PLACES[m.loc]} (${m.who}). Čas a místo vidíš nahoře.`, '#f5c04a'); }, isNew ? 30000 : 6000); }
 renderAccounts();
 $('#startBtn').onclick = () => { initAudio(); S = fresh(); S.name = $('#inName').value.trim() || 'Podnikatel'; S.co = $('#inCo').value.trim() || 'Jablko';
   profileId = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,5); startGame(); save(); };
