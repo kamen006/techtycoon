@@ -14,6 +14,7 @@ Otevři `index.html` v prohlížeči (potřebuje internet kvůli knihovně three
 - **T** – mobil (úkoly, burza, tým, reklama, zakázky…)
 - **H** – klakson
 - **N** – nitro (když ho máš)
+- **V** – pohled z kabiny řidiče
 - **K** – fotoaparát (fotky se ukládají do Galerie v mobilu)
 - herní ovladač (Xbox / PlayStation) taky funguje
 - **L** – omezovač rychlosti, **+ / −** – změna o 10 km/h
@@ -38,6 +39,7 @@ Otevři `index.html` v prohlížeči (potřebuje internet kvůli knihovně three
 - úrovně a XP (od Začátečníka po Legendu), ohňostroje, mraky, záře světel v noci a hudba na pozadí
 - sídla partnerů: Originál Studio v Los Angeles, Volta Motors v Berlíně a NOVA Space v Miami – spojení se domlouvá osobně
 - Vánoce v prosinci: stromy se světýlky, sníh a adventní kalendář v mobilu
+- lunapark s ruským kolem a kolotočem, kupování domů s nájmem (Reality), honička za zlodějem, sněhuláci
 - jezero s lodí a pokladem na ostrůvku, požáry k uhašení, holubi v parcích, akvárium doma, tramvaje
 - fotbal v parku, rybaření u jezírka, souboj o trh s konkurencí Hruška Inc.
 - zlaté mince po ulicích, pouliční závody s branami, nitro, vrtulník a šatník (oblek a čepice)

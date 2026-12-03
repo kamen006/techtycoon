@@ -219,7 +219,7 @@ body.photo #photoUI{display:flex}
 <div id="where">Česko</div>
 <canvas id="minimap" width="320" height="320"></canvas>
 <div id="prompt" hidden></div>
-<div id="help"><kbd>W A S D</kbd> chůze / jízda · <kbd>Shift</kbd> rychleji · <kbd>E</kbd> vstoupit / použít · <kbd>F</kbd> auto · <kbd>M</kbd> mapa · <kbd>T</kbd> mobil · <kbd>H</kbd> klakson · <kbd>N</kbd> nitro · <kbd>L</kbd> omezovač, <kbd>+ −</kbd> změna · <kbd>K</kbd> foto · <kbd>P</kbd> pauza · <kbd>myš</kbd> táhni = rozhlížení</div>
+<div id="help"><kbd>W A S D</kbd> chůze / jízda · <kbd>Shift</kbd> rychleji · <kbd>E</kbd> vstoupit / použít · <kbd>F</kbd> auto · <kbd>M</kbd> mapa · <kbd>T</kbd> mobil · <kbd>H</kbd> klakson · <kbd>N</kbd> nitro · <kbd>L</kbd> omezovač, <kbd>+ −</kbd> změna · <kbd>K</kbd> foto · <kbd>V</kbd> pohled z kabiny · <kbd>P</kbd> pauza · <kbd>myš</kbd> táhni = rozhlížení</div>
 <div id="toasts"></div>
 <div id="photoUI"><button class="btn" id="photoShot" style="font-size:17px">📸 Vyfotit</button><button class="btn alt" id="photoExit">✕ Konec</button><div id="photoMsg"></div></div>
 <div id="flash"></div>
@@ -231,7 +231,7 @@ body.photo #photoUI{display:flex}
     <span></span><button data-k="w">▲</button><span></span>
     <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
   </div>
-  <div class="acts"><button data-k="k" aria-label="Fotoaparát">📸</button><button data-k="l">L</button><button data-k="-">−</button><button data-k="+">+</button><button data-k="n">N</button><button data-k=" " aria-label="Výš">⤒</button><button data-k="c" aria-label="Níž">⤓</button><button data-k="t">📱</button><button data-k="h">📯</button><button data-k="m">M</button><button data-k="f">F</button><button data-k="e">E</button></div>
+  <div class="acts"><button data-k="v" aria-label="Pohled z kabiny">🎥</button><button data-k="k" aria-label="Fotoaparát">📸</button><button data-k="l">L</button><button data-k="-">−</button><button data-k="+">+</button><button data-k="n">N</button><button data-k=" " aria-label="Výš">⤒</button><button data-k="c" aria-label="Níž">⤓</button><button data-k="t">📱</button><button data-k="h">📯</button><button data-k="m">M</button><button data-k="f">F</button><button data-k="e">E</button></div>
 </div>
 
 <div id="intro">
@@ -434,7 +434,7 @@ function income(){
   if (S.ev && S.ev.until >= S.day) m *= S.ev.mult;
   m *= 0.8 + S.rep/250;
   m *= shareMult();
-  return base * m;
+  return base * m + estateRent();
 }
 const prodCost = p => p.cost * Math.pow(1.9, S.prod[p.id]||0) * Math.pow(0.9, Math.min(S.protos,5));
 const factoryCost = () => 6000 * Math.pow(3.2, S.factory);
@@ -809,7 +809,7 @@ function updatePeds(dt){
 function buildCity(){
   if (city){ scene.remove(city); }
   city = new THREE.Group(); scene.add(city); colliders = []; zones = []; windowMats = []; dynamic = []; flags = []; mills = []; rocket = null; radars = []; patrols = [];
-  world = 'city'; trip = null; mapBlocks = [];
+  world = 'city'; trip = null; mapBlocks = []; LUNA = null;
   const CI = CITIES[S.city]; S.country = CI.c; N = CI.size; EXT = (N+0.5)*CELL;
   const C = COUNTRIES[S.country]; seed = 7; for (const ch of S.city) seed = (seed*31 + ch.charCodeAt(0)) % 2147483646 + 1;
   ground.material.color.setHex(C.ground);
@@ -822,8 +822,9 @@ function buildCity(){
   const cz = S.city === HOME_CITY;
   const special = cz ? {
     '0,0':'office','1,0':'workshop','-1,0':'home','0,1':'food','1,1':'cars','2,0':'hospital','-2,0':'fuel','0,-1':'cafe','-1,-1':'bank',
-    '1,-1':'townhall','2,-1':'school','-2,1':'market','0,2':'police','-1,2':'cinema','2,1':'factory' }
+    '1,-1':'townhall','2,-1':'school','-2,1':'market','0,2':'police','-1,2':'cinema','2,1':'factory','-2,-1':'luna' }
     : { '0,0':'branch','-1,0':'hotel','0,1':'food','1,0':'hospital','-1,-1':'fuel','0,-1':'cafe','1,-1':'bank','-1,1':'market','1,1':'police','2,-1':'townhall','-2,1':'cinema' };
+  if (!cz && CI.size >= 3) special['2,1'] = 'luna';
   if (cz && S.partners.nova) special[`${-N},${-N}`] = 'rocket';
   if (CI.air) special[`${N},${N}`] = 'airport';
   special[`${-N},${N}`] = 'landmark';
@@ -838,6 +839,7 @@ function buildCity(){
       const Z = (id,t,c) => zone(id,t,x,front,c);
       if (sp==='office'){ buildHQ(x,z-3,city); Z('office','KANCELÁŘ','#4fe3b0'); }
       if (sp==='workshop'){ buildWorkshopExt(x,z-4,city); Z('workshop','DÍLNA','#ff9b42'); }
+      if (sp==='luna'){ buildLunapark(x, z, city); zone('luna', 'LUNAPARK', x, front, '#ff8fb1'); }
       if (sp==='factory'){ buildFactoryExt(x,z-4,city); Z('factory','TOVÁRNA','#6cb6ff'); }
       if (sp==='home'){ buildHomeExt(x,z-4,city); Z('home','DOMOV','#c79bff'); }
       if (sp==='food'){ buildRestaurant(x,z-4,city); Z('food','RESTAURACE','#ff6b6b'); }
@@ -1288,10 +1290,10 @@ addEventListener('keydown', e => { const k = e.key.toLowerCase();
   if (PHOTO.on && (k==='escape' || k==='k')){ photoToggle(); return; }
   if ((k==='p' || k==='escape') && running){ pauseGame(); return; }
   if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
-  keys[k] = true; if (k==='e' && !e.repeat) interact(); if (k==='f' && !e.repeat) toggleCar(); if (k==='m' && !e.repeat && running) openMap(false); if (running && !e.repeat && (k==='l' || k==='+' || k==='=' || k==='-' || k==='_')) limiterKey(k); if (k==='t' && !e.repeat && running) openPhone(); if (k==='k' && !e.repeat && running) photoToggle(); if (k==='h' && !e.repeat && running) horn(); });
+  keys[k] = true; if (k==='e' && !e.repeat) interact(); if (k==='f' && !e.repeat) toggleCar(); if (k==='m' && !e.repeat && running) openMap(false); if (running && !e.repeat && (k==='l' || k==='+' || k==='=' || k==='-' || k==='_')) limiterKey(k); if (k==='t' && !e.repeat && running) openPhone(); if (k==='k' && !e.repeat && running) photoToggle(); if (k==='v' && !e.repeat && running) toggleCockpit(); if (k==='h' && !e.repeat && running) horn(); });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 document.querySelectorAll('#touch button').forEach(b => { const k = b.dataset.k;
-  b.addEventListener('pointerdown', e => { e.preventDefault(); if (uiOpen) return; keys[k] = true; if (k==='e') interact(); if (k==='f') toggleCar(); if (k==='m' && running) openMap(false); if (running && (k==='l' || k==='+' || k==='-')) limiterKey(k); if (k==='t' && running) openPhone(); if (k==='k' && running) photoToggle(); if (k==='h' && running) horn(); });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); if (uiOpen) return; keys[k] = true; if (k==='e') interact(); if (k==='f') toggleCar(); if (k==='m' && running) openMap(false); if (running && (k==='l' || k==='+' || k==='-')) limiterKey(k); if (k==='t' && running) openPhone(); if (k==='k' && running) photoToggle(); if (k==='v' && running) toggleCockpit(); if (k==='h' && running) horn(); });
   for (const ev of ['pointerup','pointerleave','pointercancel']) b.addEventListener(ev, () => keys[k] = false); });
 let drag = null;
 canvas.addEventListener('pointerdown', e => { drag = {x:e.clientX, yaw:P.camYaw}; });
@@ -1314,7 +1316,7 @@ const actZones = () => mode==='city' ? zones : INT[mode].zones;
 const actCols = () => mode==='city' ? colliders : INT[mode].col;
 function nearZone(){ if (P.inHeli || P.inBoat) return null; const px = P.inCar ? car.position.x : P.x, pz = P.inCar ? car.position.z : P.z;
   return actZones().find(z => Math.hypot(z.x-px, z.z-pz) < z.r); }
-function interact(){ const z = nearZone(); if (!z) return; openZone(z.id); }
+function interact(){ const z = nearZone(); if (!z){ if (canSnowman()) buildSnowman(); return; } openZone(z.id); }
 function collide(x,z,r){ for (const c of actCols()){ if (x > c.minX-r && x < c.maxX+r && z > c.minZ-r && z < c.maxZ+r) return true; }
   if (mode === 'city' && world === 'city' && inLake(x, z, -r) && !onDock(x, z)) return true;
   if (mode !== 'city' || world !== 'city') return false; const lim = EXT + 330; return Math.abs(x)>lim || Math.abs(z)>lim; }
@@ -1362,6 +1364,7 @@ function openZone(id){
   if (id==='partner'){ renderPartnerVisit(); return; }
   if (id==='fish'){ renderFishing(); return; }
   if (id==='harbor'){ renderHarbor(); return; }
+  if (id==='luna'){ renderLuna(); return; }
   if (id==='fire'){ renderFireFight(); return; }
   if (id==='highway'){ if (!P.inCar){ toast('Na dálnici musíš autem. Nasedni do auta (F).', '#2a9d8f'); return; } const sel = NAV.on ? NAV.target : null; NAV.on = false; openMap(true, sel); return; }
   if (id==='hotel') { generic('Hotel', `<p>Pokoj na noc stojí ${fmt(400)}. Vyspíš se a ráno budeš plný energie.</p><button class="btn" id="sl">Vyspat se</button>`, b => b.querySelector('#sl').onclick = () => { if (spend(400)) { closeAll(); sleep(); } }); return; }
@@ -1646,7 +1649,8 @@ function drawMinimap(){ const W = mm.width; mg.clearRect(0,0,W,W);
   mg.fillStyle = '#2a2d33'; for(let i=-N;i<=N+1;i++){ const p = tx((i-0.5)*CELL); mg.fillRect(p-ROAD*s/2, tx(-EXT-ROAD/2), ROAD*s, (2*EXT+ROAD)*s); mg.fillRect(tx(-EXT-ROAD/2), p-ROAD*s/2, (2*EXT+ROAD)*s, ROAD*s); }
   mg.fillRect(tx(EXT), tx(-CELL/2)-ROAD*s/2, 95*s, ROAD*s);
   const BC = {bld:'#6b7480', park:'#4f9a45', sp:'#8a96a6', air:'#9aa7b6', land:'#c9a27e'};
-  mapBlocks.forEach(b => { mg.fillStyle = BC[b.t]; mg.fillRect(tx(b.x-BLOCK/2)+1, tx(b.z-BLOCK/2)+1, BLOCK*s-2, BLOCK*s-2); });
+  mapBlocks.forEach(b => { mg.fillStyle = BC[b.t]; mg.fillRect(tx(b.x-BLOCK/2)+1, tx(b.z-BLOCK/2)+1, BLOCK*s-2, BLOCK*s-2); if (b.owned){ mg.strokeStyle = '#4fe3b0'; mg.lineWidth = 2.5; mg.strokeRect(tx(b.x-BLOCK/2)+2, tx(b.z-BLOCK/2)+2, BLOCK*s-4, BLOCK*s-4); } });
+  if (CHASE){ mg.fillStyle = Math.sin(performance.now()/100) > 0 ? '#c79bff' : '#ffffff'; mg.beginPath(); mg.arc(tx(CHASE.th.position.x), tx(CHASE.th.position.z), 7, 0, 7); mg.fill(); }
   coinMeshes.forEach(c => { mg.fillStyle = '#ffd34d'; mg.beginPath(); mg.arc(tx(c.position.x), tx(c.position.z), 2.6, 0, 7); mg.fill(); });
   if (S.heli && helipad && world === 'city'){ mg.fillStyle = '#f5c04a'; mg.font = 'bold 13px Manrope, sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText('H', tx(helipad.userData.x), tx(helipad.userData.z)); }
   if (P.inHeli){ mg.strokeStyle = '#f5c04a'; mg.lineWidth = 2; mg.beginPath(); mg.arc(tx(heli.position.x), tx(heli.position.z), 9, 0, 7); mg.stroke(); }
@@ -1816,6 +1820,7 @@ function onNewDay(){
   if (pay){ if (S.money >= pay) S.money -= pay; else { S.staff = {}; msg('Tým', 'Neměl jsi na výplaty, a tak všichni zaměstnanci odešli.'); toast('Neměl jsi na výplaty! Zaměstnanci odešli.', '#ff6b6b'); } }
   if (S.staff.eng) S.protos = Math.min(30, S.protos + S.staff.eng);
   if (S.staff.cook){ S.hunger = 0; }
+  if (S.day > 3 && Math.random() < 0.25) setTimeout(() => { if (running && world === 'city' && !CHASE && !job && !race) startChase(true); }, 25000);
   if (myPower() && marketShare() < 0.4) setTimeout(() => toast(`🥊 Hruška Inc. ti bere zákazníky! Tvůj podíl na trhu je jen ${Math.round(marketShare()*100)} %. Vyviň novou verzi výrobku.`, '#ff9b42'), 2600);
   if (isXmas() && S.advent && S.advent.opened.length < 24) setTimeout(() => toast('🎄 V mobilu tě čeká nové okénko adventního kalendáře!', '#f3d36b'), 4000);
   if (S.day > 2 && Math.random() < 0.4){ const [from, text] = pick(EVENTS)(); msg(from, text); setTimeout(() => toast('📰 ' + text, '#6cb6ff'), 1500); }
@@ -1847,6 +1852,10 @@ const QUESTS = [
   {id:'nitro',  n:'Turbo', d:'Kup v autosalonu nitro.', p:()=>[S.nitroKit?1:0,1], r:1500},
   {id:'race',   n:'Závodník', d:'Vyhraj pouliční závod (mobil → Závody).', p:()=>[S.racesWon||0,1], r:2000},
   {id:'heli',   n:'Pilot', d:'Kup si vrtulník v autosalonu.', p:()=>[S.heli?1:0,1], r:10000},
+  {id:'luna',   n:'Výhled', d:'Svez se v lunaparku na ruském kole nebo kolotoči.', p:()=>[S.rides||0,1], r:200},
+  {id:'estate', n:'Realitní magnát', d:'Kup 3 domy (mobil → Reality). Vydělávají nájem.', p:()=>[estateCount(),3], r:10000},
+  {id:'chase',  n:'Detektiv', d:'Chyť zloděje v honičce (mobil → Zakázky).', p:()=>[S.caught||0,1], r:1500},
+  {id:'snow',   n:'Sněhulák', d:'Když sněží, postav v parku sněhuláka (E).', p:()=>[S.snowTotal||0,1], r:200},
   {id:'boat',   n:'Kapitán', d:'Projeď se lodí po jezeře za městem (přístav).', p:()=>[S.boatRides||0,1], r:500},
   {id:'treasure', n:'Hledač pokladů', d:'Doplouvej lodí k ostrůvku a najdi poklad.', p:()=>[S.treasures||0,1], r:1000},
   {id:'fire',   n:'Hrdina', d:'Uhas požár ve městě.', p:()=>[S.firesOut||0,1], r:1500},
@@ -1900,7 +1909,7 @@ function billboard(x, z, map, parent){ const g = grp(x, z, parent);
   const back = face.clone(); back.rotation.y = Math.PI; back.position.z = -0.22; g.add(back); }
 function cityExtras(){
   if (running) S.stats.cities[S.city] = 1;
-  job = null; jobOffers = []; moreCity(); megaCity(); LAKE = null; waterCity();
+  job = null; jobOffers = []; moreCity(); megaCity(); LAKE = null; waterCity(); funCity();
   if (S.bill[S.city]){ const map = billboardTex(); const cand = mapBlocks.filter(b => b.t === 'bld');
     for (let i=0; i<Math.min(4, cand.length); i++){ const b = cand[(i*7 + 3) % cand.length]; billboard(b.x + (i%2 ? 7 : -7), b.z + BLOCK/2 - 1.3, map, city); } }
 }
@@ -1950,7 +1959,7 @@ function tickExtras(dt){
   extraT += dt; if (extraT > 1){ extraT = 0; checkQuests(); renderTracker(); checkLevel(); }
 }
 function animateExtras(dt, t){
-  updateWeather(dt, t); updateDog(dt); updateOnline(dt); moreAnimate(dt, t); maxAnimate(dt, t); updateNav(); megaAnimate(dt, t); waterAnimate(dt, t); if (running) updateJob(dt);
+  updateWeather(dt, t); updateDog(dt); updateOnline(dt); moreAnimate(dt, t); maxAnimate(dt, t); updateNav(); megaAnimate(dt, t); waterAnimate(dt, t); funAnimate(dt, t); if (running) updateJob(dt);
   if (actx && engGain){ const on = S.sound && running && (P.inCar || P.inHeli || P.inBoat) && mode === 'city' && !uiOpen && !paused;
     engGain.gain.setTargetAtTime(on ? 0.03 + Math.abs(P.speed)*0.001 : 0, actx.currentTime, 0.1);
     engOsc.frequency.setTargetAtTime(38 + Math.abs(P.speed)*3.2, actx.currentTime, 0.1);
@@ -2829,11 +2838,142 @@ function waterAnimate(dt, t){ updateFire(dt, t); updatePigeons(dt, t); updateAqu
   if (LAKE && LAKE.buoys) LAKE.buoys.forEach(b => b.position.y = 0.4 + Math.sin(t*1.5 + b.userData.ph)*0.12);
   if (boat && !P.inBoat) boat.position.y = Math.sin(t*1.2)*0.06; }
 
+// ================= FUN: amusement park, real estate, thief chase, cockpit view, snowmen =================
+// ---------- amusement park ----------
+let LUNA = null; const RIDE = {on:false, t:0, dur:18, kind:''};
+function buildLunapark(x, z, p){
+  const g = grp(x, z, p); const R = 13;
+  box(36, 0.25, 36, cm(0xc9a27e), 0, 0.35, 0, g);
+  // Ferris wheel
+  const wx = -6, wy = R + 2.5;
+  for (const sz of [-1.6, 1.6]){ const l1 = box(0.5, wy + 1, 0.5, cm(0xdfe6ee), wx - 4, wy/2, sz, g); l1.rotation.z = -0.28; const l2 = box(0.5, wy + 1, 0.5, cm(0xdfe6ee), wx + 4, wy/2, sz, g); l2.rotation.z = 0.28; }
+  const wheel = new THREE.Group(); wheel.position.set(wx, wy, 0); g.add(wheel);
+  const rimM = M(0xf4f6f8, {metalness:.5}); for (const sz of [-1.3, 1.3]){ const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.22, 8, 48), rimM); rim.position.z = sz; wheel.add(rim); }
+  const lightM = new THREE.MeshStandardMaterial({color:0xffd34d, emissive:0xffb020, emissiveIntensity:1.2});
+  const cabins = []; const cabCols = [0xe63946, 0x2a9d8f, 0xf5c04a, 0x6cb6ff, 0xc79bff];
+  for (let i=0;i<12;i++){ const a = i/12*Math.PI*2; const sp = box(0.18, R, 0.18, rimM, Math.cos(a)*R/2, Math.sin(a)*R/2, 0, wheel); sp.rotation.z = a - Math.PI/2;
+    const bulb = new THREE.Mesh(gk('bulb', () => new THREE.SphereGeometry(0.28, 8, 6)), lightM); bulb.position.set(Math.cos(a)*R, Math.sin(a)*R, 1.5); wheel.add(bulb);
+    const cab = new THREE.Group(); cab.position.set(Math.cos(a)*R, Math.sin(a)*R, 0); wheel.add(cab);
+    box(1.8, 1.5, 1.8, M(cabCols[i%cabCols.length]), 0, -1.3, 0, cab); box(1.9, 0.15, 1.9, cm(0xffffff), 0, -0.45, 0, cab); box(0.1, 0.8, 0.1, cm(0x8a9099), 0, -0.3, 0, cab);
+    cabins.push(cab); }
+  // carousel
+  const car2 = new THREE.Group(); car2.position.set(9, 0.5, 6); g.add(car2);
+  cyl(6, 6, 0.5, M(0xf2e8d0), 0, 0.25, 0, car2, 32); cyl(0.4, 0.4, 5, M(0xf5c04a, {metalness:.7}), 0, 2.8, 0, car2, 12);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(6.6, 2.4, 24), M(0xe63946)); roof.position.y = 6.2; car2.add(roof);
+  for (let i=0;i<8;i++){ const a = i/8*Math.PI*2, hx = Math.cos(a)*4.4, hz = Math.sin(a)*4.4; box(0.1, 4.6, 0.1, M(0xf5c04a, {metalness:.7}), hx, 2.7, hz, car2);
+    const horse = grp(hx, hz, car2); horse.position.y = 1.6; horse.rotation.y = -a; box(0.4, 0.7, 1.5, cm(i%2 ? 0xffffff : 0x8a5a2b), 0, 0, 0, horse); box(0.35, 0.8, 0.4, cm(i%2 ? 0xffffff : 0x8a5a2b), 0, 0.45, -0.75, horse); horse.userData.ph = i; }
+  const sb = new THREE.Group(); g.add(sb); sb.position.set(9, 0, -10); box(3, 2.6, 2, cm(0xff8fb1), 0, 1.3, 0, sb); box(3.4, 0.3, 2.4, cm(0xffffff), 0, 2.75, 0, sb);
+  sign('LUNAPARK', '#ff8fb1', 0, 32, 0, g, 14);
+  addCollider(x + wx, z, 12, 5); addCollider(x + 9, z + 6, 13, 13); addCollider(x + 9, z - 10, 3, 2);
+  LUNA = {g, wheel, cabins, car2, lightM, x, z, wx, wy};
+}
+function updateLuna(dt, t){
+  if (!LUNA) return; LUNA.wheel.rotation.z += dt*0.12; LUNA.cabins.forEach(c => c.rotation.z = -LUNA.wheel.rotation.z);
+  LUNA.car2.rotation.y += dt*0.6; LUNA.car2.children.forEach(h => { if (h.userData.ph != null) h.position.y = 1.6 + Math.sin(t*3 + h.userData.ph)*0.35; });
+  LUNA.lightM.emissiveIntensity = 0.6 + night()*1.4 + Math.sin(t*4)*0.2;
+}
+function renderLuna(){
+  generic('Lunapark', `<p>Ruské kolo, kolotoč a cukrová vata!</p>
+    <div class="grid"><div class="item"><div class="t">🎡 Ruské kolo</div><div class="d">Vyvezeš se vysoko nad město. Krásný výhled! Energie +15.</div><button class="btn" id="lRide">Jet · $40</button></div>
+    <div class="item"><div class="t">🎠 Kolotoč</div><div class="d">Točí se dokola. Energie +8, pověst +1.</div><button class="btn alt" id="lCar">Jet · $20</button></div>
+    <div class="item"><div class="t">🍭 Cukrová vata</div><div class="d">Sladká! Hlad −15 %.</div><button class="btn alt" id="lCandy">Koupit · $10</button></div></div>`,
+    b => { b.querySelector('#lRide').onclick = () => { if (spend(40)){ closeAll(); RIDE.on = true; RIDE.t = 0; RIDE.kind = 'wheel'; S.rides = (S.rides||0) + 1; toast('🎡 Jedeš na ruském kole! Užij si výhled.', '#ff8fb1'); } };
+      b.querySelector('#lCar').onclick = () => { if (spend(20)){ closeAll(); RIDE.on = true; RIDE.t = 0; RIDE.kind = 'carousel'; RIDE.dur = 10; S.rides = (S.rides||0) + 1; } };
+      b.querySelector('#lCandy').onclick = () => { if (spend(10)){ S.hunger = Math.max(0, S.hunger - 15); toast('Mňam, cukrová vata!'); } }; }); }
+function rideCamera(dt){
+  RIDE.t += dt; const L = LUNA; if (!L){ RIDE.on = false; return; }
+  if (RIDE.kind === 'wheel'){ RIDE.dur = 18; const a = -Math.PI/2 + (RIDE.t/RIDE.dur)*Math.PI*2; const r = 13;
+    const cx = L.x + L.wx + Math.cos(a)*r, cy = L.wy + Math.sin(a)*r - 0.6, cz = L.z;
+    camera.position.set(cx, cy, cz + 2.6); camera.lookAt(cx + Math.sin(RIDE.t*0.3)*50, cy - 8, cz + 70); }
+  else { const a = RIDE.t*0.6; const cx = L.x + 9 + Math.cos(a)*4.4, cz = L.z + 6 + Math.sin(a)*4.4; camera.position.set(cx, 3.6, cz); camera.lookAt(cx - Math.sin(a)*10, 3, cz + Math.cos(a)*10); }
+  if (RIDE.t >= RIDE.dur){ RIDE.on = false; S.energy = Math.min(100, S.energy + (RIDE.kind === 'wheel' ? 15 : 8)); if (RIDE.kind !== 'wheel') S.rep = Math.min(100, S.rep + 1); RIDE.dur = 18;
+    toast(RIDE.kind === 'wheel' ? 'To byl výhled! Energie +15' : 'Hezky ses svezl! Energie +8', '#ff8fb1'); camPos.copy(camera.position); }
+}
+
+// ---------- real estate ----------
+const bkey = b => b.x + ',' + b.z;
+function estatePrice(b){ const d = Math.hypot(b.x, b.z); return Math.round((90000 + CITIES[S.city].size*30000) * (1.6 - Math.min(0.9, d/(EXT*1.4))) * (COUNTRIES[S.country].reg === 'eu' ? 1 : 1.6) / 1000) * 1000; }
+function estateRent(){ let r = 0; Object.values(S.estate || {}).forEach(c => Object.values(c).forEach(v => r += v.rent)); return r; }
+function estateCount(){ return Object.values(S.estate || {}).reduce((a, c) => a + Object.keys(c).length, 0); }
+function estateApp(){
+  if (world !== 'city') return phHead('Reality') + '<div class="d">Domy se dají kupovat jen ve městě.</div>';
+  const own = (S.estate || {})[S.city] || {};
+  const list = mapBlocks.filter(b => b.t === 'bld').sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).slice(0, 10);
+  return phHead('Reality') + `<div class="widget"><div class="d">Nájem ze všech tvých domů</div><b style="font-size:26px;color:var(--gold)">${fmt(estateRent())} / den</b><div class="d">Vlastníš ${estateCount()} domů. Tvoje domy mají na rohu vlajku firmy.</div></div>` +
+    list.map(b => { const k = bkey(b), mine = own[k], pr = estatePrice(b), rent = Math.round(pr*0.03);
+      return `<div class="mini ${mine ? 'done' : ''}"><div class="row2"><b>Dům ${STREETS[(Math.abs(b.x*7 + b.z*3)/54|0) % STREETS.length]} ${(Math.abs(b.x + b.z)/54|0) + 1}</b><span class="d">${Math.round(Math.hypot(b.x, b.z))} m od centra</span></div>
+        <div class="row2"><span class="d">Nájem ${fmt(rent)} / den</span>${mine ? '<b style="color:var(--mint)">Tvůj ✓</b>' : `<button class="btn sm" data-act="estate" data-v="${k}">Koupit · ${fmt(pr)}</button>`}</div></div>`; }).join(''); }
+function buyEstate(k){ const b = mapBlocks.find(q => bkey(q) === k); if (!b) return; const pr = estatePrice(b);
+  if (!spend(pr)) return; S.estate = S.estate || {}; S.estate[S.city] = S.estate[S.city] || {}; S.estate[S.city][k] = {price:pr, rent:Math.round(pr*0.03)};
+  estateFlag(b); toast(`🏢 Koupil jsi dům! Nájem ${fmt(Math.round(pr*0.03))} každý den.`, '#4fe3b0'); }
+function estateFlag(b){ const g = grp(b.x + BLOCK/2 - 2.5, b.z + BLOCK/2 - 2.5, city); box(0.2, 9, 0.2, cm(0xdddddd), 0, 4.5, 0, g);
+  const fl = box(3, 1.8, 0.06, M(0x4fe3b0, {emissive:0x4fe3b0, emissiveIntensity:.35}), 1.5, 8, 0, g); flags.push(fl); b.owned = true; }
+
+// ---------- thief chase ----------
+let CHASE = null;
+const chaseBeacon = new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,90,16,1,true), new THREE.MeshBasicMaterial({color:0xc79bff, transparent:true, opacity:.45, side:THREE.DoubleSide, depthWrite:false, fog:false}));
+chaseBeacon.visible = false; scene.add(chaseBeacon);
+function startChase(fromEvent){
+  if (CHASE || job || race || world !== 'city'){ if (!fromEvent) toast('Teď to nejde, nejdřív dokonči, co děláš.', '#ff9b42'); return; }
+  const X = raceStops(); const px = P.inCar ? car.position.x : P.x, pz = P.inCar ? car.position.z : P.z;
+  let ix = (Math.random()*X.length)|0, iz = (Math.random()*X.length)|0;
+  for (let k=0;k<20 && Math.hypot(X[ix]-px, X[iz]-pz) < 60;k++){ ix = (Math.random()*X.length)|0; iz = (Math.random()*X.length)|0; }
+  const th = makeCar(2, '#22262c'); th.position.set(X[ix], 0, X[iz]); city.add(th);
+  const lb = label('ZLODĚJ', '#c79bff'); lb.scale.set(5, 1.25, 1); city.add(lb);
+  CHASE = {th, lb, ix, iz, tx:X[ix], tz:X[iz], ax:Math.random() < 0.5, t:100, v:Math.min(30, CARS[S.car].speed*0.82)};
+  sfx('siren'); toast(fromEvent ? '🚨 Zloděj ukradl prototyp z dílny! Dohoň jeho černé auto (fialový paprsek)!' : '🚨 Honička začala! Dohoň černé auto zloděje (fialový paprsek).', '#c79bff');
+}
+function chaseNext(){ const X = raceStops(), c = CHASE;
+  for (let k=0;k<12;k++){ c.ax = Math.random() < 0.6 ? !c.ax : c.ax; const step = Math.random() < 0.5 ? -1 : 1; const ni = (c.ax ? c.ix : c.iz) + step;
+    if (ni >= 0 && ni < X.length){ if (c.ax) c.ix = ni; else c.iz = ni; break; } }
+  c.tx = X[c.ix]; c.tz = X[c.iz]; }
+function endChase(won){ if (!CHASE) return; if (CHASE.th.parent) CHASE.th.parent.remove(CHASE.th); if (CHASE.lb.parent) CHASE.lb.parent.remove(CHASE.lb); chaseBeacon.visible = false;
+  if (won){ const v = Math.round(800*(1 + S.day*0.1)); S.money += v; S.protos += 2; S.rep = Math.min(100, S.rep + 3); S.caught = (S.caught||0) + 1; fireworks(3); sfx('quest'); toast(`🚓 Chytil jsi zloděje! Prototyp je zpátky. +${fmt(v)}, 2 prototypy, pověst +3`, '#4fe3b0'); }
+  else toast('Zloděj ujel. Příště buď rychlejší (zkus nitro)!', '#ff6b6b');
+  CHASE = null; }
+function updateChase(dt){
+  if (!CHASE) return; if (world !== 'city'){ CHASE = null; chaseBeacon.visible = false; return; }
+  if (mode !== 'city') return; const c = CHASE, th = c.th;
+  c.t -= dt; if (c.t <= 0){ endChase(false); return; }
+  const dx = c.tx - th.position.x, dz = c.tz - th.position.z, d = Math.hypot(dx, dz), stv = c.v*dt;
+  if (d <= stv){ th.position.x = c.tx; th.position.z = c.tz; chaseNext(); } else { th.position.x += dx/d*stv; th.position.z += dz/d*stv; th.rotation.y = Math.atan2(-dx, -dz); }
+  th.userData.wheels.forEach(w => w.rotation.x -= c.v*dt/0.42); c.lb.position.set(th.position.x, 3.8, th.position.z);
+  chaseBeacon.visible = true; chaseBeacon.position.set(th.position.x, 45, th.position.z);
+  if (P.inCar && Math.hypot(car.position.x - th.position.x, car.position.z - th.position.z) < 6.5){ endChase(true); return; }
+  const chip = $('#hJobChip'); chip.hidden = false; $('#hJob').textContent = `Honička · ${Math.floor(c.t/60)}:${String(Math.floor(c.t%60)).padStart(2,'0')}`; chip.classList.toggle('over', c.t < 20);
+}
+
+// ---------- cockpit view ----------
+function cockpitCamera(){ const a = car.rotation.y, fx = -Math.sin(a), fz = -Math.cos(a);
+  camera.position.set(car.position.x + fx*0.2 - Math.cos(a)*0.35, 1.55, car.position.z + fz*0.2 + Math.sin(a)*0.35);
+  camera.lookAt(car.position.x + fx*30, 1.2, car.position.z + fz*30); camPos.copy(camera.position); }
+function toggleCockpit(){ if (!P.inCar){ toast('Pohled z kabiny jde jen v autě.', '#9fb0c8'); return; } S.camFP = !S.camFP; toast(S.camFP ? '🎥 Pohled z kabiny řidiče (V = zpět)' : '🎥 Pohled zezadu', '#9fb0c8'); }
+
+// ---------- snowmen ----------
+function inParkBlock(x, z){ return mapBlocks.find(b => b.t === 'park' && Math.abs(x - b.x) < BLOCK/2 - 1 && Math.abs(z - b.z) < BLOCK/2 - 1); }
+const canSnowman = () => mode === 'city' && world === 'city' && !P.inCar && !P.inBoat && !P.inHeli && S.weather === 'snih' && !!inParkBlock(P.x, P.z);
+function snowmanMesh(x, z){ const g = grp(x, z, city); const w = M(0xffffff, {roughness:.9});
+  [[0.9, 0.9], [0.65, 2.1], [0.45, 3.0]].forEach(([r, y]) => { const s2 = new THREE.Mesh(gk('sn'+r, () => new THREE.SphereGeometry(r, 16, 12)), w); s2.position.y = y; s2.castShadow = true; g.add(s2); });
+  const nose = new THREE.Mesh(gk('snn', () => new THREE.ConeGeometry(0.08, 0.4, 8)), cm(0xff7a1a)); nose.rotation.x = -Math.PI/2; nose.position.set(0, 3.0, -0.5); g.add(nose);
+  for (const ex of [-0.15, 0.15]){ const e = new THREE.Mesh(gk('sne', () => new THREE.SphereGeometry(0.05, 6, 4)), cm(0x111111)); e.position.set(ex, 3.12, -0.4); g.add(e); }
+  cyl(0.32, 0.32, 0.45, cm(0x111111), 0, 3.55, 0, g, 12); cyl(0.5, 0.5, 0.05, cm(0x111111), 0, 3.35, 0, g, 16);
+  for (const sx of [-1, 1]){ const arm = box(0.06, 0.06, 1.1, cm(0x6b4a2f), sx*0.85, 2.2, 0, g); arm.rotation.y = Math.PI/2; arm.rotation.z = sx*0.5; }
+  return g; }
+function buildSnowman(){ S.snowmen = S.snowmen || {}; const list = S.snowmen[S.city] = S.snowmen[S.city] || [];
+  if (list.length >= 6){ toast('V tomhle městě už stojí dost sněhuláků (6).', '#9fb0c8'); return; }
+  const x = P.x - Math.sin(P.rot)*1.8, z = P.z - Math.cos(P.rot)*1.8; list.push([x, z]); snowmanMesh(x, z); S.snowTotal = (S.snowTotal||0) + 1; sfx('quest'); toast('☃️ Postavil jsi sněhuláka!', '#ffffff'); }
+
+// ---------- hooks ----------
+function funCity(){ CHASE = null; chaseBeacon.visible = false; RIDE.on = false; if (world !== 'city') return;
+  Object.keys((S.estate || {})[S.city] || {}).forEach(k => { const b = mapBlocks.find(q => bkey(q) === k); if (b) estateFlag(b); });
+  if ((S.snowmen || {})[S.city] && (season() === 3 || isXmas())) S.snowmen[S.city].forEach(([x, z]) => snowmanMesh(x, z)); }
+function funAnimate(dt, t){ updateLuna(dt, t); if (running && !paused) updateChase(dt); }
+
 // ---------- phone ----------
 const APPS = [
   {id:'quests', n:'Úkoly', i:'🏆', c:'#c9972b'}, {id:'stocks', n:'Burza', i:'📈', c:'#1f7a6e'}, {id:'team', n:'Tým', i:'👥', c:'#2d6cb5'}, {id:'ads', n:'Reklama', i:'📣', c:'#c2447a'},
   {id:'jobs', n:'Zakázky', i:'📦', c:'#c96a1e'}, {id:'cal', n:'Kalendář', i:'📅', c:'#b8323c'}, {id:'msgs', n:'Zprávy', i:'💬', c:'#2a9d6f'}, {id:'bank', n:'Banka', i:'🏦', c:'#8a6d1c'},
-  {id:'map', n:'Mapa', i:'🗺', c:'#3a5f8a'}, {id:'online', n:'Kamarád', i:'🌐', c:'#7b3fb5'}, {id:'race', n:'Závody', i:'🏁', c:'#a8323a'}, {id:'advent', n:'Advent', i:'🎄', c:'#a8323a'}, {id:'market', n:'Trh', i:'🥊', c:'#8a6d1c'}, {id:'gallery', n:'Galerie', i:'🖼', c:'#2d6cb5'}, {id:'wardrobe', n:'Šatník', i:'👔', c:'#3d6b4f'}, {id:'stats', n:'Statistiky', i:'📊', c:'#5b4fa8'}, {id:'settings', n:'Nastavení', i:'⚙', c:'#4b5563'},
+  {id:'map', n:'Mapa', i:'🗺', c:'#3a5f8a'}, {id:'online', n:'Kamarád', i:'🌐', c:'#7b3fb5'}, {id:'race', n:'Závody', i:'🏁', c:'#a8323a'}, {id:'advent', n:'Advent', i:'🎄', c:'#a8323a'}, {id:'market', n:'Trh', i:'🥊', c:'#8a6d1c'}, {id:'estate', n:'Reality', i:'🏢', c:'#4b6584'}, {id:'gallery', n:'Galerie', i:'🖼', c:'#2d6cb5'}, {id:'wardrobe', n:'Šatník', i:'👔', c:'#3d6b4f'}, {id:'stats', n:'Statistiky', i:'📊', c:'#5b4fa8'}, {id:'settings', n:'Nastavení', i:'⚙', c:'#4b5563'},
 ];
 let phApp = 'home';
 function openPhone(){ if (!running) return; if (uiOpen) closeAll(); openPanel('#pPhone'); phApp = 'home'; renderPhone(); sfx('click'); }
@@ -2866,7 +3006,7 @@ function renderPhone(){
     if (world !== 'city') h += '<div class="d">Zakázky jsou jen ve městě.</div>';
     else h += '<div class="d">Vozíš balíky a lidi po městě. Když to stihneš rychle, dostaneš bonus.</div>' + jobOffers.map((o,i) => `<div class="mini"><div class="row2"><b>${o.type==='taxi' ? '🚕 Taxi' : '📦 Balík'}</b><b style="color:var(--gold)">${fmt(o.reward)}</b></div>
       <div class="d">${o.type==='taxi' ? `Vyzvedni ${o.who} a odvez ho na adresu ${o.street}.` : `Doruč balík na adresu ${o.street}.`} Na to máš ${o.time} s.</div><button class="btn sm" data-act="job" data-v="${i}" ${job ? 'disabled' : ''}>Přijmout</button></div>`).join('')
-      + '<button class="btn alt sm" data-act="refreshJobs">Nové nabídky</button>'; }
+      + '<button class="btn alt sm" data-act="refreshJobs">Nové nabídky</button>' + `<div class="mini"><b>🚓 Honička</b><div class="d">Chyť zloděje v černém autě, než ujede. Potřebuješ auto.</div><button class="btn sm" data-act="chase" ${CHASE ? 'disabled' : ''}>Začít honičku</button></div>`; }
   if (phApp === 'cal'){ const list = S.meets.filter(m => m.day >= S.day && !m.state);
     h = phHead('Kalendář') + (list.length ? list.map(m => `<div class="mini"><div class="row2"><b>${hh(m.h)}</b><span class="d">${(CITIES[m.city]||{}).n || ''}</span></div><div>${MEET_PLACES[m.loc]}</div><div class="d">${m.who} (${m.firm}): ${m.topic}</div></div>`).join('') : '<div class="d">Dnes už nemáš žádné schůzky. Nové přibudou ráno.</div>'); }
   if (phApp === 'msgs'){ h = phHead('Zprávy') + (S.msgs.length ? S.msgs.slice().reverse().map(m => `<div class="mini"><div class="row2"><b>${m.from}</b><span class="d">den ${m.d}</span></div><div class="d" style="color:var(--fg)">${m.text}</div></div>`).join('') : '<div class="d">Žádné zprávy.</div>'); }
@@ -2891,6 +3031,7 @@ function renderPhone(){
   if (phApp === 'advent') h = adventApp();
   if (phApp === 'market') h = marketApp();
   if (phApp === 'gallery') h = galleryApp();
+  if (phApp === 'estate') h = estateApp();
   const keepChat = $('#chatIn') ? $('#chatIn').value : '', keepCode = $('#codeIn') ? $('#codeIn').value : '';
   sc.innerHTML = h;
   if ($('#chatIn')) $('#chatIn').value = keepChat; if ($('#codeIn')) $('#codeIn').value = keepCode;
@@ -2918,6 +3059,8 @@ function phoneAct(act, v){
   if (act === 'lowq'){ S.lowq = !S.lowq; applySettings(); }
   if (act === 'race'){ closeAll(); startRace(); return; }
   if (act === 'photo'){ closeAll(); showPhoto(+v); return; }
+  if (act === 'estate'){ buyEstate(v); }
+  if (act === 'chase'){ closeAll(); startChase(false); return; }
   if (act === 'advent'){ const A = S.advent || (S.advent = {opened:[], last:0}); const n = +v;
     if (A.last !== S.day && n === A.opened.length + 1){ A.opened.push(n); A.last = S.day; const txt = adventReward(n); sfx('quest'); toast(`🎄 Okénko ${n}: ${txt}`, '#f3d36b'); msg('Advent', `Okénko ${n}: ${txt}`); } }
   if (act === 'raceQuit'){ endRace(false, 'Vzdal jsi závod.'); }
@@ -3005,7 +3148,8 @@ function frame(now){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - lastT)/1000); lastT = now;
   pollPad(dt);
-  if (running && !uiOpen && !PHOTO.on) update(dt);
+  if (running && !uiOpen && !PHOTO.on && !RIDE.on) update(dt);
+  if (running && RIDE.on && !uiOpen) rideCamera(dt);
   if (running && PHOTO.on) photoCamera();
   else if (running && !paused) { S.money += income()*dt/DAY_LEN; }
   if (running && !paused) tickExtras(dt);
@@ -3076,6 +3220,7 @@ function update(dt){
     const dist = P.inBoat ? 13 : P.inHeli ? 17 : P.inCar ? 13 + Math.abs(P.speed)*0.12 : 10, hgt = P.inHeli ? heli.position.y + 7 : P.inCar ? 6 : 5.5;
     camPos.lerp(V.set(tgt.x + Math.sin(yaw)*dist, hgt, tgt.z + Math.cos(yaw)*dist), 1 - Math.pow(0.002, dt));
     camera.position.copy(camPos); camLook.lerp(V.set(tgt.x, P.inHeli ? heli.position.y + 1.5 : 2.6, tgt.z), 0.25); camera.lookAt(camLook);
+    if (P.inCar && S.camFP) cockpitCamera();
   }
   // prompt
   const z = nearZone(); const pr = $('#prompt'); const am = activeMeeting();
@@ -3086,6 +3231,7 @@ function update(dt){
   else if (mode==='city' && P.inHeli){ pr.hidden = false; pr.innerHTML = `<kbd>F</kbd>Přistát · <kbd>Mezerník</kbd> výš · <kbd>C</kbd> níž`; }
   else if (mode==='city' && !P.inCar && S.heli && heli.visible && heli.position.y < 0.5 && Math.hypot(heli.position.x-P.x, heli.position.z-P.z) < 5.5){ pr.hidden = false; pr.innerHTML = `<kbd>F</kbd>Nastoupit do vrtulníku`; }
   else if (mode==='city' && !P.inCar && Math.hypot(car.position.x-P.x, car.position.z-P.z) < 4.5){ pr.hidden = false; pr.innerHTML = `<kbd>F</kbd>Nasednout do auta`; }
+  else if (canSnowman()){ pr.hidden = false; pr.innerHTML = `<kbd>E</kbd>Postavit sněhuláka`; }
   else pr.hidden = true;
   saveT += dt; if (saveT > 8){ saveT = 0; save(); }
   mmT += dt; if (mmT > 0.066){ mmT = 0; drawMinimap(); }
