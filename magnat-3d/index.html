@@ -251,7 +251,7 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
     </div>
     <div id="wsMach" hidden><div class="grid" id="machines"></div></div>
     <div id="wsCar" hidden>
-      <p class="d">Vyber barvu a nalakuj své auto. Jedno lakování stojí $50.</p>
+      <p class="d">Vyber barvu a nalakuj své auto. Jedno lakování stojí $100.</p>
       <div class="swatches" id="carSwatches" style="max-width:none;margin-top:10px"></div>
       <label for="carCustom" style="margin-top:12px">Vlastní barva<input type="color" id="carCustom" value="#c0392b"></label>
     </div>
@@ -334,13 +334,15 @@ const PARTNERS = [
   {id:'land',  n:'Celá země',       d:'Koupíš celou zemi. Budeš vládce a příjem se ztrojnásobí.',             cost:60000000, req:'nova'},
 ];
 const CARS = [
-  {n:'Stará káraba', price:0,      speed:20, w:2.0, l:3.8, h:1.0, eco:1},
-  {n:'Sedan Kometa', price:12000,  speed:30, w:2.1, l:4.4, h:1.0, eco:0.9},
-  {n:'Sport GT',     price:140000, speed:44, w:2.2, l:4.6, h:0.8, eco:1.3},
-  {n:'Volta V',      price:300000, speed:56, w:2.2, l:4.8, h:0.9, eco:0.4, partner:'volta'},
-  {n:'NOVA Jet-auto',price:3000000,speed:80, w:2.3, l:5.2, h:0.8, eco:0.5, partner:'nova'},
+  {n:'Stará káraba', price:0,      speed:33.4, w:2.0, l:3.8, h:1.0, eco:1},
+  {n:'Sedan Kometa', price:30000,  speed:40, w:2.1, l:4.4, h:1.0, eco:0.9},
+  {n:'Sport GT',     price:350000, speed:53, w:2.2, l:4.6, h:0.8, eco:1.3},
+  {n:'Volta V',      price:750000, speed:62, w:2.2, l:4.8, h:0.9, eco:0.4, partner:'volta'},
+  {n:'NOVA Jet-auto',price:7500000,speed:86, w:2.3, l:5.2, h:0.8, eco:0.5, partner:'nova'},
 ];
-const HOMES = [{n:'Malý byt',price:0},{n:'Rodinný dům',price:40000},{n:'Vila s bazénem',price:500000},{n:'Palác',price:8000000}];
+const HOMES = [{n:'Malý byt',price:0},{n:'Rodinný dům',price:80000},{n:'Vila s bazénem',price:1000000},{n:'Palác',price:16000000}];
+// everything costs about twice as much
+PRODUCTS.forEach(p => p.cost *= 2); PARTNERS.forEach(p => p.cost *= 2);
 const COUNTRIES = {
   cz:{n:'Česko', reg:'eu', branch:8000, col:'#ff6b6b', ground:0x4c7a36, cols:['#e2d2b4','#d4b48c','#efe4cf','#c8936a','#bfc6cc'], h:[8,22],  roof:true, tree:0x2f6b2a, sky:[0x3d7fd0,0xcfe3f5],
       people:['pan Novák','paní Dvořáková','pan Svoboda','paní Černá','pan Procházka','paní Veselá'], firms:['Kolo s.r.o.','MegaMarket','Pražská banka','Brněnské strojírny','TechCZ']},
@@ -381,7 +383,7 @@ function kmBetween(a,b){ const A = CITIES[a], B = CITIES[b], R = 6371, r = Math.
   const dLat = (B.lat-A.lat)*r, dLon = (B.lon-A.lon)*r;
   const h = Math.sin(dLat/2)**2 + Math.cos(A.lat*r)*Math.cos(B.lat*r)*Math.sin(dLon/2)**2;
   return Math.round(2*R*Math.asin(Math.sqrt(h)) * 1.25); }
-const branchCost = id => Math.round(COUNTRIES[CITIES[id].c].branch * CITIES[id].size / 3 / 100) * 100;
+const branchCost = id => Math.round(COUNTRIES[CITIES[id].c].branch * 2 * CITIES[id].size / 3 / 100) * 100;
 const MEET_PLACES = {office:'Kancelář (tvoje firma)', cafe:'Kavárna', bank:'Banka', townhall:'Radnice', hotel:'Hotel'};
 
 const STOCKS = [ {s:'KOLO', n:'Kolo s.r.o.', p:12, v:0.03}, {s:'MEGA', n:'MegaMarket', p:45, v:0.02}, {s:'VOLT', n:'Volta Motors', p:120, v:0.045},
@@ -410,9 +412,9 @@ function income(){
   return base * m;
 }
 const prodCost = p => p.cost * Math.pow(1.9, S.prod[p.id]||0) * Math.pow(0.9, Math.min(S.protos,5));
-const factoryCost = () => 3000 * Math.pow(3.2, S.factory);
-const toolsCost = () => 1500 * Math.pow(4, S.tools);
-const SCHOOL = [{n:'Kurz vyjednávání I', c:500},{n:'Kurz vyjednávání II', c:6000},{n:'Kurz vyjednávání III', c:60000},{n:'MBA pro šéfy', c:600000}];
+const factoryCost = () => 6000 * Math.pow(3.2, S.factory);
+const toolsCost = () => 3000 * Math.pow(4, S.tools);
+const SCHOOL = [{n:'Kurz vyjednávání I', c:1000},{n:'Kurz vyjednávání II', c:12000},{n:'Kurz vyjednávání III', c:120000},{n:'MBA pro šéfy', c:1200000}];
 function spend(x){ if (S.money < x){ toast('Nemáš dost peněz. Chybí ' + fmt(x - S.money), '#ff6b6b'); return false; } S.money -= x; return true; }
 
 // ================= three.js setup =================
@@ -940,7 +942,7 @@ function roadRule(){
 function leaveCity(){ S.meets.forEach(m => { if (!m.state && m.city === S.city) m.state = 'cancel'; }); }
 function startTrip(to, drive){
   const d = kmBetween(S.city, to); S.stats.km += d; const need = d*0.1*CARS[S.car].eco;
-  if (need > S.fuel){ const extra = Math.ceil((need - S.fuel)*1.6); if (!spend(extra)) return; S.fuel = 20; toast(`Cesta je dlouhá, po cestě tankuješ: −${fmt(extra)}`, '#6cb6ff'); }
+  if (need > S.fuel){ const extra = Math.ceil((need - S.fuel)*3.2); if (!spend(extra)) return; S.fuel = 20; toast(`Cesta je dlouhá, po cestě tankuješ: −${fmt(extra)}`, '#6cb6ff'); }
   else S.fuel -= need;
   closeAll(); leaveCity();
   if (drive) fadeDo('Najíždíš na dálnici → ' + CITIES[to].n, () => buildHighway(S.city, to, d), () => { const r = roadRule(); toast(r.limit === Infinity ? 'Německá dálnice: bez omezení rychlosti, doporučeno 130 km/h.' : `Na dálnici je limit ${r.limit} km/h a jsou tu radary! Omezovač zapneš klávesou L.`, '#6cb6ff'); });
@@ -1330,7 +1332,7 @@ function openZone(id){
   if (id==='airport'){ openPanel('#pTravel'); renderFlights(); return; }
   if (id==='partner'){ renderPartnerVisit(); return; }
   if (id==='highway'){ if (!P.inCar){ toast('Na dálnici musíš autem. Nasedni do auta (F).', '#2a9d8f'); return; } const sel = NAV.on ? NAV.target : null; NAV.on = false; openMap(true, sel); return; }
-  if (id==='hotel') { generic('Hotel', `<p>Pokoj na noc stojí ${fmt(200)}. Vyspíš se a ráno budeš plný energie.</p><button class="btn" id="sl">Vyspat se</button>`, b => b.querySelector('#sl').onclick = () => { if (spend(200)) { closeAll(); sleep(); } }); return; }
+  if (id==='hotel') { generic('Hotel', `<p>Pokoj na noc stojí ${fmt(400)}. Vyspíš se a ráno budeš plný energie.</p><button class="btn" id="sl">Vyspat se</button>`, b => b.querySelector('#sl').onclick = () => { if (spend(400)) { closeAll(); sleep(); } }); return; }
   if (id==='food') return renderFood();
   if (id==='cars') return renderCars();
   if (id==='branch') return renderBranch();
@@ -1339,11 +1341,11 @@ function openZone(id){
   if (id==='market') return renderMarket();
   if (id==='bank') return renderBank();
   if (id==='school') return renderSchool();
-  if (id==='cafe') return generic('Kavárna', `<p>Voní tu káva. Tady se často konají obchodní schůzky.</p><div class="row"><button class="btn" id="cf">Espresso · $6</button><button class="btn alt" id="ck">Dort · $9</button></div>`,
-    b => { b.querySelector('#cf').onclick = () => { if (spend(6)){ S.energy = Math.min(100,S.energy+20); toast('Káva! +20 energie'); } };
-           b.querySelector('#ck').onclick = () => { if (spend(9)){ S.hunger = Math.max(0,S.hunger-25); toast('Mňam, dort.'); } }; });
-  if (id==='cinema') return generic('Kino', `<p>Dnes hrají film „Robot z garáže“. Lístek stojí $15 a film trvá 2 hodiny.</p><button class="btn" id="mv">Jít na film</button>`,
-    b => b.querySelector('#mv').onclick = () => { if (spend(15)){ passHours(2); S.energy = Math.min(100,S.energy+20); S.rep = Math.min(100,S.rep+1); toast('Skvělý film! +20 energie'); closeAll(); } });
+  if (id==='cafe') return generic('Kavárna', `<p>Voní tu káva. Tady se často konají obchodní schůzky.</p><div class="row"><button class="btn" id="cf">Espresso · $12</button><button class="btn alt" id="ck">Dort · $18</button></div>`,
+    b => { b.querySelector('#cf').onclick = () => { if (spend(12)){ S.energy = Math.min(100,S.energy+20); toast('Káva! +20 energie'); } };
+           b.querySelector('#ck').onclick = () => { if (spend(18)){ S.hunger = Math.max(0,S.hunger-25); toast('Mňam, dort.'); } }; });
+  if (id==='cinema') return generic('Kino', `<p>Dnes hrají film „Robot z garáže“. Lístek stojí $30 a film trvá 2 hodiny.</p><button class="btn" id="mv">Jít na film</button>`,
+    b => b.querySelector('#mv').onclick = () => { if (spend(30)){ passHours(2); S.energy = Math.min(100,S.energy+20); S.rep = Math.min(100,S.rep+1); toast('Skvělý film! +20 energie'); closeAll(); } });
   if (id==='townhall') return generic('Radnice', `<p>Starosta tě zdraví. ${S.partners.land ? 'Teď jsi ale vládce celé země ty!' : 'Pokud budeš dost bohatý, můžeš jednou koupit celou zemi.'}</p>
     <div class="stat"><span>Obyvatel ve městě <b>${(peds.length*1830).toLocaleString('cs-CZ')}</b></span><span>Tvoje pověst <b>${Math.round(S.rep)}/100</b></span><span>Uzavřených obchodů <b>${S.deals}</b></span></div>`);
   if (id==='rocket') return generic('NOVA Space', `<p>Raketa je natankovaná. Odpal nese satelit tvé firmy a přinese ${fmt(income()*0.5)}.</p><button class="btn" id="go">Odpálit raketu</button>`,
@@ -1388,7 +1390,7 @@ function renderOffice(){
 }
 function rebuildKeepPos(){ buildCity(); city.visible = mode==='city'; }
 
-function renderFood(){ const menu = [['Párek v rohlíku',8,25],['Svíčková',25,60],['Sushi menu',60,80],['Degustační menu',400,100]];
+function renderFood(){ const menu = [['Párek v rohlíku',16,25],['Svíčková',50,60],['Sushi menu',120,80],['Degustační menu',800,100]];
   generic('Restaurace', '<div class="grid">' + menu.map((m,i)=>`<div class="item"><div class="t">${m[0]}</div><div class="d">Zažene hlad o ${m[2]} %.</div><button class="btn" data-i="${i}">Sníst · ${fmt(m[1])}</button></div>`).join('') + '</div>',
     b => b.querySelectorAll('[data-i]').forEach(x => x.onclick = () => { const m = menu[+x.dataset.i]; if (spend(m[1])) { S.hunger = Math.max(0, S.hunger - m[2]); S.energy = Math.min(100, S.energy + 5); toast('Mňam! ' + m[0]); } })); }
 function renderCars(){ generic('Autosalon', '<div class="grid">' + CARS.map((c,i)=>{ const own = S.carsOwned[i]; const lock = c.partner && !S.partners[c.partner];
@@ -1401,23 +1403,23 @@ function renderBranch(){ const CI = CITIES[S.city]; const own = S.branches[S.cit
     `<p>Otevři obchod ${S.co} ve městě ${CI.n} (${COUNTRIES[CI.c].n}). Celá firma bude vydělávat o 15 % víc.</p><button class="btn" id="ob">Otevřít pobočku · ${fmt(cost)}</button>`,
     b => { const o = b.querySelector('#ob'); if (o) o.onclick = () => { if (spend(cost)) { S.branches[S.city] = 1; toast('Pobočka ve městě ' + CI.n + ' otevřena!','#4fe3b0'); closeAll(); rebuildKeepPos(); } }; }); }
 function renderHospital(){ generic('Nemocnice', `<p>Tvoje zdraví: <b>${Math.round(S.health)} %</b>. Zdraví klesá, když máš velký hlad, jsi úplně vyčerpaný nebo když nabouráš.</p>
-  <div class="grid"><div class="item"><div class="t">Ošetření u lékaře</div><div class="d">Zdraví zpět na 100 %. Trvá 1 hodinu.</div><button class="btn" id="hl">Ošetřit · $120</button></div>
-  <div class="item"><div class="t">Vitamíny</div><div class="d">+15 % zdraví, +10 energie.</div><button class="btn alt" id="vt">Koupit · $25</button></div></div>`,
-  b => { b.querySelector('#hl').onclick = () => { if (spend(120)){ S.health = 100; passHours(1); toast('Jsi zdravý jako řípa!','#ff6b8a'); closeAll(); } };
-         b.querySelector('#vt').onclick = () => { if (spend(25)){ S.health = Math.min(100,S.health+15); S.energy = Math.min(100,S.energy+10); toast('Vitamíny zabraly.'); } }; }); }
-function renderFuel(){ const need = 100 - S.fuel; const ev = CARS[S.car].eco < 0.6; const cost = Math.ceil(need * (ev ? 0.8 : 1.6));
+  <div class="grid"><div class="item"><div class="t">Ošetření u lékaře</div><div class="d">Zdraví zpět na 100 %. Trvá 1 hodinu.</div><button class="btn" id="hl">Ošetřit · $250</button></div>
+  <div class="item"><div class="t">Vitamíny</div><div class="d">+15 % zdraví, +10 energie.</div><button class="btn alt" id="vt">Koupit · $50</button></div></div>`,
+  b => { b.querySelector('#hl').onclick = () => { if (spend(250)){ S.health = 100; passHours(1); toast('Jsi zdravý jako řípa!','#ff6b8a'); closeAll(); } };
+         b.querySelector('#vt').onclick = () => { if (spend(50)){ S.health = Math.min(100,S.health+15); S.energy = Math.min(100,S.energy+10); toast('Vitamíny zabraly.'); } }; }); }
+function renderFuel(){ const need = 100 - S.fuel; const ev = CARS[S.car].eco < 0.6; const cost = Math.ceil(need * (ev ? 1.6 : 3.2));
   generic(ev ? 'Nabíjecí stanice' : 'Benzínová pumpa', `<p>${ev ? 'Baterie' : 'Nádrž'}: <b>${Math.round(S.fuel)} %</b>. ${P.inCar ? '' : 'Tankovat můžeš, i když stojíš vedle auta.'}</p>
     <div class="row"><button class="btn" id="fl" ${need<1?'disabled':''}>${ev?'Nabít':'Natankovat'} do plna · ${fmt(cost)}</button><button class="btn alt" id="sn">Bageta z pumpy · $5</button></div>`,
     b => { b.querySelector('#fl').onclick = () => { if (spend(cost)){ S.fuel = 100; toast(ev ? 'Nabito!' : 'Natankováno!','#2a9d8f'); closeAll(); } };
       b.querySelector('#sn').onclick = () => { if (spend(5)){ S.hunger = Math.max(0,S.hunger-20); toast('Bageta snědena.'); } }; }); }
 function renderMarket(){ generic('Supermarket', `<p>Jídlo domů je levnější než restaurace. Doma ho najdeš v lednici. Teď máš doma <b>${S.groceries}</b> jídel.</p>
-  <div class="grid"><div class="item"><div class="t">Nákup na 3 dny</div><div class="d">6 jídel do lednice.</div><button class="btn" data-g="6" data-c="30">Koupit · $30</button></div>
-  <div class="item"><div class="t">Velký nákup</div><div class="d">15 jídel do lednice.</div><button class="btn" data-g="15" data-c="65">Koupit · $65</button></div>
-  <div class="item"><div class="t">Svačina</div><div class="d">Sníš hned: hlad −20 %.</div><button class="btn alt" id="sv">Koupit · $4</button></div>
-  <div class="item"><div class="t">Štěně</div><div class="d">Věrný kamarád, který s tebou bude chodit všude.</div>${S.pet ? '<div class="d" style="color:var(--mint)">Už máš psa ✓</div>' : '<button class="btn" id="dog">Koupit · $400</button>'}</div></div>`,
+  <div class="grid"><div class="item"><div class="t">Nákup na 3 dny</div><div class="d">6 jídel do lednice.</div><button class="btn" data-g="6" data-c="60">Koupit · $60</button></div>
+  <div class="item"><div class="t">Velký nákup</div><div class="d">15 jídel do lednice.</div><button class="btn" data-g="15" data-c="130">Koupit · $130</button></div>
+  <div class="item"><div class="t">Svačina</div><div class="d">Sníš hned: hlad −20 %.</div><button class="btn alt" id="sv">Koupit · $8</button></div>
+  <div class="item"><div class="t">Štěně</div><div class="d">Věrný kamarád, který s tebou bude chodit všude.</div>${S.pet ? '<div class="d" style="color:var(--mint)">Už máš psa ✓</div>' : '<button class="btn" id="dog">Koupit · $800</button>'}</div></div>`,
   b => { b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { if (spend(+x.dataset.c)){ S.groceries += +x.dataset.g; toast(`Nakoupeno. Doma máš ${S.groceries} jídel.`,'#f28c28'); renderMarket(); } });
-    b.querySelector('#sv').onclick = () => { if (spend(4)){ S.hunger = Math.max(0,S.hunger-20); toast('Svačina.'); } };
-    const dg = b.querySelector('#dog'); if (dg) dg.onclick = () => { if (spend(400)){ S.pet = 1; sfx('bark'); toast('Máš psa! Bude s tebou chodit všude. Zmáčkni H a zaštěká.', '#f3d36b'); renderMarket(); } }; }); }
+    b.querySelector('#sv').onclick = () => { if (spend(8)){ S.hunger = Math.max(0,S.hunger-20); toast('Svačina.'); } };
+    const dg = b.querySelector('#dog'); if (dg) dg.onclick = () => { if (spend(800)){ S.pet = 1; sfx('bark'); toast('Máš psa! Bude s tebou chodit všude. Zmáčkni H a zaštěká.', '#f3d36b'); renderMarket(); } }; }); }
 function renderBank(){ generic('Banka', `<p>Spořicí účet: <b>${fmt(S.savings)}</b>. Každý den dostaneš 2 % úrok.</p>
   <div class="row"><button class="btn" id="dp">Uložit polovinu peněz</button><button class="btn alt" id="wd">Vybrat všechno</button></div>`,
   b => { b.querySelector('#dp').onclick = () => { const v = Math.floor(S.money/2); S.money -= v; S.savings += v; toast('Uloženo ' + fmt(v), '#f5c04a'); renderBank(); };
@@ -1427,7 +1429,7 @@ function renderSchool(){ const next = SCHOOL[S.skill];
   <div class="grid">${SCHOOL.map((c,i)=>`<div class="item ${i<S.skill?'done':''} ${i>S.skill?'locked':''}"><div class="t">${c.n}</div><div class="d">Trvá 3 hodiny.</div>
   ${i<S.skill?'<div class="d" style="color:var(--mint)">Hotovo ✓</div>': i===S.skill?`<button class="btn" id="lr">Studovat · ${fmt(c.c)}</button>`:''}</div>`).join('')}</div>`,
   b => { const l = b.querySelector('#lr'); if (l) l.onclick = () => { if (spend(next.c)){ S.skill++; passHours(3); S.energy = Math.max(0,S.energy-10); toast('Dokončil jsi: ' + next.n, '#f3d36b'); renderSchool(); } }; }); }
-const flightCost = id => regionOf(id) === regionOf(S.city) ? Math.round(150 + kmBetween(S.city,id)*0.25) : 900;
+const flightCost = id => regionOf(id) === regionOf(S.city) ? Math.round(300 + kmBetween(S.city,id)*0.5) : 1800;
 function renderFlights(){ const byC = {};
   Object.values(CITIES).filter(c => c.air && c.id !== S.city).forEach(c => (byC[c.c] = byC[c.c] || []).push(c));
   $('#flights').innerHTML = Object.entries(byC).map(([cc, arr]) => arr.map(c => `<div class="item ${S.branches[c.id]?'done':''}"><div class="t">${c.n} · ${COUNTRIES[cc].n}</div>
@@ -1545,7 +1547,7 @@ const CARCOLS = ['#c0392b','#111418','#f4f6f8','#1f5fbf','#f5c04a','#2a9d8f','#9
 $('#carSwatches').innerHTML = CARCOLS.map(c=>`<button class="sw" style="background:${c};width:44px;height:44px" data-c="${c}" aria-label="lak ${c}"></button>`).join('');
 $('#carSwatches').onclick = e => { const c = e.target.dataset.c; if (c) paintCar(c); };
 $('#carCustom').onchange = e => paintCar(e.target.value);
-function paintCar(c){ if (!spend(50)) return; S.carColor = c; car.userData.paint.color.set(c); if (boothCar) boothCar.userData.paint.color.set(c); toast('Auto nalakováno! (−$50)'); }
+function paintCar(c){ if (!spend(100)) return; S.carColor = c; car.userData.paint.color.set(c); if (boothCar) boothCar.userData.paint.color.set(c); toast('Auto nalakováno! (−$100)'); }
 
 const MACH = [
   {id:'lathe', n:'Soustruh', d:'Zastav ručičku v zeleném poli a vyrob kovovou součástku.', base:60},
@@ -1559,7 +1561,7 @@ function renderMachines(only){ const mult = Math.pow(2.5, S.tools);
   $('#machines').innerHTML = list.map(m => `<div class="item" id="m_${m.id}"><div class="t">${m.n}</div><div class="d">${m.d}${m.base?'<br>Výdělek až '+fmt(m.base*mult*1.5):''}</div>
     ${m.id==='lathe'?'<div class="spindle run"></div><div class="track"><div class="zone"></div><div class="needle"></div></div><button class="btn">Obrobit</button>':''}
     ${m.id==='weld'?'<div class="track"><div class="zone" style="left:68%;width:16%"></div><div class="fill" style="width:0"></div></div><button class="btn">Držet a svařovat</button>':''}
-    ${m.id==='print'?'<div class="track"><div class="fill" style="width:0;background:linear-gradient(90deg,#4fe3b0,#6cb6ff)"></div></div><button class="btn">Tisknout · $100</button>':''}
+    ${m.id==='print'?'<div class="track"><div class="fill" style="width:0;background:linear-gradient(90deg,#4fe3b0,#6cb6ff)"></div></div><button class="btn">Tisknout · $200</button>':''}
   </div>`).join('') + `<div class="item"><div class="t">Lepší nářadí · úroveň ${S.tools}</div><div class="d">Profesionální stroje: výdělek z dílny ×2,5.</div><button class="btn" id="tup">Koupit · ${fmt(toolsCost())}</button></div>`;
   $('#tup').onclick = () => { if (spend(toolsCost())) { S.tools++; toast('Nové nářadí v dílně!','#ff9b42'); stopMachines(); renderMachines(only); } };
   const el1 = $('#m_lathe'); if (el1){ const z = el1.querySelector('.zone'), n = el1.querySelector('.needle'); let zl = 40, zw = 18, pos = 0, dir = 1;
@@ -1577,7 +1579,7 @@ function renderMachines(only){ const mult = Math.pow(2.5, S.tools);
   const el3 = $('#m_print'); if (el3){ const f = el3.querySelector('.fill'), b = el3.querySelector('button'); let p = -1;
     const tick = () => { if (p >= 0){ p += 0.35; f.style.width = Math.min(p,100)+'%'; if (p >= 100){ p = -1; S.protos++; toast('Prototyp hotový!','#6cb6ff'); b.disabled = false; f.style.width='0'; } }
       machTimers.push(requestAnimationFrame(tick)); }; tick();
-    b.onclick = () => { if (p >= 0) return; if (spend(100)){ p = 0; b.disabled = true; } }; }
+    b.onclick = () => { if (p >= 0) return; if (spend(200)){ p = 0; b.disabled = true; } }; }
 }
 
 // ================= HUD & minimap =================
@@ -1828,19 +1830,19 @@ function spark(h, up){ const mn = Math.min(...h), mx = Math.max(...h), rg = (mx-
 
 // ---------- staff & ads ----------
 const STAFF = [
-  {id:'eng',   n:'Inženýr',    d:'Každé ráno vyrobí 1 prototyp (zlevní vývoj, pomůže na schůzkách).', pay:300, max:5},
-  {id:'sales', n:'Obchodník',  d:'Příjem firmy +10 % za každého.', pay:450, max:5},
-  {id:'asst',  n:'Asistentka', d:'Na schůzkách mnohem přesněji odhadneš, kolik klient zaplatí.', pay:250, max:1},
-  {id:'cook',  n:'Kuchař',     d:'Každé ráno ti uvaří snídani (hlad na nulu).', pay:150, max:1},
-  {id:'mech',  n:'Mechanik',   d:'Auto spotřebuje o 30 % méně paliva.', pay:200, max:1},
+  {id:'eng',   n:'Inženýr',    d:'Každé ráno vyrobí 1 prototyp (zlevní vývoj, pomůže na schůzkách).', pay:450, max:5},
+  {id:'sales', n:'Obchodník',  d:'Příjem firmy +10 % za každého.', pay:700, max:5},
+  {id:'asst',  n:'Asistentka', d:'Na schůzkách mnohem přesněji odhadneš, kolik klient zaplatí.', pay:400, max:1},
+  {id:'cook',  n:'Kuchař',     d:'Každé ráno ti uvaří snídani (hlad na nulu).', pay:250, max:1},
+  {id:'mech',  n:'Mechanik',   d:'Auto spotřebuje o 30 % méně paliva.', pay:300, max:1},
 ];
 const staffCount = () => Object.values(S.staff).reduce((a,b)=>a+b, 0);
 const staffPay = () => STAFF.reduce((a,st)=>a + st.pay*(S.staff[st.id]||0), 0);
 const ADS = [
-  {id:'flyer', n:'Letáky', d:'Rozdáš letáky po městě. Pověst +3.', c:400},
-  {id:'bill',  n:'Billboardy v tomto městě', d:'Ve městě se objeví velké billboardy s tvou firmou. Příjem +8 % navždy.', c:6000},
-  {id:'tv',    n:'Reklama v televizi', d:'Příjem +25 % na 5 dní.', c:25000},
-  {id:'celeb', n:'Slavná celebrita', d:'Pověst +15 a příjem +50 % na 7 dní.', c:250000},
+  {id:'flyer', n:'Letáky', d:'Rozdáš letáky po městě. Pověst +3.', c:800},
+  {id:'bill',  n:'Billboardy v tomto městě', d:'Ve městě se objeví velké billboardy s tvou firmou. Příjem +8 % navždy.', c:12000},
+  {id:'tv',    n:'Reklama v televizi', d:'Příjem +25 % na 5 dní.', c:50000},
+  {id:'celeb', n:'Slavná celebrita', d:'Pověst +15 a příjem +50 % na 7 dní.', c:500000},
 ];
 function billboardTex(){ return tex(512,256,(g,w,h)=>{ const gr = g.createLinearGradient(0,0,w,h); gr.addColorStop(0,'#0d1117'); gr.addColorStop(1,'#1d3557'); g.fillStyle = gr; g.fillRect(0,0,w,h);
   g.fillStyle = '#fff'; g.beginPath(); g.arc(92,132,62,0,7); g.fill(); g.fillStyle = '#4fe3b0'; g.beginPath(); g.ellipse(122,62,14,26,-0.5,0,7); g.fill();
@@ -2142,7 +2144,7 @@ function startRace(){
   if (world !== 'city' || mode !== 'city'){ toast('Závodit jde jen venku ve městě.', '#ff9b42'); return; }
   if (!P.inCar){ toast('Na závod musíš sedět v autě!', '#ff9b42'); return; }
   if (job){ toast('Nejdřív dokonči nebo zruš zakázku.', '#ff9b42'); return; }
-  if (!spend(100)) return;
+  if (!spend(200)) return;
   const X = raceStops(); const nearest = v => X.reduce((b,c) => Math.abs(c-v) < Math.abs(b-v) ? c : b, X[0]);
   let ix = X.indexOf(nearest(car.position.x)), iz = X.indexOf(nearest(car.position.z));
   const start = {x:X[ix], z:X[iz]}; const pts = []; let axis = Math.random() < 0.5;
@@ -2197,7 +2199,7 @@ function updateRace(dt){
 
 // ---------- wardrobe ----------
 const SUITS = [['#1f2a3a','Tmavě modrý'],['#111418','Černý'],['#7a1f2b','Vínový'],['#2e5e3a','Zelený'],['#c9a227','Zlatý'],['#f2f2f2','Bílý'],['#6b4fa8','Fialový'],['#d35400','Oranžový'],['#2a9d8f','Tyrkysový'],['#e75480','Růžový']];
-const HATS = [{id:'none', n:'Bez čepice', c:0}, {id:'cap', n:'Kšiltovka', c:30}, {id:'hat', n:'Klobouk', c:150}, {id:'top', n:'Cylindr', c:1200}, {id:'crown', n:'Koruna', c:0, req:'land'}];
+const HATS = [{id:'none', n:'Bez čepice', c:0}, {id:'cap', n:'Kšiltovka', c:60}, {id:'hat', n:'Klobouk', c:300}, {id:'top', n:'Cylindr', c:2400}, {id:'crown', n:'Koruna', c:0, req:'land'}];
 const hatGroup = new THREE.Group(); hatGroup.position.y = 2.25; player.add(hatGroup);
 function applyLook(){
   const L = S.look || (S.look = {suit:'#1f2a3a', hat:'none', hats:{none:1}});
@@ -2210,23 +2212,23 @@ function applyLook(){
     for (let i=0;i<6;i++){ const a = i/6*Math.PI*2; const sp = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.25, 6), m); sp.position.set(Math.cos(a)*0.27, 0.37, Math.sin(a)*0.27); hatGroup.add(sp); } }
 }
 function wardrobeApp(){ const L = S.look || {suit:'#1f2a3a', hat:'none', hats:{none:1}};
-  return phHead('Šatník') + `<div class="mini"><b>Barva obleku · $80</b><div class="d">Vyber barvu a hned ji uvidíš na sobě.</div>
+  return phHead('Šatník') + `<div class="mini"><b>Barva obleku · $160</b><div class="d">Vyber barvu a hned ji uvidíš na sobě.</div>
     <div class="row">${SUITS.map(([c,n]) => `<button class="sw ${L.suit===c?'on':''}" style="background:${c};width:38px;height:38px" data-act="suit" data-v="${c}" aria-label="${n} oblek" title="${n}"></button>`).join('')}</div></div>
     <div class="mini"><b>Čepice a klobouky</b>${HATS.map(hh => { const own = L.hats[hh.id], on = L.hat === hh.id, lock = hh.req && !S.partners[hh.req];
       return `<div class="row2"><span>${hh.n}${hh.req ? ' (jen pro vládce země)' : ''}</span>${on ? '<span class="d" style="color:var(--mint)">Nosíš ✓</span>' : lock ? '<span class="d">Zamčeno</span>' : `<button class="btn sm ${own?'alt':''}" data-act="hat" data-v="${hh.id}">${own ? 'Nasadit' : 'Koupit · ' + fmt(hh.c)}</button>`}</div>`; }).join('')}</div>`; }
 function raceApp(){ return phHead('Závody') + `<div class="widget"><div class="d">Vyhrané závody</div><b style="font-size:30px;color:var(--gold)">${S.racesWon||0}</b></div>
-  <div class="mini"><b>🏁 Pouliční závod</b><div class="d">Sedni do auta, začni závod a projeď 8 bran dřív než červené auto soupeře. Další bránu ukazuje zelený paprsek. Startovné $100, výhra se zvětšuje s lepším autem. Nitro (N) hodně pomůže, ale pozor na radary!</div>
-  ${race ? '<button class="btn sm alt" data-act="raceQuit">Vzdát závod</button>' : '<button class="btn sm" data-act="race">Začít závod · $100</button>'}</div>`; }
+  <div class="mini"><b>🏁 Pouliční závod</b><div class="d">Sedni do auta, začni závod a projeď 8 bran dřív než červené auto soupeře. Další bránu ukazuje zelený paprsek. Startovné $200, výhra se zvětšuje s lepším autem. Nitro (N) hodně pomůže, ale pozor na radary!</div>
+  ${race ? '<button class="btn sm alt" data-act="raceQuit">Vzdát závod</button>' : '<button class="btn sm" data-act="race">Začít závod · $200</button>'}</div>`; }
 
 // ---------- hooks ----------
 function moreCity(){ race = null; spawnCoins(); placeHeli(); }
 function moreAnimate(dt, t){ updateCoins(dt, t); updateNitro(dt); updateHeliFx(dt); if (running) updateRace(dt); }
 function carExtrasHtml(){ return `<div class="grid" style="margin-top:12px">
-  <div class="item ${S.nitroKit?'done':''}"><div class="t">Nitro</div><div class="d">Při jízdě drž N: obrovské zrychlení a modré plameny z výfuku. Nádrž s nitrem se sama doplňuje.</div>${S.nitroKit ? '<div class="d" style="color:var(--mint)">Namontováno ✓</div>' : '<button class="btn" id="buyNitro">Koupit · $5 000</button>'}</div>
-  <div class="item ${S.heli?'done':''}"><div class="t">Vrtulník</div><div class="d">Létej nad městem! Stojí na heliportu u dálnice (žluté H na minimapě). W dopředu, A/D zatáčení, mezerník výš, C níž, F přistát.</div>${S.heli ? '<div class="d" style="color:var(--mint)">Tvůj ✓</div>' : '<button class="btn" id="buyHeli">Koupit · $250 000</button>'}</div></div>`; }
+  <div class="item ${S.nitroKit?'done':''}"><div class="t">Nitro</div><div class="d">Při jízdě drž N: obrovské zrychlení a modré plameny z výfuku. Nádrž s nitrem se sama doplňuje.</div>${S.nitroKit ? '<div class="d" style="color:var(--mint)">Namontováno ✓</div>' : '<button class="btn" id="buyNitro">Koupit · $12 000</button>'}</div>
+  <div class="item ${S.heli?'done':''}"><div class="t">Vrtulník</div><div class="d">Létej nad městem! Stojí na heliportu u dálnice (žluté H na minimapě). W dopředu, A/D zatáčení, mezerník výš, C níž, F přistát.</div>${S.heli ? '<div class="d" style="color:var(--mint)">Tvůj ✓</div>' : '<button class="btn" id="buyHeli">Koupit · $600 000</button>'}</div></div>`; }
 function bindCarExtras(b){
-  const n = b.querySelector('#buyNitro'); if (n) n.onclick = () => { if (spend(5000)){ S.nitroKit = 1; S.nitro = 100; toast('Nitro namontováno! Při jízdě drž N.', '#6cb6ff'); renderCars(); } };
-  const h = b.querySelector('#buyHeli'); if (h) h.onclick = () => { if (spend(250000)){ S.heli = 1; placeHeli(); toast('Máš vrtulník! Stojí na heliportu u dálnice.', '#6cb6ff'); renderCars(); } }; }
+  const n = b.querySelector('#buyNitro'); if (n) n.onclick = () => { if (spend(12000)){ S.nitroKit = 1; S.nitro = 100; toast('Nitro namontováno! Při jízdě drž N.', '#6cb6ff'); renderCars(); } };
+  const h = b.querySelector('#buyHeli'); if (h) h.onclick = () => { if (spend(600000)){ S.heli = 1; placeHeli(); toast('Máš vrtulník! Stojí na heliportu u dálnice.', '#6cb6ff'); renderCars(); } }; }
 
 // ================= MAX: levels & XP, fireworks, clouds, music, bloom =================
 // ---------- levels ----------
@@ -2533,7 +2535,7 @@ function phoneAct(act, v){
   if (act === 'lowq'){ S.lowq = !S.lowq; applySettings(); }
   if (act === 'race'){ closeAll(); startRace(); return; }
   if (act === 'raceQuit'){ endRace(false, 'Vzdal jsi závod.'); }
-  if (act === 'suit'){ if (S.look.suit !== v && spend(80)){ S.look.suit = v; applyLook(); toast('Nový oblek ti sluší!', '#4fe3b0'); } }
+  if (act === 'suit'){ if (S.look.suit !== v && spend(160)){ S.look.suit = v; applyLook(); toast('Nový oblek ti sluší!', '#4fe3b0'); } }
   if (act === 'hat'){ const ht = HATS.find(x => x.id === v); if (S.look.hats[v]){ S.look.hat = v; applyLook(); } else if (spend(ht.c)){ S.look.hats[v] = 1; S.look.hat = v; applyLook(); toast(`Nová pokrývka hlavy: ${ht.n}!`, '#4fe3b0'); } }
   if (act === 'time'){ const order = ['slow','normal','fast']; S.timeSpeed = order[(order.indexOf(S.timeSpeed || 'normal') + 1) % 3]; applySettings(); toast('Rychlost času: ' + TIME_SPEEDS[S.timeSpeed].n, '#9fb0c8'); }
   if (act === 'host'){ netStart(true); }
