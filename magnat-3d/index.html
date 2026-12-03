@@ -794,7 +794,7 @@ function buildCity(){
   const cz = S.city === HOME_CITY;
   const special = cz ? {
     '0,0':'office','1,0':'workshop','-1,0':'home','0,1':'food','1,1':'cars','2,0':'hospital','-2,0':'fuel','0,-1':'cafe','-1,-1':'bank',
-    '1,-1':'townhall','2,-1':'school','-2,1':'market','0,2':'police','-1,2':'cinema' }
+    '1,-1':'townhall','2,-1':'school','-2,1':'market','0,2':'police','-1,2':'cinema','2,1':'factory' }
     : { '0,0':'branch','-1,0':'hotel','0,1':'food','1,0':'hospital','-1,-1':'fuel','0,-1':'cafe','1,-1':'bank','-1,1':'market','1,1':'police','2,-1':'townhall','-2,1':'cinema' };
   if (cz && S.partners.nova) special[`${-N},${-N}`] = 'rocket';
   if (CI.air) special[`${N},${N}`] = 'airport';
@@ -810,6 +810,7 @@ function buildCity(){
       const Z = (id,t,c) => zone(id,t,x,front,c);
       if (sp==='office'){ buildHQ(x,z-3,city); Z('office','KANCELÁŘ','#4fe3b0'); }
       if (sp==='workshop'){ buildWorkshopExt(x,z-4,city); Z('workshop','DÍLNA','#ff9b42'); }
+      if (sp==='factory'){ buildFactoryExt(x,z-4,city); Z('factory','TOVÁRNA','#6cb6ff'); }
       if (sp==='home'){ buildHomeExt(x,z-4,city); Z('home','DOMOV','#c79bff'); }
       if (sp==='food'){ buildRestaurant(x,z-4,city); Z('food','RESTAURACE','#ff6b6b'); }
       if (sp==='cars'){ buildDealer(x,z-4,city); Z('cars','AUTOSALON','#6cb6ff'); }
@@ -1154,7 +1155,7 @@ function placePlayerStart(){ P.x = blockC(0)+6; P.z = blockC(0)+BLOCK/2+10; P.ro
 
 // ================= interiors =================
 const INT = {};
-const intLights = [0,1,2].map(() => { const l = new THREE.PointLight(0xffe2b8, 1.3, 26, 1.6); scene.add(l); return l; });
+const intLights = [0,1,2,3].map(() => { const l = new THREE.PointLight(0xffe2b8, 1.3, 26, 1.6); scene.add(l); return l; });
 function room(id, ox, oz, w, d, floorMap, wallCol, cityZone, title){
   if (INT[id]) scene.remove(INT[id].group);
   const g = new THREE.Group(); scene.add(g); const I = {group:g, col:[], zones:[], ox, oz, w, d, cityZone, title, spawn:{x:ox, z:oz + d/2 - 2.5}};
@@ -1248,7 +1249,8 @@ function buildInteriors(){ intDyn = [];
     const lg = new THREE.Mesh(new THREE.CircleGeometry(1,32), M(0xffffff,{emissive:0xffffff,emissiveIntensity:.4})); lg.position.set(I.ox-10.8,2.2,I.oz-3); lg.rotation.y = Math.PI/2; I.group.add(lg);
     ib(I,0.8,0.8,0.8,cm(0xb5523b),9.5,0.4,6.5); const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9,1), M(0x3c8d2f,{flatShading:true})); pl.position.set(I.ox+9.5,1.5,I.oz+6.5); I.group.add(pl);
   }
-  Object.keys(INT).forEach((k,i) => { const I = INT[k]; intLights[i].position.set(I.ox, 3.2, I.oz); });
+  buildFactoryInterior();
+  Object.keys(INT).forEach((k,i) => { const I = INT[k]; if (intLights[i]) intLights[i].position.set(I.ox, 3.2, I.oz); });
 }
 
 // ================= input =================
@@ -1311,7 +1313,9 @@ function openZone(id){
   // meetings take priority at their location
   const m = activeMeeting();
   if (m && ((m.loc === id && m.loc !== 'office') || (id === 'meet' && m.loc === 'office'))){ openNegotiation(m); return; }
-  if (id==='office'||id==='home'||id==='workshop'){ enterInterior(id); return; }
+  if (id==='office'||id==='home'||id==='workshop'||id==='factory'){ enterInterior(id); return; }
+  if (id==='fstats'){ renderFactoryStats(); return; }
+  if (id==='qc'){ renderQC(); return; }
   if (id==='exit'){ exitInterior(); return; }
   if (id==='officepc'||id==='pc'){ offTab = 'prod'; $('#offTitle').dataset.pc = id; openPanel('#pOffice'); renderOffice(); return; }
   if (id==='meet'){ generic('Jednací stůl', `<p>Tady jednáš s klienty. ${m ? 'Teď máš schůzku jinde: ' + MEET_PLACES[m.loc] + '.' : 'Žádná schůzka tu právě není. Podívej se do kalendáře v počítači.'}</p>`); return; }
@@ -1376,7 +1380,7 @@ function renderOffice(){
   B.innerHTML = h + '</div>';
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = PRODUCTS.find(x=>x.id===b.dataset.p); if (spend(prodCost(p))) {
       S.prod[p.id] = (S.prod[p.id]||0)+1; if (S.protos) S.protos--; if (S.ev && S.ev.n==='Konkurence'){ S.ev = null; setTimeout(()=>toast('Předběhl jsi konkurenci Hruška Inc.!', '#f3d36b'), 600); } toast(`${S.co} ${p.n} ${S.prod[p.id]} je na trhu!`,'#4fe3b0'); renderOffice(); } });
-  const f = B.querySelector('#fup'); if (f) f.onclick = () => { if (spend(factoryCost())) { S.factory++; toast('Továrna rozšířena!','#4fe3b0'); rebuildKeepPos(); renderOffice(); } };
+  const f = B.querySelector('#fup'); if (f) f.onclick = () => { if (spend(factoryCost())) { S.factory++; toast('Továrna rozšířena!','#4fe3b0'); rebuildKeepPos(); buildInteriors(); renderOffice(); } };
   B.querySelectorAll('[data-fly]').forEach(b => b.onclick = () => { const c = PARTNER_HQ[b.dataset.fly].city; if (spend(flightCost(c))) travel(c); });
   B.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const p = PARTNERS.find(x=>x.id===b.dataset.m); if (spend(p.cost)) { S.partners[p.id] = 1;
       rebuildKeepPos(); buildInteriors();
@@ -2360,6 +2364,89 @@ function doMerge(id, discounted){ const p = PARTNERS.find(x => x.id === id); S.p
   toast(`🤝 ${S.co} + ${p.n} = jedna firma!${discounted ? ' A se slevou!' : ''} Teď jste spolusprávci.`, '#f5c04a');
   msg(p.n, `Vítej v rodině! Od dneška jsme spolusprávci firmy ${S.co}.`); }
 
+// ---------- factory (exterior in Prague + walk-in interior) ----------
+let factoryAnim = {items:[], robots:[], workers:[]};
+function buildFactoryExt(x, z, p){ const g = grp(x, z, p);
+  box(32, 11, 24, M(0x8fa3b5, {roughness:.5}), 0, 5.5, 0, g);
+  for (let i=-13; i<=13; i+=6.5){ const r = box(6.2, 2.4, 24, cm(0xdfe6ee), i, 12, 0, g); r.rotation.z = 0.35; box(6, 1.4, 0.2, M(0x9cc6ea, {emissive:0x9fd0ff, emissiveIntensity:.25}), i, 12, 12.05, g); }
+  box(12, 8, 0.3, cm(0x3a4048), -6, 4, 12.1, g); for (let y=1; y<8; y+=1) box(12, 0.12, 0.1, cm(0x50575f), -6, y, 12.3, g);
+  for (const cx of [10, 14]){ cyl(1.1, 1.4, 20, cm(0x9a5a46), cx, 10, -8, g, 14); cyl(1.25, 1.25, 1, cm(0xffffff), cx, 18.5, -8, g, 14);
+    const sm = new THREE.Group(); sm.position.set(cx, 20, -8); g.add(sm);
+    for (let i=0;i<5;i++){ const b = new THREE.Mesh(gk('smoke', () => new THREE.SphereGeometry(1.2, 10, 8)), new THREE.MeshStandardMaterial({color:0xdddddd, transparent:true, opacity:.5, depthWrite:false})); b.position.y = i*2.4; sm.add(b); }
+    dynamic.push({obj:sm, kind:'smoke'}); }
+  const tr = grp(6, 15, g); box(2.6, 2.6, 2.4, M(0x1f4fa8), 0, 1.6, -3.8, tr); box(2.7, 3.4, 6.5, cm(0xf2f2f2), 0, 2.1, 0.8, tr);
+  for (const [wx, wz] of [[-1.3,-3.8],[1.3,-3.8],[-1.3,2.6],[1.3,2.6]]){ const w = cyl(0.5, 0.5, 0.4, cm(0x15181c), wx, 0.5, wz, tr, 14); w.rotation.z = Math.PI/2; }
+  sign(S.co.toUpperCase() + ' · TOVÁRNA', '#6cb6ff', 0, 16.5, 10, g, 18);
+  addCollider(x, z, 32, 24); addCollider(x + 6, z + 15, 3, 7); }
+function productMesh(id){
+  const g = new THREE.Group();
+  if (id === 'phone'){ box(0.42, 0.06, 0.8, cm(0x1d232b), 0, 0, 0, g); box(0.36, 0.02, 0.7, M(0x0a0f18, {emissive:0x4fa3ff, emissiveIntensity:.8}), 0, 0.04, 0, g); }
+  else if (id === 'laptop'){ box(0.9, 0.05, 0.62, M(0xc9d0d8, {metalness:.5}), 0, 0, 0, g); const lid = box(0.9, 0.6, 0.04, M(0xc9d0d8, {metalness:.5}), 0, 0.3, -0.3, g); lid.rotation.x = -0.25; }
+  else if (id === 'watch'){ cyl(0.22, 0.22, 0.1, cm(0x22262c), 0, 0, 0, g, 16); cyl(0.18, 0.18, 0.02, M(0x0a0f18, {emissive:0x4fe3b0, emissiveIntensity:.7}), 0, 0.06, 0, g, 16); box(0.16, 0.04, 0.8, cm(0xe63946), 0, -0.02, 0, g); }
+  else if (id === 'tablet'){ box(0.75, 0.05, 1.0, cm(0x2b2f36), 0, 0, 0, g); box(0.68, 0.02, 0.92, M(0x0a0f18, {emissive:0xc79bff, emissiveIntensity:.6}), 0, 0.04, 0, g); }
+  else if (id === 'ev'){ const c = makeCar(3, '#e03b3b'); c.scale.setScalar(0.28); c.position.y = -0.05; g.add(c); }
+  else if (id === 'sat'){ box(0.4, 0.4, 0.4, M(0xf5c04a, {metalness:.7}), 0, 0.2, 0, g); box(1.4, 0.03, 0.4, M(0x1f4fa8, {emissive:0x1f4fa8, emissiveIntensity:.3}), 0, 0.25, 0, g); }
+  else box(0.5, 0.35, 0.5, cm(0xa0703c), 0, 0.15, 0, g);
+  g.traverse(o => { if (o.isMesh) o.castShadow = false; });
+  return g; }
+function buildFactoryInterior(){
+  const I = room('factory', 4000, 900, 36, 24, concTex, 0xb8c2cc, 'factory', 'Továrna'); factoryAnim = {items:[], robots:[], workers:[], I};
+  for (let i=-3; i<=3; i++) windowPanel(I, i*5, -11.8, 4);
+  const made = PRODUCTS.filter(p => S.prod[p.id]).map(p => p.id); const kinds = made.length ? made : ['box'];
+  const lines = 1 + Math.min(3, S.factory), zs = [-7, -2.5, 2, 6.2];
+  for (let k=0; k<lines; k++){ const lz = zs[k];
+    ib(I, 24, 0.7, 1.6, cm(0x2a2f36), -1, 0.55, lz); ib(I, 24, 0.12, 0.12, M(0xf5c04a), -1, 0.95, lz - 0.85, false); ib(I, 24, 0.12, 0.12, M(0xf5c04a), -1, 0.95, lz + 0.85, false);
+    for (let x=-12; x<=10; x+=4) ib(I, 0.2, 0.55, 1.4, cm(0x50575f), x, 0.28, lz, false);
+    ib(I, 1.6, 2.2, 2.2, M(0x3d6e8a), 12, 1.1, lz); ib(I, 1.2, 0.6, 0.05, M(0x0a0f18, {emissive:0x4fe3b0, emissiveIntensity:.8}), 12, 1.7, lz - 1.12, false);
+    for (let n=0; n<6; n++){ const m = productMesh(kinds[(n + k) % kinds.length]); m.position.set(I.ox - 13 + n*4.2, 1.0, I.oz + lz); I.group.add(m); factoryAnim.items.push({m, lz}); }
+    for (const rx of [-6, 3]){ const base = cyl(0.5, 0.6, 0.6, M(0xff9b42), I.ox + rx, 0.3, I.oz + lz - 1.9, I.group, 14);
+      const arm = new THREE.Group(); arm.position.set(I.ox + rx, 0.7, I.oz + lz - 1.9); I.group.add(arm);
+      box(0.3, 1.6, 0.3, M(0xff9b42), 0, 0.8, 0, arm); const fore = new THREE.Group(); fore.position.y = 1.6; arm.add(fore); box(0.24, 0.24, 1.6, M(0xffb46b), 0, 0, 0.8, fore); box(0.4, 0.15, 0.3, cm(0x30343a), 0, -0.1, 1.6, fore);
+      factoryAnim.robots.push({arm, fore, ph: rx + k}); }
+    const wk = makePerson(0x1f4fa8, 0x2b2d42, pick(SKINS), 0x3a2618); wk.position.set(I.ox - 9, 0, I.oz + lz + 1.6); wk.rotation.y = Math.PI; I.group.add(wk);
+    box(0.62, 0.2, 0.62, M(0xf5c04a), 0, 2.3, 0, wk); factoryAnim.workers.push(wk);
+    addCollider(I.ox - 9, I.oz + lz + 1.6, 0.8, 0.8, I.col); }
+  // management booth & quality control
+  ib(I, 6, 3, 0.2, M(0x9cc6ea, {roughness:.1, transparent:true, opacity:.5}), -15, 1.5, 6, false); ib(I, 3, 0.9, 1.3, cm(0x8a6a44), -15.5, 0.45, 8.6); ib(I, 1.5, 0.9, 0.1, M(0x0a0f18, {emissive:0x4fa3ff, emissiveIntensity:1}), -15.5, 1.4, 8.1, false);
+  iz(I, 'fstats', 'VEDENÍ TOVÁRNY', -12.5, 9.3, '#6cb6ff');
+  ib(I, 2.4, 1, 1.4, cm(0xeef0f2), 15, 0.5, -9.5); ib(I, 2, 0.05, 1, M(0xffffff, {emissive:0xffffff, emissiveIntensity:.4}), 15, 1.05, -9.5, false);
+  iz(I, 'qc', 'KONTROLA KVALITY', 15, -7.3, '#4fe3b0');
+  for (let x=-14; x<=14; x+=7) ib(I, 2, 0.12, 0.6, M(0xffffff, {emissive:0xfff2c8, emissiveIntensity:1.2}), x, 3.4, 0, false);
+}
+function updateFactory(dt, t){
+  if (mode !== 'factory' || !factoryAnim.I) return; const I = factoryAnim.I;
+  factoryAnim.items.forEach(it => { it.m.position.x += dt*2.2; if (it.m.position.x > I.ox + 11.2) it.m.position.x = I.ox - 13; });
+  factoryAnim.robots.forEach(r => { r.arm.rotation.y = Math.sin(t*1.6 + r.ph)*0.9; r.fore.rotation.x = 0.4 + Math.sin(t*2.3 + r.ph)*0.35; });
+  factoryAnim.workers.forEach((w, i) => { w.userData.A[0].rotation.x = -0.6 + Math.sin(t*4 + i)*0.4; w.userData.A[1].rotation.x = -0.6 + Math.cos(t*4 + i)*0.4; });
+}
+function renderFactoryStats(){
+  const lines = 1 + Math.min(3, S.factory); const units = Math.round(PRODUCTS.reduce((a,p) => a + (S.prod[p.id]||0), 0) * 120 * (1 + 0.6*S.factory));
+  generic('Vedení továrny', `<div class="stat"><span>Úroveň továrny <b>${S.factory}</b></span><span>Výrobní linky <b>${lines}</b></span><span>Vyrobeno za den <b>${units.toLocaleString('cs-CZ')} ks</b></span><span>Příjem firmy <b>${fmt(income())} / den</b></span></div>
+    ${units ? '' : '<p class="d">Zatím nevyrábíš žádný výrobek. Vyviň v kanceláři Telefon a linky začnou vyrábět.</p>'}
+    <div class="item"><div class="t">Rozšířit továrnu</div><div class="d">Příjem +60 %${lines < 4 ? ' a v hale přibude nová linka' : ''}. Tvůj mrakodrap taky povyroste.</div><button class="btn" id="fup2">Rozšířit · ${fmt(factoryCost())}</button></div>`,
+    b => b.querySelector('#fup2').onclick = () => { if (spend(factoryCost())){ S.factory++; toast('Továrna rozšířena!', '#4fe3b0'); rebuildKeepPos(); const px = P.x, pz = P.z; buildInteriors(); P.x = px; P.z = pz; renderFactoryStats(); } }); }
+function renderQC(){
+  const total = 10, items = Array.from({length:total}, () => Math.random() < 0.35);
+  const made = PRODUCTS.filter(p => S.prod[p.id]); const names = made.length ? made.map(p => p.n) : ['Součástka'];
+  const FAULTS = ['prasklý displej', 'chybí šroubek', 'poškrábaný kryt', 'nefunguje tlačítko', 'špatná barva'];
+  let i = 0, good = 0, timer = null;
+  const show = () => {
+    if (timer) clearTimeout(timer);
+    if (i >= total){ const reward = Math.round(good*18*(1 + S.factory*0.5)); S.money += reward; if (good === total) S.rep = Math.min(100, S.rep + 2);
+      generic('Kontrola kvality', `<div class="bubble">Hotovo! Správně jsi posoudil ${good} z ${total} výrobků.</div><p style="font-size:18px">Odměna: <b style="color:var(--gold)">${fmt(reward)}</b>${good === total ? ' · bez chyby, pověst +2' : ''}</p><div class="row"><button class="btn" id="qcA">Znovu</button><button class="btn alt" id="qcX">Konec</button></div>`,
+        b => { b.querySelector('#qcA').onclick = renderQC; b.querySelector('#qcX').onclick = closeAll; });
+      if (reward) toast('Kontrola kvality: +' + fmt(reward), '#4fe3b0'); return; }
+    const bad = items[i], nm = names[(Math.random()*names.length)|0];
+    generic('Kontrola kvality', `<div class="d">Výrobek ${i+1} z ${total}. Vadné výrobky vyřaď, dobré schval. Máš 3 vteřiny.</div>
+      <div class="item" style="align-items:center;padding:22px"><div style="font-size:54px">${bad ? '⚠️' : '✅'}</div><div class="t" style="font-size:20px">${S.co} ${nm}</div>
+      <div class="d" style="font-size:15px">${bad ? 'Kontrola našla: <b style="color:var(--red)">' + pick(FAULTS) + '</b>' : 'Všechno vypadá v pořádku.'}</div></div>
+      <div class="row"><button class="btn" id="qcOk" style="flex:1;font-size:16px">✓ Schválit</button><button class="btn alt" id="qcNo" style="flex:1;font-size:16px">✗ Vyřadit</button></div>`,
+      b => { const answer = rej => { if (rej === bad) good++; i++; show(); };
+        b.querySelector('#qcOk').onclick = () => answer(false); b.querySelector('#qcNo').onclick = () => answer(true); });
+    timer = setTimeout(() => { if (!$('#pGeneric').hidden && $('#qcOk')){ i++; show(); } }, 3000);
+  };
+  show(); }
+
 // ---------- phone ----------
 const APPS = [
   {id:'quests', n:'Úkoly', i:'🏆', c:'#c9972b'}, {id:'stocks', n:'Burza', i:'📈', c:'#1f7a6e'}, {id:'team', n:'Tým', i:'👥', c:'#2d6cb5'}, {id:'ads', n:'Reklama', i:'📣', c:'#c2447a'},
@@ -2639,6 +2726,7 @@ function animateWorld(dt, t){
   mills.forEach(m => m.rotation.z += dt*0.8);
   dynamic.forEach(d => { const o = d.obj;
     if (d.kind==='spin') o.rotation.y += dt*0.5;
+    if (d.kind==='smoke') o.children.forEach(c => { c.position.y += dt*1.8; if (c.position.y > 12) c.position.y = 0; c.scale.setScalar(1 + c.position.y*0.14); c.material.opacity = Math.max(0, 0.55 - c.position.y*0.045); });
     if (d.kind==='spinX') o.rotation.x += dt*8;
     if (d.kind==='clock') o.parent && (o.rotation.z = -S.t*Math.PI*4);
     if (d.kind==='hw'){ const u = o.userData; u.s += u.v*dt*u.dir; if (trip){ if (u.s < -trip.L-150) u.s = 40; if (u.s > 60) u.s = -trip.L-100; }
@@ -2648,6 +2736,7 @@ function animateWorld(dt, t){
       if (u.vert){ o.position.set(u.pos, 0, u.s); o.rotation.y = u.dir>0 ? Math.PI : 0; } else { o.position.set(u.s, 0, u.pos); o.rotation.y = u.dir>0 ? -Math.PI/2 : Math.PI/2; }
       if (!o.userData.parked) o.userData.wheels.forEach(w => w.rotation.x -= u.v*dt/0.42); } });
   intDyn.forEach(o => o.rotation.x += dt*8);
+  updateFactory(dt, t);
   if (city && city.visible) updatePeds(dt);
   patrols.forEach(p => p.userData.lb.forEach((m,i) => m.material.emissiveIntensity = Math.sin(t*14 + i*Math.PI) > 0 ? 2.2 : 0.05));
   // beacon on the place of the next meeting

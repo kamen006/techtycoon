@@ -25,7 +25,7 @@ Otevři `index.html` v prohlížeči (potřebuje internet kvůli knihovně three
 - 36 měst: všechna krajská města Česka, Německo, Slovensko, Rakousko, Polsko, USA, Japonsko a Emiráty
 - dálnice mezi městy, hraniční přechody, letiště; německá dálnice bez omezení (doporučeno 130), jinde limity podle země
 - radary a policie (limit 50 km/h ve městě, 130 km/h na dálnici)
-- domov, dílna a kancelář, do kterých se dá vejít
+- domov, dílna, kancelář a továrna (pásové linky, roboti, kontrola kvality), do kterých se dá vejít
 - schůzky s klienty a vyjednávání o ceně
 - chodci, provoz, střídání dne a noci
 - mobil s aplikacemi: úkoly s odměnami, burza s akciemi, zaměstnanci, reklama a billboardy, zakázky (balíky a taxi), kalendář, zprávy, banka, statistiky
