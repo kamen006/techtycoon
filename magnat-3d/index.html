@@ -129,6 +129,29 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
 @media (max-width:640px){.chip b{font-size:15px}.bar{width:56px}.bars{grid-template-columns:auto 56px}#minimap{width:110px;height:110px}#where{bottom:calc(134px + env(safe-area-inset-bottom,0px))}}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}.spindle.run{animation:none}}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:45}
+body.photo #hud, body.photo #minimap, body.photo #help, body.photo #quest, body.photo #where, body.photo #prompt, body.photo #toasts, body.photo #touch{display:none!important}
+#photoUI{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:20;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;
+  background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+body.photo #photoUI{display:flex}
+#photoMsg{font-size:13px;color:var(--dim);flex-basis:100%;text-align:center}
+.adv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.advw{aspect-ratio:1;border-radius:12px;border:2px solid rgba(255,255,255,.15);background:linear-gradient(160deg,#a8323a,#6b1a20);color:#fff;font-family:var(--display);font-size:20px;font-weight:700}
+.advw.op{background:linear-gradient(160deg,#2e5e3a,#1b3a24)}
+.advw.nx{border-color:var(--gold);box-shadow:0 0 14px rgba(245,192,74,.6)}
+.advw:disabled{cursor:default}
+.gal{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.galp{background:none;border:1px solid var(--line);border-radius:10px;padding:0;overflow:hidden;color:var(--dim);font-size:11px;display:grid}
+.galp img{width:100%;display:block}
+.galp span{padding:4px 6px;text-align:left}
+.pond{height:90px;border-radius:14px;background:radial-gradient(ellipse at 50% 60%,#3c8fd0,#1d4f80);position:relative;overflow:hidden}
+.bob{position:absolute;left:50%;top:-30px;width:16px;height:22px;margin-left:-8px;border-radius:8px 8px 10px 10px;background:linear-gradient(#ff3b3b 50%,#fff 50%);transition:top .5s}
+.bob.in{top:34px;animation:bobbing 1.6s ease-in-out infinite}
+.bob.bite{animation:bite .18s linear infinite}
+@keyframes bobbing{50%{transform:translateY(4px)}}
+@keyframes bite{50%{transform:translateY(12px)}}
+.mbar{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:8px 0 4px}
+.mbar i{background:linear-gradient(90deg,#4fe3b0,#2a9d8f)} .mbar span{background:linear-gradient(90deg,#c9a227,#8a6d1c)}
+@media (prefers-reduced-motion:reduce){.bob.in,.bob.bite{animation:none}}
 #pauseBtn{pointer-events:auto;cursor:pointer;color:var(--fg);font-family:var(--display);font-size:18px;font-weight:700;justify-content:center;align-items:center;min-width:46px}
 #pauseBtn:hover{border-color:var(--gold)}
 #pPause .card{max-width:420px}
@@ -196,8 +219,9 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
 <div id="where">Česko</div>
 <canvas id="minimap" width="320" height="320"></canvas>
 <div id="prompt" hidden></div>
-<div id="help"><kbd>W A S D</kbd> chůze / jízda · <kbd>Shift</kbd> rychleji · <kbd>E</kbd> vstoupit / použít · <kbd>F</kbd> auto · <kbd>M</kbd> mapa · <kbd>T</kbd> mobil · <kbd>H</kbd> klakson · <kbd>N</kbd> nitro · <kbd>L</kbd> omezovač, <kbd>+ −</kbd> změna · <kbd>P</kbd> pauza · <kbd>myš</kbd> táhni = rozhlížení</div>
+<div id="help"><kbd>W A S D</kbd> chůze / jízda · <kbd>Shift</kbd> rychleji · <kbd>E</kbd> vstoupit / použít · <kbd>F</kbd> auto · <kbd>M</kbd> mapa · <kbd>T</kbd> mobil · <kbd>H</kbd> klakson · <kbd>N</kbd> nitro · <kbd>L</kbd> omezovač, <kbd>+ −</kbd> změna · <kbd>K</kbd> foto · <kbd>P</kbd> pauza · <kbd>myš</kbd> táhni = rozhlížení</div>
 <div id="toasts"></div>
+<div id="photoUI"><button class="btn" id="photoShot" style="font-size:17px">📸 Vyfotit</button><button class="btn alt" id="photoExit">✕ Konec</button><div id="photoMsg"></div></div>
 <div id="flash"></div>
 <div id="fade"></div>
 <canvas id="confetti"></canvas>
@@ -207,7 +231,7 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
     <span></span><button data-k="w">▲</button><span></span>
     <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
   </div>
-  <div class="acts"><button data-k="l">L</button><button data-k="-">−</button><button data-k="+">+</button><button data-k="n">N</button><button data-k=" " aria-label="Výš">⤒</button><button data-k="c" aria-label="Níž">⤓</button><button data-k="t">📱</button><button data-k="h">📯</button><button data-k="m">M</button><button data-k="f">F</button><button data-k="e">E</button></div>
+  <div class="acts"><button data-k="k" aria-label="Fotoaparát">📸</button><button data-k="l">L</button><button data-k="-">−</button><button data-k="+">+</button><button data-k="n">N</button><button data-k=" " aria-label="Výš">⤒</button><button data-k="c" aria-label="Níž">⤓</button><button data-k="t">📱</button><button data-k="h">📯</button><button data-k="m">M</button><button data-k="f">F</button><button data-k="e">E</button></div>
 </div>
 
 <div id="intro">
@@ -409,6 +433,7 @@ function income(){
   if (((S.ads||{}).tv||0) >= S.day) m *= 1.25; if (((S.ads||{}).celeb||0) >= S.day) m *= 1.5;
   if (S.ev && S.ev.until >= S.day) m *= S.ev.mult;
   m *= 0.8 + S.rep/250;
+  m *= shareMult();
   return base * m;
 }
 const prodCost = p => p.cost * Math.pow(1.9, S.prod[p.id]||0) * Math.pow(0.9, Math.min(S.protos,5));
@@ -1260,18 +1285,19 @@ const keys = {}; let uiOpen = false, paused = false;
 addEventListener('keydown', e => { const k = e.key.toLowerCase();
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')){ if (e.key === 'Enter' && e.target.id === 'chatIn') sendChat(); if (e.key === 'Enter' && e.target.id === 'codeIn') phoneAct('join'); if (k !== 'escape') return; }
   if (uiOpen){ if (k==='escape' || (k==='p' && paused) || (k==='t' && !$('#pPhone').hidden)) closeAll(); return; }
+  if (PHOTO.on && (k==='escape' || k==='k')){ photoToggle(); return; }
   if ((k==='p' || k==='escape') && running){ pauseGame(); return; }
   if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
-  keys[k] = true; if (k==='e' && !e.repeat) interact(); if (k==='f' && !e.repeat) toggleCar(); if (k==='m' && !e.repeat && running) openMap(false); if (running && !e.repeat && (k==='l' || k==='+' || k==='=' || k==='-' || k==='_')) limiterKey(k); if (k==='t' && !e.repeat && running) openPhone(); if (k==='h' && !e.repeat && running) horn(); });
+  keys[k] = true; if (k==='e' && !e.repeat) interact(); if (k==='f' && !e.repeat) toggleCar(); if (k==='m' && !e.repeat && running) openMap(false); if (running && !e.repeat && (k==='l' || k==='+' || k==='=' || k==='-' || k==='_')) limiterKey(k); if (k==='t' && !e.repeat && running) openPhone(); if (k==='k' && !e.repeat && running) photoToggle(); if (k==='h' && !e.repeat && running) horn(); });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 document.querySelectorAll('#touch button').forEach(b => { const k = b.dataset.k;
-  b.addEventListener('pointerdown', e => { e.preventDefault(); if (uiOpen) return; keys[k] = true; if (k==='e') interact(); if (k==='f') toggleCar(); if (k==='m' && running) openMap(false); if (running && (k==='l' || k==='+' || k==='-')) limiterKey(k); if (k==='t' && running) openPhone(); if (k==='h' && running) horn(); });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); if (uiOpen) return; keys[k] = true; if (k==='e') interact(); if (k==='f') toggleCar(); if (k==='m' && running) openMap(false); if (running && (k==='l' || k==='+' || k==='-')) limiterKey(k); if (k==='t' && running) openPhone(); if (k==='k' && running) photoToggle(); if (k==='h' && running) horn(); });
   for (const ev of ['pointerup','pointerleave','pointercancel']) b.addEventListener(ev, () => keys[k] = false); });
 let drag = null;
 canvas.addEventListener('pointerdown', e => { drag = {x:e.clientX, yaw:P.camYaw}; });
 addEventListener('pointerup', () => { drag = null; });
 addEventListener('pointermove', e => { if (drag && mode==='city') P.camYaw = drag.yaw - (e.clientX - drag.x)*0.008; });
-const key = (...ks) => ks.some(k => keys[k]);
+const key = (...ks) => ks.some(k => keys[k] || (PAD.keys && PAD.keys[k]));
 
 function toggleCar(){
   if (mode !== 'city') return;
@@ -1331,6 +1357,7 @@ function openZone(id){
   if (id==='booth'){ openWorkshop('car'); return; }
   if (id==='airport'){ openPanel('#pTravel'); renderFlights(); return; }
   if (id==='partner'){ renderPartnerVisit(); return; }
+  if (id==='fish'){ renderFishing(); return; }
   if (id==='highway'){ if (!P.inCar){ toast('Na dálnici musíš autem. Nasedni do auta (F).', '#2a9d8f'); return; } const sel = NAV.on ? NAV.target : null; NAV.on = false; openMap(true, sel); return; }
   if (id==='hotel') { generic('Hotel', `<p>Pokoj na noc stojí ${fmt(400)}. Vyspíš se a ráno budeš plný energie.</p><button class="btn" id="sl">Vyspat se</button>`, b => b.querySelector('#sl').onclick = () => { if (spend(400)) { closeAll(); sleep(); } }); return; }
   if (id==='food') return renderFood();
@@ -1712,6 +1739,7 @@ function rollWeather(){
   else if (se===2) w = r<0.35 ? 'dest' : r<0.6 ? 'oblacno' : r<0.72 ? 'mlha' : 'jasno';
   else if (se===1) w = r<0.65 ? 'jasno' : r<0.85 ? 'oblacno' : 'dest';
   else w = r<0.45 ? 'jasno' : r<0.75 ? 'oblacno' : 'dest';
+  if (isXmas() && Math.random() < 0.5){ w = 'snih'; }
   S.weather = w; S.temp = [14,26,10,-3][se] + Math.round(Math.random()*8-4) + (c==='us'||c==='jp' ? 2 : 0);
   if (w==='snih') S.temp = Math.min(S.temp, -1 - Math.round(Math.random()*5));
 }
@@ -1782,6 +1810,8 @@ function onNewDay(){
   if (pay){ if (S.money >= pay) S.money -= pay; else { S.staff = {}; msg('Tým', 'Neměl jsi na výplaty, a tak všichni zaměstnanci odešli.'); toast('Neměl jsi na výplaty! Zaměstnanci odešli.', '#ff6b6b'); } }
   if (S.staff.eng) S.protos = Math.min(30, S.protos + S.staff.eng);
   if (S.staff.cook){ S.hunger = 0; }
+  if (myPower() && marketShare() < 0.4) setTimeout(() => toast(`🥊 Hruška Inc. ti bere zákazníky! Tvůj podíl na trhu je jen ${Math.round(marketShare()*100)} %. Vyviň novou verzi výrobku.`, '#ff9b42'), 2600);
+  if (isXmas() && S.advent && S.advent.opened.length < 24) setTimeout(() => toast('🎄 V mobilu tě čeká nové okénko adventního kalendáře!', '#f3d36b'), 4000);
   if (S.day > 2 && Math.random() < 0.4){ const [from, text] = pick(EVENTS)(); msg(from, text); setTimeout(() => toast('📰 ' + text, '#6cb6ff'), 1500); }
   setTimeout(() => toast(`${WEATHERS[S.weather].i} ${SEASONS[season()]}: ${WEATHERS[S.weather].n}, ${S.temp} °C${S.weather==='snih' ? ' · na silnici to klouže!' : ''}`, '#9fb0c8'), 700);
 }
@@ -1811,6 +1841,10 @@ const QUESTS = [
   {id:'nitro',  n:'Turbo', d:'Kup v autosalonu nitro.', p:()=>[S.nitroKit?1:0,1], r:1500},
   {id:'race',   n:'Závodník', d:'Vyhraj pouliční závod (mobil → Závody).', p:()=>[S.racesWon||0,1], r:2000},
   {id:'heli',   n:'Pilot', d:'Kup si vrtulník v autosalonu.', p:()=>[S.heli?1:0,1], r:10000},
+  {id:'goal',   n:'Kanonýr', d:'Dej gól na hřišti v parku (míč kopneš chůzí).', p:()=>[S.goals||0,1], r:300},
+  {id:'fish',   n:'Rybář', d:'Chyť 5 ryb u jezírka v parku.', p:()=>[S.fishTotal||0,5], r:800},
+  {id:'photo',  n:'Fotograf', d:'Vyfoť něco fotoaparátem (klávesa K).', p:()=>[S.photoCount||0,1], r:150},
+  {id:'market', n:'Jednička na trhu', d:'Měj aspoň 60 % podílu na trhu (mobil → Trh).', p:()=>[Math.round(marketShare()*100),60], r:5000},
   {id:'land',   n:'Vládce', d:'Kup celou zemi.', p:()=>[S.partners.land?1:0,1], r:0},
 ];
 function checkQuests(){ for (const q of QUESTS){ if (S.quests[q.id]) continue; const [a,b] = q.p();
@@ -1857,7 +1891,7 @@ function billboard(x, z, map, parent){ const g = grp(x, z, parent);
   const back = face.clone(); back.rotation.y = Math.PI; back.position.z = -0.22; g.add(back); }
 function cityExtras(){
   if (running) S.stats.cities[S.city] = 1;
-  job = null; jobOffers = []; moreCity();
+  job = null; jobOffers = []; moreCity(); megaCity();
   if (S.bill[S.city]){ const map = billboardTex(); const cand = mapBlocks.filter(b => b.t === 'bld');
     for (let i=0; i<Math.min(4, cand.length); i++){ const b = cand[(i*7 + 3) % cand.length]; billboard(b.x + (i%2 ? 7 : -7), b.z + BLOCK/2 - 1.3, map, city); } }
 }
@@ -1907,7 +1941,7 @@ function tickExtras(dt){
   extraT += dt; if (extraT > 1){ extraT = 0; checkQuests(); renderTracker(); checkLevel(); }
 }
 function animateExtras(dt, t){
-  updateWeather(dt, t); updateDog(dt); updateOnline(dt); moreAnimate(dt, t); maxAnimate(dt, t); updateNav(); if (running) updateJob(dt);
+  updateWeather(dt, t); updateDog(dt); updateOnline(dt); moreAnimate(dt, t); maxAnimate(dt, t); updateNav(); megaAnimate(dt, t); if (running) updateJob(dt);
   if (actx && engGain){ const on = S.sound && running && (P.inCar || P.inHeli) && mode === 'city' && !uiOpen && !paused;
     engGain.gain.setTargetAtTime(on ? 0.03 + Math.abs(P.speed)*0.001 : 0, actx.currentTime, 0.1);
     engOsc.frequency.setTargetAtTime(38 + Math.abs(P.speed)*3.2, actx.currentTime, 0.1);
@@ -2199,7 +2233,7 @@ function updateRace(dt){
 
 // ---------- wardrobe ----------
 const SUITS = [['#1f2a3a','Tmavě modrý'],['#111418','Černý'],['#7a1f2b','Vínový'],['#2e5e3a','Zelený'],['#c9a227','Zlatý'],['#f2f2f2','Bílý'],['#6b4fa8','Fialový'],['#d35400','Oranžový'],['#2a9d8f','Tyrkysový'],['#e75480','Růžový']];
-const HATS = [{id:'none', n:'Bez čepice', c:0}, {id:'cap', n:'Kšiltovka', c:60}, {id:'hat', n:'Klobouk', c:300}, {id:'top', n:'Cylindr', c:2400}, {id:'crown', n:'Koruna', c:0, req:'land'}];
+const HATS = [{id:'none', n:'Bez čepice', c:0}, {id:'cap', n:'Kšiltovka', c:60}, {id:'hat', n:'Klobouk', c:300}, {id:'top', n:'Cylindr', c:2400}, {id:'santa', n:'Santova čepice', c:0, req:'xmas'}, {id:'crown', n:'Koruna', c:0, req:'land'}];
 const hatGroup = new THREE.Group(); hatGroup.position.y = 2.25; player.add(hatGroup);
 function applyLook(){
   const L = S.look || (S.look = {suit:'#1f2a3a', hat:'none', hats:{none:1}});
@@ -2208,14 +2242,16 @@ function applyLook(){
   if (L.hat === 'cap'){ const m = M(0xe63946); const top = new THREE.Mesh(new THREE.SphereGeometry(0.35, 18, 10, 0, Math.PI*2, 0, Math.PI/2), m); top.position.y = 0.05; hatGroup.add(top); box(0.42, 0.05, 0.32, m, 0, 0.06, -0.38, hatGroup); }
   if (L.hat === 'hat'){ const m = M(0x6b4a2f); cyl(0.3, 0.32, 0.32, m, 0, 0.2, 0, hatGroup, 18); cyl(0.55, 0.55, 0.04, m, 0, 0.05, 0, hatGroup, 24); }
   if (L.hat === 'top'){ const m = M(0x111111); cyl(0.3, 0.3, 0.7, m, 0, 0.4, 0, hatGroup, 18); cyl(0.5, 0.5, 0.04, m, 0, 0.06, 0, hatGroup, 24); cyl(0.31, 0.31, 0.1, M(0xd23b3b), 0, 0.15, 0, hatGroup, 18); }
+  if (L.hat === 'santa'){ const r = M(0xd62828); const cone = new THREE.Mesh(new THREE.ConeGeometry(0.33, 0.7, 16), r); cone.position.set(0, 0.38, 0.08); cone.rotation.x = 0.35; hatGroup.add(cone);
+    cyl(0.36, 0.36, 0.12, cm(0xffffff), 0, 0.06, 0, hatGroup, 18); const pp = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), cm(0xffffff)); pp.position.set(0, 0.7, 0.3); hatGroup.add(pp); }
   if (L.hat === 'crown'){ const m = M(0xf5c04a, {metalness:.9, roughness:.2, emissive:0x7a5a00, emissiveIntensity:.3}); cyl(0.3, 0.3, 0.2, m, 0, 0.15, 0, hatGroup, 18);
     for (let i=0;i<6;i++){ const a = i/6*Math.PI*2; const sp = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.25, 6), m); sp.position.set(Math.cos(a)*0.27, 0.37, Math.sin(a)*0.27); hatGroup.add(sp); } }
 }
 function wardrobeApp(){ const L = S.look || {suit:'#1f2a3a', hat:'none', hats:{none:1}};
   return phHead('Šatník') + `<div class="mini"><b>Barva obleku · $160</b><div class="d">Vyber barvu a hned ji uvidíš na sobě.</div>
     <div class="row">${SUITS.map(([c,n]) => `<button class="sw ${L.suit===c?'on':''}" style="background:${c};width:38px;height:38px" data-act="suit" data-v="${c}" aria-label="${n} oblek" title="${n}"></button>`).join('')}</div></div>
-    <div class="mini"><b>Čepice a klobouky</b>${HATS.map(hh => { const own = L.hats[hh.id], on = L.hat === hh.id, lock = hh.req && !S.partners[hh.req];
-      return `<div class="row2"><span>${hh.n}${hh.req ? ' (jen pro vládce země)' : ''}</span>${on ? '<span class="d" style="color:var(--mint)">Nosíš ✓</span>' : lock ? '<span class="d">Zamčeno</span>' : `<button class="btn sm ${own?'alt':''}" data-act="hat" data-v="${hh.id}">${own ? 'Nasadit' : 'Koupit · ' + fmt(hh.c)}</button>`}</div>`; }).join('')}</div>`; }
+    <div class="mini"><b>Čepice a klobouky</b>${HATS.map(hh => { const own = L.hats[hh.id], on = L.hat === hh.id, lock = hh.req && !(hh.req === 'xmas' ? L.hats.santa : S.partners[hh.req]);
+      return `<div class="row2"><span>${hh.n}${hh.req === 'land' ? ' (jen pro vládce země)' : hh.req === 'xmas' ? ' (z adventního kalendáře)' : ''}</span>${on ? '<span class="d" style="color:var(--mint)">Nosíš ✓</span>' : lock ? '<span class="d">Zamčeno</span>' : `<button class="btn sm ${own?'alt':''}" data-act="hat" data-v="${hh.id}">${own ? 'Nasadit' : 'Koupit · ' + fmt(hh.c)}</button>`}</div>`; }).join('')}</div>`; }
 function raceApp(){ return phHead('Závody') + `<div class="widget"><div class="d">Vyhrané závody</div><b style="font-size:30px;color:var(--gold)">${S.racesWon||0}</b></div>
   <div class="mini"><b>🏁 Pouliční závod</b><div class="d">Sedni do auta, začni závod a projeď 8 bran dřív než červené auto soupeře. Další bránu ukazuje zelený paprsek. Startovné $200, výhra se zvětšuje s lepším autem. Nitro (N) hodně pomůže, ale pozor na radary!</div>
   ${race ? '<button class="btn sm alt" data-act="raceQuit">Vzdát závod</button>' : '<button class="btn sm" data-act="race">Začít závod · $200</button>'}</div>`; }
@@ -2449,11 +2485,187 @@ function renderQC(){
   };
   show(); }
 
+// ================= MEGA: Christmas & advent, football, fishing, photo mode, gamepad, market share =================
+const isXmas = () => new Date().getMonth() === 11;
+const parksHere = () => mapBlocks.filter(b => b.t === 'park');
+let xmasLights = [], ball = null, lastPX = 0, lastPZ = 0, plSpeed = 0;
+
+// ---------- Christmas tree ----------
+function buildXmasTree(x, z, p){
+  const g = grp(x, z, p);
+  cyl(0.5, 0.6, 2, cm(0x6b4a2f), 0, 1, 0, g, 10);
+  const green = M(0x1f6b3a, {roughness:.8});
+  [[4.2, 4, 3.5], [3.3, 3.6, 6.2], [2.4, 3.2, 8.7], [1.5, 2.8, 10.9]].forEach(([r, h, y]) => { const c = new THREE.Mesh(gk('xc'+r, () => new THREE.ConeGeometry(r, h, 18)), green); c.position.y = y; c.castShadow = true; g.add(c); });
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.7), M(0xffd34d, {emissive:0xffc400, emissiveIntensity:1.6})); star.position.y = 12.7; g.add(star); xmasLights.push({m:star.material, base:1.6, star:true});
+  const cols = [0xff3b3b, 0xf5c04a, 0x4fe3b0, 0x6cb6ff, 0xff8fb1, 0xffffff];
+  for (let i=0;i<46;i++){ const y = 2.4 + Math.random()*8.6, r = (1 - (y-2)/10.5)*4.1 + 0.1, a = Math.random()*Math.PI*2;
+    const mat = new THREE.MeshStandardMaterial({color:cols[i%cols.length], emissive:cols[i%cols.length], emissiveIntensity:1.2});
+    const o = new THREE.Mesh(gk('orn', () => new THREE.SphereGeometry(0.2, 8, 6)), mat); o.position.set(Math.cos(a)*r, y, Math.sin(a)*r); g.add(o); xmasLights.push({m:mat, ph:Math.random()*6}); }
+  const gcols = [0xe63946, 0x2a9d8f, 0xf5c04a, 0x6b4fa8];
+  for (let i=0;i<7;i++){ const a = i/7*Math.PI*2, s2 = 0.6 + Math.random()*0.5; box(s2, s2, s2, cm(gcols[i%4]), Math.cos(a)*3.2, s2/2, Math.sin(a)*3.2, g); box(s2+0.02, s2*0.18, s2*0.18, cm(0xffffff), Math.cos(a)*3.2, s2*0.95, Math.sin(a)*3.2, g); }
+  sign('VESELÉ VÁNOCE', '#ff6b6b', 0, 15, 0, g, 13);
+  addCollider(x, z, 5, 5);
+}
+// ---------- advent calendar ----------
+function adventReward(n){
+  if (n === 1){ S.look.hats.santa = 1; return 'Santova čepice! Nasaď si ji v mobilu → Šatník.'; }
+  if (n === 24){ const v = 20000; S.money += v; fireworks(10); return `Štědrý den! Dárek ${fmt(v)} a velký ohňostroj!`; }
+  if (n === 6){ S.groceries += 10; return 'Mikuláš ti nechal 10 jídel v lednici.'; }
+  const k = n % 5;
+  if (k === 0){ S.protos += 3; return '3 prototypy do firmy.'; }
+  if (k === 1){ S.rep = Math.min(100, S.rep + 4); return 'Lidé tě mají rádi: pověst +4.'; }
+  if (k === 2){ S.fuel = 100; S.nitro = 100; S.energy = 100; return 'Plná nádrž, plné nitro a plná energie!'; }
+  const v = Math.round(250*n*(1 + S.day*0.05)); S.money += v; return `Peníze: ${fmt(v)}.`;
+}
+function adventApp(){ const A = S.advent || (S.advent = {opened:[], last:0}); const next = A.opened.length + 1; const canOpen = A.last !== S.day && next <= 24;
+  return phHead('Adventní kalendář') + `<div class="d">Každý herní den můžeš otevřít jedno okénko. ${canOpen ? 'Dnes můžeš otevřít okénko <b style="color:var(--gold)">' + next + '</b>!' : next > 24 ? 'Otevřel jsi všechna okénka. Veselé Vánoce!' : 'Dnešní okénko už je otevřené. Další zítra (vyspi se).'}</div>
+    <div class="adv">${Array.from({length:24}, (_, i) => { const n = i+1, op = A.opened.includes(n);
+      return `<button class="advw ${op?'op':''} ${n===next && canOpen ? 'nx' : ''}" data-act="advent" data-v="${n}" ${n===next && canOpen ? '' : 'disabled'}>${op ? '🎁' : n}</button>`; }).join('')}</div>`; }
+
+// ---------- football ----------
+function setupFootball(pk){
+  const x = pk.x, z = pk.z, lm = new THREE.MeshBasicMaterial({color:0xffffff});
+  const line = (w, d, lx, lz) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lm); m.rotation.x = -Math.PI/2; m.position.set(x+lx, 0.335, z+lz); city.add(m); };
+  line(32, 0.2, 0, -11); line(32, 0.2, 0, 11); line(0.2, 22, -16, 0); line(0.2, 22, 16, 0); line(0.2, 22, 0, 0);
+  for (const sx of [-1, 1]){ const g = grp(x + sx*15.6, z, city); const pm = cm(0xffffff);
+    box(0.15, 2.2, 0.15, pm, 0, 1.1, -3, g); box(0.15, 2.2, 0.15, pm, 0, 1.1, 3, g); box(0.15, 0.15, 6.15, pm, 0, 2.2, 0, g);
+    const net = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.2), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.25, side:THREE.DoubleSide})); net.rotation.y = Math.PI/2; net.position.set(sx*1.2, 1.1, 0); g.add(net); }
+  const bt = tex(128,64,(g2,w,h)=>{ g2.fillStyle = '#fff'; g2.fillRect(0,0,w,h); g2.fillStyle = '#111'; for (let i=0;i<9;i++){ g2.beginPath(); g2.arc((i*37)%w, (i*23)%h, 7, 0, 7); g2.fill(); } });
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), new THREE.MeshStandardMaterial({map:bt, roughness:.5})); m.castShadow = true; m.position.set(x + 7, 0.78, z); city.add(m);
+  ball = {m, vx:0, vz:0, cx:x, cz:z};
+  sign('FOTBAL', '#4fe3b0', x, 4.5, z - 12, city, 7);
+}
+function updateBall(dt){
+  if (!ball || world !== 'city' || mode !== 'city' || !running) return;
+  const b = ball, m = b.m, px = P.inCar ? car.position.x : P.x, pz = P.inCar ? car.position.z : P.z;
+  const dx = m.position.x - px, dz = m.position.z - pz, d = Math.hypot(dx, dz), reach = P.inCar ? 2.2 : 0.95;
+  if (!P.inHeli && d < reach + 0.45 && d > 0.001){
+    const sp = P.inCar ? Math.max(7, Math.abs(P.speed)*0.9) : (plSpeed > 1 ? 9 + plSpeed*0.6 : 3);
+    b.vx = dx/d*sp; b.vz = dz/d*sp; m.position.x = px + dx/d*(reach + 0.46); m.position.z = pz + dz/d*(reach + 0.46); if (sp > 6) sfx('click'); }
+  const fr = Math.max(0, 1 - 0.9*dt); b.vx *= fr; b.vz *= fr;
+  m.position.x += b.vx*dt; m.position.z += b.vz*dt;
+  const lx = m.position.x - b.cx, lz = m.position.z - b.cz;
+  if (Math.abs(lz) < 2.8 && Math.abs(lx) > 15.5){ goal(lx > 0); return; }
+  if (Math.abs(lx) > 18.5){ m.position.x = b.cx + Math.sign(lx)*18.5; b.vx *= -0.7; }
+  if (Math.abs(lz) > 18.5){ m.position.z = b.cz + Math.sign(lz)*18.5; b.vz *= -0.7; }
+  const fd = Math.hypot(lx, lz); if (fd < 3.9 && fd > 0.001){ const nx = lx/fd, nz = lz/fd; m.position.x = b.cx + nx*3.9; m.position.z = b.cz + nz*3.9; const dot = b.vx*nx + b.vz*nz; b.vx -= 1.6*dot*nx; b.vz -= 1.6*dot*nz; }
+  m.rotation.x += b.vz*dt/0.45; m.rotation.z -= b.vx*dt/0.45;
+}
+function goal(right){
+  const b = ball; S.goals = (S.goals||0) + 1; S.goalDay = S.goalDay === S.day ? S.goalDay : S.day; if (S.goalDayN == null || S.goalDayD !== S.day){ S.goalDayN = 0; S.goalDayD = S.day; }
+  S.goalDayN++; let txt = '⚽ GÓÓÓL!'; if (S.goalDayN <= 3){ const v = Math.round(50*(1 + S.day*0.1)); S.money += v; txt += ' +' + fmt(v); } else txt += ' (odměna za góly jsou 3 denně)';
+  toast(txt, '#4fe3b0'); sfx('quest'); fireworks(1);
+  b.m.position.set(b.cx + (right ? -7 : 7), 0.78, b.cz); b.vx = 0; b.vz = 0; }
+
+// ---------- fishing ----------
+const FISH = [{n:'Plotice', v:30, p:0.45, i:'🐟'}, {n:'Kapr', v:90, p:0.25, i:'🐟'}, {n:'Štika', v:180, p:0.15, i:'🐠'}, {n:'Sumec', v:450, p:0.1, i:'🐋'}, {n:'Zlatá rybka', v:1500, p:0.05, i:'✨'}];
+function buildPond(x, z){
+  const water = new THREE.Mesh(new THREE.CircleGeometry(5.5, 40), M(0x2f7fbf, {roughness:.08, metalness:.2, emissive:0x0d3a66, emissiveIntensity:.25})); water.rotation.x = -Math.PI/2; water.position.set(x, 0.36, z); city.add(water);
+  const rim = new THREE.Mesh(new THREE.RingGeometry(5.5, 6.2, 40), cm(0x9a9488)); rim.rotation.x = -Math.PI/2; rim.position.set(x, 0.37, z); city.add(rim);
+  box(1.4, 0.2, 4, cm(0x8a6a44), x - 6.5, 0.55, z, city); for (let i=0;i<3;i++){ const l = new THREE.Mesh(gk('lily', () => new THREE.CircleGeometry(0.5, 12)), cm(0x3c8d2f)); l.rotation.x = -Math.PI/2; l.position.set(x + Math.cos(i*2)*3, 0.38, z + Math.sin(i*2)*3); city.add(l); }
+  addCollider(x, z, 9, 9);
+  zone('fish', 'RYBAŘENÍ', x - 9.2, z, '#6cb6ff');
+}
+function renderFishing(){
+  const total = Object.values(S.fish || {}).reduce((a,b)=>a+b, 0);
+  generic('Rybaření', `<div class="d">Nahoď prut a čekej. Až splávek zabere, rychle <b>zasekni</b>! Chyceno celkem: <b>${total}</b> ryb.</div>
+    <div class="pond"><div class="bob" id="bob"></div></div>
+    <div class="bubble" id="fishMsg">Připraveno.</div>
+    <div class="row"><button class="btn" id="cast" style="flex:1">🎣 Nahodit prut</button><button class="btn alt" id="hook" style="flex:1" disabled>Zasekni!</button></div>
+    <div class="d">Rybí sbírka: ${FISH.map(f => `${f.i} ${f.n} ${(S.fish||{})[f.n]||0}×`).join(' · ')}</div>`, b => {
+    let state = 'idle', t1 = null, t2 = null; const bob = b.querySelector('#bob'), msgEl = b.querySelector('#fishMsg'), cast = b.querySelector('#cast'), hook = b.querySelector('#hook');
+    const reset = () => { clearTimeout(t1); clearTimeout(t2); state = 'idle'; cast.disabled = false; hook.disabled = true; bob.className = 'bob'; };
+    cast.onclick = () => { reset(); state = 'wait'; cast.disabled = true; bob.className = 'bob in'; msgEl.textContent = 'Čekáš… Ticho, ať ryby neplašíš.'; sfx('click');
+      t1 = setTimeout(() => { if (state !== 'wait' || $('#pGeneric').hidden) return; state = 'bite'; bob.className = 'bob in bite'; hook.disabled = false; msgEl.textContent = 'ZABRALO! Zasekni!'; tone(880, 0.12, 'square', 0.08);
+        t2 = setTimeout(() => { if (state !== 'bite') return; reset(); msgEl.textContent = 'Ryba utekla. Zkus to znovu.'; }, 950); }, 1500 + Math.random()*3500); };
+    hook.onclick = () => { if (state !== 'bite') return; clearTimeout(t2); let r = Math.random(), f = FISH[0]; for (const x of FISH){ if (r < x.p){ f = x; break; } r -= x.p; }
+      reset(); S.fish = S.fish || {}; S.fish[f.n] = (S.fish[f.n]||0) + 1; S.fishTotal = (S.fishTotal||0) + 1; const v = Math.round(f.v*(1 + S.day*0.05));
+      msgEl.innerHTML = `${f.i} Chytil jsi: <b>${f.n}</b>! Prodáš ji za ${fmt(v)}, nebo ji pustíš zpátky.`;
+      const row = document.createElement('div'); row.className = 'row'; row.innerHTML = `<button class="btn">Prodat · ${fmt(v)}</button><button class="btn alt">Pustit zpátky (pověst +1)</button>`; msgEl.after(row);
+      const [sell, rel] = row.querySelectorAll('button');
+      sell.onclick = () => { S.money += v; toast(`${f.n} prodána za ${fmt(v)}`, '#4fe3b0'); row.remove(); };
+      rel.onclick = () => { S.rep = Math.min(100, S.rep + 1); toast(`${f.n} plave zpátky. Pověst +1`, '#6cb6ff'); row.remove(); };
+      if (f.n === 'Zlatá rybka'){ fireworks(3); sfx('quest'); } else sfx('cash'); };
+  }); }
+
+// ---------- photo mode ----------
+const PHOTO = {on:false, yaw:0, pitch:0.35, dist:12, shot:false, drag:null};
+function photoToggle(){ if (!running) return; PHOTO.on = !PHOTO.on; document.body.classList.toggle('photo', PHOTO.on);
+  if (PHOTO.on){ if (uiOpen) closeAll(); PHOTO.yaw = (P.inHeli ? heli.rotation.y : P.inCar ? car.rotation.y : P.rot); PHOTO.dist = mode === 'city' ? 12 : 8; $('#photoMsg').textContent = 'Táhni myší = otáčení · kolečko = přiblížení'; } }
+function photoCamera(){
+  const tgt = P.inHeli ? heli.position : P.inCar ? car.position : player.position; const ty = (P.inHeli ? heli.position.y : 0) + 1.6;
+  camera.position.set(tgt.x + Math.sin(PHOTO.yaw)*Math.cos(PHOTO.pitch)*PHOTO.dist, ty + Math.sin(PHOTO.pitch)*PHOTO.dist, tgt.z + Math.cos(PHOTO.yaw)*Math.cos(PHOTO.pitch)*PHOTO.dist);
+  camera.lookAt(tgt.x, ty, tgt.z); }
+function photoCapture(){
+  const src = renderer.domElement, c = document.createElement('canvas'); c.width = 480; c.height = 270; const g2 = c.getContext('2d');
+  const sw = src.width, sh = src.height, r = Math.min(sw/480, sh/270), cw = 480*r, ch = 270*r;
+  try { g2.drawImage(src, (sw-cw)/2, (sh-ch)/2, cw, ch, 0, 0, 480, 270); } catch(e){ return; }
+  const d = c.toDataURL('image/jpeg', 0.8);
+  S.photos = [{d, day:S.day, city:S.city}].concat(S.photos || []).slice(0, 12); S.photoCount = (S.photoCount||0) + 1;
+  flashRadar(); tone(1500, 0.05, 'square', 0.06); $('#photoMsg').textContent = '📸 Fotka uložena do Galerie v mobilu (' + S.photos.length + '/12).'; save(); }
+canvas.addEventListener('pointerdown', e => { if (PHOTO.on) PHOTO.drag = {x:e.clientX, y:e.clientY, yaw:PHOTO.yaw, pitch:PHOTO.pitch}; });
+addEventListener('pointermove', e => { if (PHOTO.on && PHOTO.drag){ PHOTO.yaw = PHOTO.drag.yaw - (e.clientX - PHOTO.drag.x)*0.008; PHOTO.pitch = clamp(PHOTO.drag.pitch + (e.clientY - PHOTO.drag.y)*0.006, -0.1, 1.45); } });
+addEventListener('pointerup', () => { PHOTO.drag = null; });
+canvas.addEventListener('wheel', e => { if (!PHOTO.on) return; e.preventDefault(); PHOTO.dist = clamp(PHOTO.dist*(e.deltaY > 0 ? 1.12 : 0.89), 3, 60); }, {passive:false});
+$('#photoShot').onclick = () => { PHOTO.shot = true; };
+$('#photoExit').onclick = () => { if (PHOTO.on) photoToggle(); };
+function galleryApp(){ const ph = S.photos || [];
+  return phHead('Galerie') + (ph.length ? `<div class="d">Fotky děláš klávesou K (nebo 📸 na mobilu). Vejde se jich sem 12.</div><div class="gal">${ph.map((p,i) => `<button class="galp" data-act="photo" data-v="${i}"><img src="${p.d}" alt="Fotka ${i+1}"><span>${(CITIES[p.city]||{}).n||''} · den ${p.day}</span></button>`).join('')}</div>`
+    : '<div class="d">Zatím žádné fotky. Zmáčkni K, otoč kamerou a klikni na „Vyfotit“.</div>'); }
+function showPhoto(i){ const p = (S.photos||[])[i]; if (!p) return;
+  generic('Fotka', `<img src="${p.d}" alt="Fotka" style="width:100%;border-radius:12px"><div class="d">${(CITIES[p.city]||{}).n||''} · den ${p.day}</div><div class="row"><button class="btn alt" id="phDel">Smazat fotku</button></div>`,
+    b => b.querySelector('#phDel').onclick = () => { S.photos.splice(i, 1); closeAll(); toast('Fotka smazána.'); }); }
+
+// ---------- gamepad ----------
+const PAD = {keys:{}, prev:[], seen:false};
+function pollPad(dt){
+  const list = navigator.getGamepads ? Array.from(navigator.getGamepads()) : []; const gp = list.find(g => g && g.connected);
+  if (!gp){ PAD.keys = {}; return; }
+  if (!PAD.seen){ PAD.seen = true; toast('🎮 Ovladač připojen! Páčka = pohyb, RT plyn, LT brzda, A použít, B auto, X klakson, Y mobil, Start pauza.', '#6cb6ff'); }
+  const ax = gp.axes[0]||0, ay = gp.axes[1]||0, dz = 0.3, btn = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
+  PAD.keys = {w: ay < -dz || btn(7), s: ay > dz || btn(6), a: ax < -dz, d: ax > dz, n: btn(5), shift: btn(4), ' ': btn(12), c: btn(13)};
+  if (running && !uiOpen && mode === 'city') P.camYaw -= (gp.axes[2]||0)*dt*2.2*(Math.abs(gp.axes[2]||0) > 0.2 ? 1 : 0);
+  const now = gp.buttons.map(b => b.pressed), edge = i => now[i] && !PAD.prev[i];
+  if (uiOpen){ if (edge(1) || edge(9)) closeAll(); }
+  else if (running){
+    if (edge(0)) interact(); if (edge(1)) toggleCar(); if (edge(2)) horn(); if (edge(3)) openPhone(); if (edge(9)) pauseGame(); if (edge(8)) openMap(false); }
+  PAD.prev = now;
+}
+
+// ---------- market share vs. the rival ----------
+const rivalPower = () => 1 + (S.day - 1)*0.07;
+function myPower(){ const lv = PRODUCTS.reduce((a,p,i) => a + (S.prod[p.id]||0)*(1 + i*0.3), 0); return lv * (1 + (S.partners.orig ? 0.5 : 0)) * (0.7 + S.rep/160); }
+function marketShare(){ const m = myPower(); return m ? m/(m + rivalPower()) : 0; }
+const shareMult = () => { const sh = marketShare(); return sh ? 0.6 + sh*0.8 : 1; };
+function marketApp(){ const sh = marketShare(), my = Math.round(sh*100), mult = shareMult();
+  return phHead('Souboj o trh') + `<div class="widget"><div class="d">Tvůj podíl na trhu</div><b style="font-size:34px;color:${my >= 50 ? 'var(--mint)' : 'var(--red)'}">${my} %</b>
+    <div class="mbar"><i style="width:${my}%"></i><span style="width:${100-my}%"></span></div><div class="row2"><span class="d">${S.co}</span><span class="d">Hruška Inc.</span></div></div>
+    <div class="mini"><div class="row2"><span>Vliv na příjem</span><b style="color:${mult >= 1 ? 'var(--mint)' : 'var(--red)'}">${mult >= 1 ? '+' : '−'}${Math.abs(Math.round((mult-1)*100))} %</b></div>
+    <div class="d">Hruška Inc. je každý den silnější. Udržíš se, když vyvíjíš <b>nové verze výrobků</b>, máš dobrou <b>pověst</b> a spojíš se s <b>Originál Studio</b>.</div></div>
+    ${!myPower() ? '<div class="d">Zatím neprodáváš žádný výrobek. Vyviň v kanceláři Telefon.</div>' : ''}`; }
+
+// ---------- hooks ----------
+function megaCity(){
+  xmasLights = []; ball = null;
+  if (world !== 'city') return;
+  const pk = parksHere(); if (!pk.length) return;
+  setupFootball(pk[0]);
+  const fp = pk[Math.min(1, pk.length-1)]; buildPond(fp.x + 10, fp.z + 10);
+  if (isXmas()){ const xp = pk[pk.length-1]; buildXmasTree(xp.x - 11, xp.z - 11, city); }
+}
+function megaAnimate(dt, t){
+  const px = P.inCar ? car.position.x : P.x, pz = P.inCar ? car.position.z : P.z;
+  plSpeed = dt > 0 ? Math.hypot(px - lastPX, pz - lastPZ)/dt : 0; lastPX = px; lastPZ = pz;
+  updateBall(dt);
+  const nt = night();
+  xmasLights.forEach(l => { l.m.emissiveIntensity = l.star ? 1.2 + Math.sin(t*3)*0.5 : (Math.sin(t*3 + l.ph) > 0 ? 1.5 : 0.25) * (0.6 + nt*0.8); });
+}
+
 // ---------- phone ----------
 const APPS = [
   {id:'quests', n:'Úkoly', i:'🏆', c:'#c9972b'}, {id:'stocks', n:'Burza', i:'📈', c:'#1f7a6e'}, {id:'team', n:'Tým', i:'👥', c:'#2d6cb5'}, {id:'ads', n:'Reklama', i:'📣', c:'#c2447a'},
   {id:'jobs', n:'Zakázky', i:'📦', c:'#c96a1e'}, {id:'cal', n:'Kalendář', i:'📅', c:'#b8323c'}, {id:'msgs', n:'Zprávy', i:'💬', c:'#2a9d6f'}, {id:'bank', n:'Banka', i:'🏦', c:'#8a6d1c'},
-  {id:'map', n:'Mapa', i:'🗺', c:'#3a5f8a'}, {id:'online', n:'Kamarád', i:'🌐', c:'#7b3fb5'}, {id:'race', n:'Závody', i:'🏁', c:'#a8323a'}, {id:'wardrobe', n:'Šatník', i:'👔', c:'#3d6b4f'}, {id:'stats', n:'Statistiky', i:'📊', c:'#5b4fa8'}, {id:'settings', n:'Nastavení', i:'⚙', c:'#4b5563'},
+  {id:'map', n:'Mapa', i:'🗺', c:'#3a5f8a'}, {id:'online', n:'Kamarád', i:'🌐', c:'#7b3fb5'}, {id:'race', n:'Závody', i:'🏁', c:'#a8323a'}, {id:'advent', n:'Advent', i:'🎄', c:'#a8323a'}, {id:'market', n:'Trh', i:'🥊', c:'#8a6d1c'}, {id:'gallery', n:'Galerie', i:'🖼', c:'#2d6cb5'}, {id:'wardrobe', n:'Šatník', i:'👔', c:'#3d6b4f'}, {id:'stats', n:'Statistiky', i:'📊', c:'#5b4fa8'}, {id:'settings', n:'Nastavení', i:'⚙', c:'#4b5563'},
 ];
 let phApp = 'home';
 function openPhone(){ if (!running) return; if (uiOpen) closeAll(); openPanel('#pPhone'); phApp = 'home'; renderPhone(); sfx('click'); }
@@ -2465,7 +2677,7 @@ function renderPhone(){
   if (phApp === 'home'){ const W = WEATHERS[S.weather] || WEATHERS.jasno;
     h = `<div class="widget"><div style="font-family:var(--display);font-size:46px;line-height:1">${tm}</div><div class="d">Den ${S.day} · ${SEASONS[season()]} · ${CITIES[S.city].n}</div>
       <div class="sw2"><span style="font-size:16px">${W.i} ${W.n}, ${S.temp} °C</span><b style="color:var(--gold);font-size:16px">${fmt(S.money)}</b></div></div>
-      <div class="apps">${APPS.map(a => `<button class="app" data-app="${a.id}"><i style="background:${a.c}">${a.i}</i>${a.n}${a.id==='msgs' && S.unread ? `<span class="badge">${S.unread}</span>` : ''}</button>`).join('')}</div>`; }
+      <div class="apps">${APPS.filter(a => a.id !== 'advent' || isXmas()).map(a => `<button class="app" data-app="${a.id}"><i style="background:${a.c}">${a.i}</i>${a.n}${a.id==='msgs' && S.unread ? `<span class="badge">${S.unread}</span>` : ''}</button>`).join('')}</div>`; }
   if (phApp === 'quests'){ h = phHead('Úkoly') + `<div class="d">Splněno ${Object.keys(S.quests).length} z ${QUESTS.length}. Odměnu dostaneš automaticky.</div>` + QUESTS.map(q => { const [a,b] = q.p(); const done = S.quests[q.id];
       return `<div class="mini ${done ? 'done' : ''}"><div class="row2"><b>${done ? '✓ ' : ''}${q.n}</b><span style="color:var(--gold);font-weight:800">${q.r ? fmt(q.r) : '🏆'}</span></div><div class="d">${q.d}</div>${done ? '' : `<div class="qb"><i style="width:${Math.min(100,a/b*100)}%"></i></div>`}</div>`; }).join(''); }
   if (phApp === 'stocks'){ const val = STOCKS.reduce((a,st) => a + (S.stocks[st.s]||0)*S.mkt[st.s].p, 0);
@@ -2508,6 +2720,9 @@ function renderPhone(){
   if (phApp === 'online') h = onlineApp();
   if (phApp === 'race') h = raceApp();
   if (phApp === 'wardrobe') h = wardrobeApp();
+  if (phApp === 'advent') h = adventApp();
+  if (phApp === 'market') h = marketApp();
+  if (phApp === 'gallery') h = galleryApp();
   const keepChat = $('#chatIn') ? $('#chatIn').value : '', keepCode = $('#codeIn') ? $('#codeIn').value : '';
   sc.innerHTML = h;
   if ($('#chatIn')) $('#chatIn').value = keepChat; if ($('#codeIn')) $('#codeIn').value = keepCode;
@@ -2534,6 +2749,9 @@ function phoneAct(act, v){
   if (act === 'shadows'){ S.shadows = S.shadows === false; applySettings(); }
   if (act === 'lowq'){ S.lowq = !S.lowq; applySettings(); }
   if (act === 'race'){ closeAll(); startRace(); return; }
+  if (act === 'photo'){ closeAll(); showPhoto(+v); return; }
+  if (act === 'advent'){ const A = S.advent || (S.advent = {opened:[], last:0}); const n = +v;
+    if (A.last !== S.day && n === A.opened.length + 1){ A.opened.push(n); A.last = S.day; const txt = adventReward(n); sfx('quest'); toast(`🎄 Okénko ${n}: ${txt}`, '#f3d36b'); msg('Advent', `Okénko ${n}: ${txt}`); } }
   if (act === 'raceQuit'){ endRace(false, 'Vzdal jsi závod.'); }
   if (act === 'suit'){ if (S.look.suit !== v && spend(160)){ S.look.suit = v; applyLook(); toast('Nový oblek ti sluší!', '#4fe3b0'); } }
   if (act === 'hat'){ const ht = HATS.find(x => x.id === v); if (S.look.hats[v]){ S.look.hat = v; applyLook(); } else if (spend(ht.c)){ S.look.hats[v] = 1; S.look.hat = v; applyLook(); toast(`Nová pokrývka hlavy: ${ht.n}!`, '#4fe3b0'); } }
@@ -2618,12 +2836,15 @@ const cDay = new THREE.Color(), tmpC = new THREE.Color(), V = new THREE.Vector3(
 function frame(now){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - lastT)/1000); lastT = now;
-  if (running && !uiOpen) update(dt);
+  pollPad(dt);
+  if (running && !uiOpen && !PHOTO.on) update(dt);
+  if (running && PHOTO.on) photoCamera();
   else if (running && !paused) { S.money += income()*dt/DAY_LEN; }
   if (running && !paused) tickExtras(dt);
   if (running) { if (!paused) animateWorld(dt, now/1000); hudT += dt; if (hudT > 0.2){ hudT = 0; updateHud(); } perfWatch(dt); }
   else { if (!city) { buildCity(); spawnCar(false); } camera.position.set(Math.cos(now/9000)*170, 75, Math.sin(now/9000)*170); camera.lookAt(0,10,0); animateWorld(dt, now/1000); }
   if (composer && (!S || (S.bloom !== false && !S.lowq))) composer.render(); else renderer.render(scene, camera);
+  if (PHOTO.shot){ PHOTO.shot = false; photoCapture(); }
 }
 function update(dt){
   S.t += dt/DAY_LEN; if (S.t >= 1){ S.t -= 1; newDay(); }
