@@ -590,17 +590,23 @@ function lamp(x,z,parent){ const g = new THREE.Group(); g.position.set(x,0,z);
   box(0.18,6,0.18,cm(0x30343a),0,3,0,g); box(1.4,0.15,0.3,cm(0x30343a),0.6,6,0,g);
   box(0.6,0.15,0.4,lampMat,1.1,5.9,0,g); g.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = false; } }); parent.add(g); }
 
+// Buildings share a few window textures (per colour) and get their window count from the UVs,
+// which keeps graphics memory low enough for phones and older computers.
+let WT_CACHE = {}, WT_COUNTRY = null; const BOXUV = {};
+function bldMat(col, glass){
+  if (WT_COUNTRY !== S.country){ Object.values(WT_CACHE).forEach(m => { if (m.map) m.map.dispose(); if (m.emissiveMap) m.emissiveMap.dispose(); m.dispose(); }); WT_CACHE = {}; WT_COUNTRY = S.country; }
+  const k = col + (glass ? 'g' : '') + ((rnd()*3)|0);
+  if (!WT_CACHE[k]){ const wt = windowTex(col, glass); WT_CACHE[k] = M(0xffffff,{map:wt.map, emissiveMap:wt.em, emissive:0xffffff, emissiveIntensity:0, roughness: glass?0.35:0.8, metalness: glass?0.2:0.05}); }
+  return WT_CACHE[k]; }
+function boxUV(rx, ry){ const k = rx + '_' + ry; if (!BOXUV[k]){ const g = new THREE.BoxGeometry(1,1,1); const uv = g.attributes.uv; for (let i=0;i<uv.count;i++) uv.setXY(i, uv.getX(i)*rx, uv.getY(i)*ry); BOXUV[k] = g; } return BOXUV[k]; }
 function building(x,z,w,d,h,theme,parent){
   const col = theme.cols[(rnd()*theme.cols.length)|0];
-  const wt = windowTex(col, theme.glass);
+  const mat = bldMat(col, theme.glass); if (!windowMats.includes(mat)) windowMats.push(mat);
   const reps = [Math.max(1,Math.round(w/6)), Math.max(1,Math.round(h/12))];
-  wt.map.repeat.set(reps[0], reps[1]); wt.em.repeat.set(reps[0], reps[1]);
-  const mat = M(0xffffff,{map:wt.map, emissiveMap:wt.em, emissive:0xffffff, emissiveIntensity:0, roughness: theme.glass?0.35:0.8, metalness: theme.glass?0.2:0.05});
-  windowMats.push(mat);
   const roofMat = cm(0x555a60);
-  const m = new THREE.Mesh(BOX, [mat,mat,roofMat,roofMat,mat,mat]); m.scale.set(w,h,d); m.position.set(x,h/2,z); m.castShadow = m.receiveShadow = true; parent.add(m);
-  if (theme.roof && h < 26 && rnd()<0.7){ const r = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*0.72,5,4), cm(0xa8452f,{flatShading:true}));
-    r.rotation.y = Math.PI/4; r.scale.set(w/Math.max(w,d), 1, d/Math.max(w,d)); r.position.set(x,h+2.5,z); r.castShadow = true; parent.add(r); }
+  const m = new THREE.Mesh(boxUV(reps[0], reps[1]), [mat,mat,roofMat,roofMat,mat,mat]); m.scale.set(w,h,d); m.position.set(x,h/2,z); m.castShadow = m.receiveShadow = true; parent.add(m);
+  if (theme.roof && h < 26 && rnd()<0.7){ const r = new THREE.Mesh(gk('roofc', () => new THREE.ConeGeometry(1,1,4)), cm(0xa8452f,{flatShading:true}));
+    r.rotation.y = Math.PI/4; r.scale.set(w*0.72, 5, d*0.72); r.position.set(x,h+2.5,z); r.castShadow = true; parent.add(r); }
   else if (h > 40) { box(w*0.6,3,d*0.6,cm(0x8d949c),x,h+1.5,z,parent); if (rnd()<0.6) box(0.3,10,0.3,cm(0xcccccc),x,h+8,z,parent); }
   addCollider(x,z,w,d);
 }
@@ -811,6 +817,7 @@ function updatePeds(dt){
 }
 
 // ---------- city build ----------
+const ROADMAP = {};
 function buildCity(){
   if (city){ scene.remove(city); }
   city = new THREE.Group(); scene.add(city); colliders = []; zones = []; windowMats = []; dynamic = []; flags = []; mills = []; rocket = null; radars = []; patrols = [];
@@ -819,7 +826,7 @@ function buildCity(){
   const C = COUNTRIES[S.country]; seed = 7; for (const ch of S.city) seed = (seed*31 + ch.charCodeAt(0)) % 2147483646 + 1;
   ground.material.color.setHex(C.ground);
   for(let i=-N;i<=N+1;i++){ const pos = (i-0.5)*CELL;
-    for (const vert of [true,false]){ const map = roadTex.clone(); map.needsUpdate = true; map.repeat.set(1, EXT*2/ROAD/1.2);
+    for (const vert of [true,false]){ if (!ROADMAP[EXT]){ ROADMAP[EXT] = roadTex.clone(); ROADMAP[EXT].needsUpdate = true; ROADMAP[EXT].repeat.set(1, EXT*2/ROAD/1.2); } const map = ROADMAP[EXT];
       const r = new THREE.Mesh(new THREE.PlaneGeometry(ROAD, EXT*2 + ROAD), M(0xffffff,{map, roughness:.9}));
       r.rotation.x = -Math.PI/2; if(!vert) r.rotation.z = Math.PI/2;
       r.position.set(vert?pos:0, 0.03 + (vert?0:0.005), vert?0:pos); r.receiveShadow = true; city.add(r); } }
@@ -3246,7 +3253,9 @@ $('#accList').addEventListener('click', e => { const b = e.target.closest('butto
   if (b.dataset.play) loadProfile(b.dataset.play);
   if (b.dataset.del){ if (!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent = 'Opravdu?'; setTimeout(() => { if (b.isConnected){ b.classList.remove('sure'); b.textContent = 'Smazat'; } }, 6000); return; }
     const id = b.dataset.del; try { localStorage.removeItem('magnat3d_p_' + id); } catch(err){} store.set('magnat3d_profiles', accIndex().filter(x => x.id !== id)); renderAccounts(); } });
-function startGame(){ $('#intro').hidden = true; buildCity(); buildInteriors(); spawnCar(false); placePlayerStart();
+function startGame(){ const f = $('#fade'); f.textContent = 'Načítám město…'; f.classList.add('on'); $('#intro').hidden = true;
+  setTimeout(() => { startGameNow(); setTimeout(() => f.classList.remove('on'), 150); }, 60); }
+function startGameNow(){ buildCity(); buildInteriors(); spawnCar(false); placePlayerStart();
   if (S.city !== HOME_CITY){ const hz = zones.find(z => z.id==='hotel') || zones[0]; P.x = hz.x; P.z = hz.z + 4; car.position.set(hz.x + 6, 0, hz.z + 4); }
   if (!WEATHERS[S.weather]) rollWeather(); applySettings(); S.lastH = null; lastLevel = null;
   genMeetings(false, true); updateHud(); running = true;
