@@ -129,6 +129,11 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);c
 @media (max-width:640px){.chip b{font-size:15px}.bar{width:56px}.bars{grid-template-columns:auto 56px}#minimap{width:110px;height:110px}#where{bottom:calc(134px + env(safe-area-inset-bottom,0px))}}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}.spindle.run{animation:none}}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:45}
+.custs{display:flex;gap:10px;min-height:120px;align-items:stretch;flex-wrap:wrap}
+.cust{flex:1 1 90px;max-width:140px;border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:6px;justify-items:center;background:rgba(255,255,255,.04)}
+.cust.first{border-color:var(--gold);box-shadow:0 0 12px rgba(245,192,74,.4)}
+.cust .order{font-size:34px;background:#fff;border-radius:12px;padding:2px 10px}
+.cust .qb{width:100%}
 body.photo #hud, body.photo #minimap, body.photo #help, body.photo #quest, body.photo #where, body.photo #prompt, body.photo #toasts, body.photo #touch{display:none!important}
 #photoUI{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:20;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;
   background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:10px 14px}
@@ -219,7 +224,7 @@ body.photo #photoUI{display:flex}
 <div id="where">Česko</div>
 <canvas id="minimap" width="320" height="320"></canvas>
 <div id="prompt" hidden></div>
-<div id="help"><kbd>W A S D</kbd> chůze / jízda · <kbd>Shift</kbd> rychleji · <kbd>E</kbd> vstoupit / použít · <kbd>F</kbd> auto · <kbd>M</kbd> mapa · <kbd>T</kbd> mobil · <kbd>H</kbd> klakson · <kbd>N</kbd> nitro · <kbd>L</kbd> omezovač, <kbd>+ −</kbd> změna · <kbd>K</kbd> foto · <kbd>V</kbd> pohled z kabiny · <kbd>P</kbd> pauza · <kbd>myš</kbd> táhni = rozhlížení</div>
+<div id="help"><kbd>W A S D</kbd> chůze / jízda · <kbd>Shift</kbd> rychleji · <kbd>E</kbd> vstoupit / použít · <kbd>F</kbd> auto · <kbd>M</kbd> mapa · <kbd>T</kbd> mobil · <kbd>H</kbd> klakson · <kbd>N</kbd> nitro · <kbd>L</kbd> omezovač, <kbd>+ −</kbd> změna · <kbd>K</kbd> foto · <kbd>V</kbd> pohled z kabiny · <kbd>R</kbd> rádio · <kbd>P</kbd> pauza · <kbd>myš</kbd> táhni = rozhlížení</div>
 <div id="toasts"></div>
 <div id="photoUI"><button class="btn" id="photoShot" style="font-size:17px">📸 Vyfotit</button><button class="btn alt" id="photoExit">✕ Konec</button><div id="photoMsg"></div></div>
 <div id="flash"></div>
@@ -231,7 +236,7 @@ body.photo #photoUI{display:flex}
     <span></span><button data-k="w">▲</button><span></span>
     <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
   </div>
-  <div class="acts"><button data-k="v" aria-label="Pohled z kabiny">🎥</button><button data-k="k" aria-label="Fotoaparát">📸</button><button data-k="l">L</button><button data-k="-">−</button><button data-k="+">+</button><button data-k="n">N</button><button data-k=" " aria-label="Výš">⤒</button><button data-k="c" aria-label="Níž">⤓</button><button data-k="t">📱</button><button data-k="h">📯</button><button data-k="m">M</button><button data-k="f">F</button><button data-k="e">E</button></div>
+  <div class="acts"><button data-k="r" aria-label="Rádio">📻</button><button data-k="v" aria-label="Pohled z kabiny">🎥</button><button data-k="k" aria-label="Fotoaparát">📸</button><button data-k="l">L</button><button data-k="-">−</button><button data-k="+">+</button><button data-k="n">N</button><button data-k=" " aria-label="Výš">⤒</button><button data-k="c" aria-label="Níž">⤓</button><button data-k="t">📱</button><button data-k="h">📯</button><button data-k="m">M</button><button data-k="f">F</button><button data-k="e">E</button></div>
 </div>
 
 <div id="intro">
@@ -1135,6 +1140,7 @@ function policeStop(kmh, limit){
         else b.querySelector('.bubble').textContent = 'Omluva se cení, ale pokuta platí. Šťastnou cestu.'; b.querySelector('#sorry').disabled = true; }; }); }
 function checkPolice(dt){
   policeCD -= dt; if (!P.inCar) return;
+  if (CHASE || race || (S.siren && CARS[S.car] && CARS[S.car].cop)) return;
   const kmh = Math.abs(P.speed)*4.5, limit = roadRule().limit;
   for (const r of radars){ r.cd -= dt;
     if (r.cd <= 0 && Math.hypot(r.x - car.position.x, r.z - car.position.z) < 10 && kmh > limit + 4){ r.cd = 8; flashRadar();
@@ -1161,7 +1167,9 @@ function makeCar(type, color){
   box(0.5,0.18,0.08,hl,-C.w/2+0.4,0.85,-C.l/2-0.01,g); box(0.5,0.18,0.08,hl,C.w/2-0.4,0.85,-C.l/2-0.01,g);
   const tl = cm(0xff2020,{emissive:0xff1010, emissiveIntensity:.9});
   box(0.5,0.16,0.08,tl,-C.w/2+0.4,0.9,C.l/2+0.01,g); box(0.5,0.16,0.08,tl,C.w/2-0.4,0.9,C.l/2+0.01,g);
-  if (type>=3) box(C.w*0.9,0.06,0.06,cm(0x6cf0ff,{emissive:0x3ad8ff,emissiveIntensity:2}),0,0.95,-C.l/2-0.02,g);
+  if (type>=3 && !C.cop) box(C.w*0.9,0.06,0.06,cm(0x6cf0ff,{emissive:0x3ad8ff,emissiveIntensity:2}),0,0.95,-C.l/2-0.02,g);
+  if (C.cop){ paint.color.set('#f4f6f8'); box(C.w+0.04, 0.28, C.l*0.8, M(0x1f4fa8), 0, 0.78, 0, g);
+    const lr = box(0.7,0.25,0.45,M(0xff2020,{emissive:0xff2020,emissiveIntensity:.1}),-0.45,1.72,0.25,g), lbl = box(0.7,0.25,0.45,M(0x2255ff,{emissive:0x2255ff,emissiveIntensity:.1}),0.45,1.72,0.25,g); g.userData.lb = [lr, lbl]; }
   g.userData.paint = paint; return g;
 }
 const player = new THREE.Group(); scene.add(player);
@@ -1290,10 +1298,10 @@ addEventListener('keydown', e => { const k = e.key.toLowerCase();
   if (PHOTO.on && (k==='escape' || k==='k')){ photoToggle(); return; }
   if ((k==='p' || k==='escape') && running){ pauseGame(); return; }
   if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
-  keys[k] = true; if (k==='e' && !e.repeat) interact(); if (k==='f' && !e.repeat) toggleCar(); if (k==='m' && !e.repeat && running) openMap(false); if (running && !e.repeat && (k==='l' || k==='+' || k==='=' || k==='-' || k==='_')) limiterKey(k); if (k==='t' && !e.repeat && running) openPhone(); if (k==='k' && !e.repeat && running) photoToggle(); if (k==='v' && !e.repeat && running) toggleCockpit(); if (k==='h' && !e.repeat && running) horn(); });
+  keys[k] = true; if (k==='e' && !e.repeat) interact(); if (k==='f' && !e.repeat) toggleCar(); if (k==='m' && !e.repeat && running) openMap(false); if (running && !e.repeat && (k==='l' || k==='+' || k==='=' || k==='-' || k==='_')) limiterKey(k); if (k==='t' && !e.repeat && running) openPhone(); if (k==='k' && !e.repeat && running) photoToggle(); if (k==='v' && !e.repeat && running) toggleCockpit(); if (k==='r' && !e.repeat && running) cycleRadio(); if (k==='h' && !e.repeat && running) horn(); });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 document.querySelectorAll('#touch button').forEach(b => { const k = b.dataset.k;
-  b.addEventListener('pointerdown', e => { e.preventDefault(); if (uiOpen) return; keys[k] = true; if (k==='e') interact(); if (k==='f') toggleCar(); if (k==='m' && running) openMap(false); if (running && (k==='l' || k==='+' || k==='-')) limiterKey(k); if (k==='t' && running) openPhone(); if (k==='k' && running) photoToggle(); if (k==='v' && running) toggleCockpit(); if (k==='h' && running) horn(); });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); if (uiOpen) return; keys[k] = true; if (k==='e') interact(); if (k==='f') toggleCar(); if (k==='m' && running) openMap(false); if (running && (k==='l' || k==='+' || k==='-')) limiterKey(k); if (k==='t' && running) openPhone(); if (k==='k' && running) photoToggle(); if (k==='v' && running) toggleCockpit(); if (k==='r' && running) cycleRadio(); if (k==='h' && running) horn(); });
   for (const ev of ['pointerup','pointerleave','pointercancel']) b.addEventListener(ev, () => keys[k] = false); });
 let drag = null;
 canvas.addEventListener('pointerdown', e => { drag = {x:e.clientX, yaw:P.camYaw}; });
@@ -1316,7 +1324,7 @@ const actZones = () => mode==='city' ? zones : INT[mode].zones;
 const actCols = () => mode==='city' ? colliders : INT[mode].col;
 function nearZone(){ if (P.inHeli || P.inBoat) return null; const px = P.inCar ? car.position.x : P.x, pz = P.inCar ? car.position.z : P.z;
   return actZones().find(z => Math.hypot(z.x-px, z.z-pz) < z.r); }
-function interact(){ const z = nearZone(); if (!z){ if (canSnowman()) buildSnowman(); return; } openZone(z.id); }
+function interact(){ const z = nearZone(); if (!z){ const pd = nearPed(); if (pd){ talk(pd); return; } if (canSnowman()) buildSnowman(); return; } openZone(z.id); }
 function collide(x,z,r){ for (const c of actCols()){ if (x > c.minX-r && x < c.maxX+r && z > c.minZ-r && z < c.maxZ+r) return true; }
   if (mode === 'city' && world === 'city' && inLake(x, z, -r) && !onDock(x, z)) return true;
   if (mode !== 'city' || world !== 'city') return false; const lim = EXT + 330; return Math.abs(x)>lim || Math.abs(z)>lim; }
@@ -1365,6 +1373,7 @@ function openZone(id){
   if (id==='fish'){ renderFishing(); return; }
   if (id==='harbor'){ renderHarbor(); return; }
   if (id==='luna'){ renderLuna(); return; }
+  if (id==='metro'){ renderMetro(); return; }
   if (id==='fire'){ renderFireFight(); return; }
   if (id==='highway'){ if (!P.inCar){ toast('Na dálnici musíš autem. Nasedni do auta (F).', '#2a9d8f'); return; } const sel = NAV.on ? NAV.target : null; NAV.on = false; openMap(true, sel); return; }
   if (id==='hotel') { generic('Hotel', `<p>Pokoj na noc stojí ${fmt(400)}. Vyspíš se a ráno budeš plný energie.</p><button class="btn" id="sl">Vyspat se</button>`, b => b.querySelector('#sl').onclick = () => { if (spend(400)) { closeAll(); sleep(); } }); return; }
@@ -1426,11 +1435,12 @@ function renderOffice(){
 function rebuildKeepPos(){ buildCity(); city.visible = mode==='city'; }
 
 function renderFood(){ const menu = [['Párek v rohlíku',16,25],['Svíčková',50,60],['Sushi menu',120,80],['Degustační menu',800,100]];
-  generic('Restaurace', '<div class="grid">' + menu.map((m,i)=>`<div class="item"><div class="t">${m[0]}</div><div class="d">Zažene hlad o ${m[2]} %.</div><button class="btn" data-i="${i}">Sníst · ${fmt(m[1])}</button></div>`).join('') + '</div>',
-    b => b.querySelectorAll('[data-i]').forEach(x => x.onclick = () => { const m = menu[+x.dataset.i]; if (spend(m[1])) { S.hunger = Math.max(0, S.hunger - m[2]); S.energy = Math.min(100, S.energy + 5); toast('Mňam! ' + m[0]); } })); }
-function renderCars(){ generic('Autosalon', '<div class="grid">' + CARS.map((c,i)=>{ const own = S.carsOwned[i]; const lock = c.partner && !S.partners[c.partner];
+  generic('Restaurace', '<div class="grid">' + menu.map((m,i)=>`<div class="item"><div class="t">${m[0]}</div><div class="d">Zažene hlad o ${m[2]} %.</div><button class="btn" data-i="${i}">Sníst · ${fmt(m[1])}</button></div>`).join('')
+    + '<div class="item"><div class="t">👨‍🍳 Brigáda</div><div class="d">Obsluhuj zákazníky 30 vteřin a vydělej si.</div><button class="btn alt" id="shiftGo">Začít směnu</button></div></div>',
+    b => (b.querySelector('#shiftGo').onclick = renderShift, b).querySelectorAll('[data-i]').forEach(x => x.onclick = () => { const m = menu[+x.dataset.i]; if (spend(m[1])) { S.hunger = Math.max(0, S.hunger - m[2]); S.energy = Math.min(100, S.energy + 5); toast('Mňam! ' + m[0]); } })); }
+function renderCars(){ generic('Autosalon', '<div class="grid">' + CARS.map((c,i)=>{ const own = S.carsOwned[i]; const lock = (c.partner && !S.partners[c.partner]) || (c.cop && (S.caught||0) < 3);
     return `<div class="item ${own?'done':''} ${lock?'locked':''}"><div class="t">${c.n}</div><div class="d">Max. rychlost ${Math.round(c.speed*4.5)} km/h · spotřeba ${c.eco<0.6?'malá (elektro)':c.eco>1.1?'velká':'střední'}</div>
-    ${lock?`<div class="d">Odemkne spojení s ${PARTNERS.find(p=>p.id===c.partner).n}</div>`: own ? `<button class="btn ${S.car===i?'alt':''}" data-u="${i}">${S.car===i?'Řídíš ho':'Vzít si ho'}</button>` : `<button class="btn" data-b="${i}">Koupit · ${fmt(c.price)}</button>`}</div>`; }).join('') + '</div>' + carExtrasHtml(),
+    ${lock?`<div class="d">${c.cop ? 'Dostaneš ho, až chytíš 3 zloděje (máš ' + (S.caught||0) + '). Má majáky a sirénu (H).' : 'Odemkne spojení s ' + PARTNERS.find(p=>p.id===c.partner).n}</div>`: own ? `<button class="btn ${S.car===i?'alt':''}" data-u="${i}">${S.car===i?'Řídíš ho':'Vzít si ho'}</button>` : `<button class="btn" data-b="${i}">Koupit · ${fmt(c.price)}</button>`}</div>`; }).join('') + '</div>' + carExtrasHtml(),
     b => { bindCarExtras(b); b.querySelectorAll('[data-b]').forEach(x => x.onclick = () => { const i = +x.dataset.b; if (spend(CARS[i].price)) { S.carsOwned[i]=1; S.car=i; S.fuel = 100; spawnCar(true); buildInteriors(); toast('Nové auto: '+CARS[i].n,'#6cb6ff'); renderCars(); } });
       b.querySelectorAll('[data-u]').forEach(x => x.onclick = () => { S.car = +x.dataset.u; spawnCar(true); buildInteriors(); renderCars(); }); }); }
 function renderBranch(){ const CI = CITIES[S.city]; const own = S.branches[S.city]; const cost = branchCost(S.city);
@@ -1732,6 +1742,7 @@ function sfx(k){
 }
 function horn(){
   if (mode !== 'city') return;
+  if (P.inCar && CARS[S.car].cop){ S.siren = !S.siren; sirenT = 0; toast(S.siren ? '🚨 Siréna zapnutá. Radary tě teď nehlídají.' : 'Siréna vypnutá.', '#6cb6ff'); return; }
   if (P.inCar){ sfx('horn'); if (NET.conns.length) netSend({t:'honk', id:myNetId(), city:S.city}); } else sfx(S.pet ? 'bark' : 'whistle');
   const px = P.inCar ? car.position.x : P.x, pz = P.inCar ? car.position.z : P.z;
   peds.forEach(p => { if (Math.hypot(p.position.x-px, p.position.z-pz) < 18) p.userData.b.scare = 1.6; });
@@ -1852,6 +1863,10 @@ const QUESTS = [
   {id:'nitro',  n:'Turbo', d:'Kup v autosalonu nitro.', p:()=>[S.nitroKit?1:0,1], r:1500},
   {id:'race',   n:'Závodník', d:'Vyhraj pouliční závod (mobil → Závody).', p:()=>[S.racesWon||0,1], r:2000},
   {id:'heli',   n:'Pilot', d:'Kup si vrtulník v autosalonu.', p:()=>[S.heli?1:0,1], r:10000},
+  {id:'shift',  n:'Brigádník', d:'Obsluž 10 zákazníků na brigádě v restauraci.', p:()=>[S.served||0,10], r:400},
+  {id:'metro',  n:'Metrem', d:'Svez se metrem ve velkém městě.', p:()=>[S.metroRides||0,1], r:150},
+  {id:'pet2',   n:'Hodný soused', d:'Promluv s lidmi (E) a najdi ztracené zvířátko.', p:()=>[S.petsFound||0,1], r:800},
+  {id:'cop',    n:'Policista', d:'Chyť 3 zloděje a získej policejní auto.', p:()=>[Math.min(3, S.caught||0),3], r:3000},
   {id:'luna',   n:'Výhled', d:'Svez se v lunaparku na ruském kole nebo kolotoči.', p:()=>[S.rides||0,1], r:200},
   {id:'estate', n:'Realitní magnát', d:'Kup 3 domy (mobil → Reality). Vydělávají nájem.', p:()=>[estateCount(),3], r:10000},
   {id:'chase',  n:'Detektiv', d:'Chyť zloděje v honičce (mobil → Zakázky).', p:()=>[S.caught||0,1], r:1500},
@@ -2353,14 +2368,22 @@ let musicNext = 0, musicStep = 0;
 const PROG = [[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,65]]; // Cmaj7 Am7 Fmaj7 G7
 const mtf = n => 440*Math.pow(2, (n-69)/12);
 function musicTick(){
-  if (!actx || !S || !S.sound || S.music === false || !running || paused) return;
+  if (!actx || !S || !S.sound || !running || paused) return;
+  const R = radioOn(); if (!R && S.music === false) return;
   const now = actx.currentTime; if (musicNext < now) musicNext = now + 0.1;
   while (musicNext < now + 0.4){
-    const bar = Math.floor(musicStep/8) % PROG.length, st = musicStep % 8, ch = PROG[bar], when = musicNext - now;
-    if (st === 0){ tone(mtf(ch[0]-24), 1.9, 'triangle', 0.045, when); ch.forEach(n => tone(mtf(n), 2.0, 'sine', 0.012, when)); }
-    const arp = [0,1,2,3,2,1,2,3][st]; if (Math.random() < 0.85) tone(mtf(ch[arp]+12), 0.22, 'triangle', 0.022, when);
-    if (st % 4 === 2) tone(70, 0.08, 'sine', 0.05, when, -30);
-    musicStep++; musicNext += 0.26; }
+    const prog = R ? R.prog : PROG, bar = Math.floor(musicStep/8) % prog.length, st = musicStep % 8, ch = prog[bar], when = musicNext - now;
+    if (!R){
+      if (st === 0){ tone(mtf(ch[0]-24), 1.9, 'triangle', 0.045, when); ch.forEach(n => tone(mtf(n), 2.0, 'sine', 0.012, when)); }
+      const arp = [0,1,2,3,2,1,2,3][st]; if (Math.random() < 0.85) tone(mtf(ch[arp]+12), 0.22, 'triangle', 0.022, when);
+      if (st % 4 === 2) tone(70, 0.08, 'sine', 0.05, when, -30);
+      musicStep++; musicNext += 0.26; continue; }
+    if (st === 0 || (R.rock && st === 4)) { tone(mtf(ch[0]-24), R.step*3.5, R.rock ? 'sawtooth' : 'triangle', R.rock ? 0.03 : 0.045, when); if (R.rock) ch.forEach(n => tone(mtf(n-12), R.step*3, 'sawtooth', 0.01, when)); }
+    if (!R.rock && st === 0) ch.forEach(n => tone(mtf(n), R.step*7, 'sine', 0.012, when));
+    const arp = [0,1,2,1,2,0,1,2][st]; tone(mtf(ch[arp % ch.length] + 12), R.step*0.9, R.lead, R.vol, when);
+    if (R.drum){ if (st % 4 === 0) tone(90, 0.12, 'sine', 0.09, when, -60); if (st % 4 === 2 && noiseBuf){ const s2 = actx.createBufferSource(); s2.buffer = noiseBuf; const g2 = actx.createGain();
+      g2.gain.setValueAtTime(0.06, actx.currentTime + when); g2.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + when + 0.12); s2.connect(g2); g2.connect(actx.destination); s2.start(actx.currentTime + when); s2.stop(actx.currentTime + when + 0.13); } }
+    musicStep++; musicNext += R.step; }
 }
 setInterval(musicTick, 120);
 
@@ -2964,10 +2987,119 @@ function buildSnowman(){ S.snowmen = S.snowmen || {}; const list = S.snowmen[S.c
   const x = P.x - Math.sin(P.rot)*1.8, z = P.z - Math.cos(P.rot)*1.8; list.push([x, z]); snowmanMesh(x, z); S.snowTotal = (S.snowTotal||0) + 1; sfx('quest'); toast('☃️ Postavil jsi sněhuláka!', '#ffffff'); }
 
 // ---------- hooks ----------
-function funCity(){ CHASE = null; chaseBeacon.visible = false; RIDE.on = false; if (world !== 'city') return;
+function funCity(){ lifeCity(); CHASE = null; chaseBeacon.visible = false; RIDE.on = false; if (world !== 'city') return;
   Object.keys((S.estate || {})[S.city] || {}).forEach(k => { const b = mapBlocks.find(q => bkey(q) === k); if (b) estateFlag(b); });
   if ((S.snowmen || {})[S.city] && (season() === 3 || isXmas())) S.snowmen[S.city].forEach(([x, z]) => snowmanMesh(x, z)); }
-function funAnimate(dt, t){ updateLuna(dt, t); if (running && !paused) updateChase(dt); }
+function funAnimate(dt, t){ lifeAnimate(dt, t); updateLuna(dt, t); if (running && !paused) updateChase(dt); }
+
+// ================= LIFE: restaurant shift, metro, talking to people & lost pets, car radio, police car =================
+// ---------- restaurant shift mini-game ----------
+function renderShift(){
+  const FOODS = ['🍔','🍟','🥤','🍕','🌭']; let t = 30, served = 0, missed = 0, wrong = 0, spawnT = 0.3, queue = [], iv = null;
+  const draw = () => {
+    const q = $('#shiftQ'); if (!q) return;
+    q.innerHTML = queue.length ? queue.map((c, i) => `<div class="cust ${i === 0 ? 'first' : ''}"><div style="font-size:30px">${c.face}</div><div class="order">${c.o}</div><div class="qb"><i style="width:${Math.max(0, c.p/c.max*100)}%;background:${c.p/c.max < 0.3 ? 'var(--red)' : 'var(--mint)'}"></i></div></div>`).join('') : '<div class="d">Čekáš na zákazníky…</div>';
+    $('#shiftT').textContent = `⏱ ${Math.ceil(t)} s · obslouženo ${served} · odešlo ${missed}`; };
+  generic('Brigáda v restauraci', `<div class="d">Zákazníci chtějí jídlo. Klikni na to, co chce <b>první zákazník ve frontě</b> (je zvýrazněný). Pospěš si, než ztratí trpělivost!</div>
+    <div id="shiftT" class="stat"></div><div id="shiftQ" class="custs"></div>
+    <div class="row" id="shiftB">${FOODS.map(f => `<button class="btn alt" data-f="${f}" style="font-size:28px;flex:1;min-width:58px">${f}</button>`).join('')}</div>`, b => {
+    b.querySelectorAll('[data-f]').forEach(x => x.onclick = () => { if (!queue.length) return; const c = queue[0];
+      if (c.o === x.dataset.f){ queue.shift(); served++; tone(1200, 0.06, 'square', 0.05); } else { wrong++; c.p -= 1.2; tone(200, 0.12, 'sawtooth', 0.05); } draw(); });
+    iv = setInterval(() => {
+      if ($('#pGeneric').hidden || !$('#shiftQ')){ clearInterval(iv); return; }
+      t -= 0.1; spawnT -= 0.1;
+      if (spawnT <= 0 && queue.length < 4){ spawnT = 1.4 + Math.random()*1.2; const mx = 7 + Math.random()*3; queue.push({o:pick(FOODS), face:pick(['🙂','😀','🧑','👩','👨','🧒','👵']), p:mx, max:mx}); }
+      queue.forEach(c => c.p -= 0.1); const before = queue.length; queue = queue.filter(c => c.p > 0); missed += before - queue.length;
+      if (t <= 0){ clearInterval(iv); const v = Math.round(served*30*(1 + S.day*0.05)); S.money += v; S.served = (S.served||0) + served; S.energy = Math.max(0, S.energy - 8);
+        generic('Brigáda v restauraci', `<div class="bubble">Konec směny! Obsloužil jsi ${served} zákazníků${missed ? `, ${missed} jich odešlo` : ''}.</div><p style="font-size:18px">Výplata: <b style="color:var(--gold)">${fmt(v)}</b> · energie −8</p><div class="row"><button class="btn" id="shA">Další směna</button><button class="btn alt" id="shX">Konec</button></div>`,
+          bb => { bb.querySelector('#shA').onclick = renderShift; bb.querySelector('#shX').onclick = closeAll; });
+        if (v) toast('Brigáda: +' + fmt(v), '#4fe3b0'); return; }
+      draw(); }, 100);
+    draw(); }); }
+
+// ---------- metro ----------
+const METRO_NAMES = {praha:['Dejvická','Florenc','Anděl','Muzeum','Můstek']};
+let metroStops = [];
+function buildMetro(){
+  metroStops = []; if (CITIES[S.city].size < 3) return;
+  const X = raceStops(), a = 1, b = X.length - 2, m = Math.floor(X.length/2);
+  const names = METRO_NAMES[S.city] || ['Sever','Východ','Západ','Jih','Centrum'];
+  [[a, a], [b, a], [a, b], [b, b], [m, m]].forEach(([i, j], k) => { const x = X[i] + 9.5, z = X[j] + 9.5;
+    const g = grp(x, z, city); box(3, 0.4, 4, cm(0x3a3f46), 0, 0.2, 0, g); box(3.2, 1.1, 0.2, cm(0x8a9099), 0, 0.8, -2, g); box(0.2, 1.1, 4, cm(0x8a9099), -1.6, 0.8, 0, g); box(0.2, 1.1, 4, cm(0x8a9099), 1.6, 0.8, 0, g);
+    box(0.15, 3.6, 0.15, cm(0x8a9099), -2.2, 1.8, 2, g); const s2 = label('M', '#e63946'); s2.scale.set(1.6, 0.4, 1); s2.position.set(-2.2, 3.9, 2); g.add(s2);
+    addCollider(x, z, 3.4, 4.4); zone('metro', 'METRO ' + names[k].toUpperCase(), x - 3.5, z + 4.5, '#e63946'); metroStops.push({n:names[k], x:x - 3.5, z:z + 6.5}); }); }
+function renderMetro(){
+  if (P.inCar){ toast('Do metra autem nejde. Vystup (F).', '#ff9b42'); return; }
+  const here = metroStops.reduce((b, s2) => Math.hypot(s2.x - P.x, s2.z - P.z) < Math.hypot(b.x - P.x, b.z - P.z) ? s2 : b, metroStops[0]);
+  generic('🚇 Metro', `<p>Jsi ve stanici <b>${here.n}</b>. Kam pojedeš? Jízdenka stojí $10.</p><div class="grid">${metroStops.filter(s2 => s2 !== here).map(s2 => `<div class="item"><div class="t">${s2.n}</div><button class="btn" data-m="${s2.n}">Jet</button></div>`).join('')}</div>`,
+    b => b.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { const st = metroStops.find(s2 => s2.n === x.dataset.m); if (!spend(10)) return; closeAll();
+      fadeDo('🚇 Jedeš metrem do stanice ' + st.n + '…', () => { passHours(0.25); P.x = st.x; P.z = st.z; P.rot = Math.PI; camPos.set(P.x, 6, P.z + 10); S.metroRides = (S.metroRides||0) + 1; tone(660, 0.2, 'sine', 0.06); tone(880, 0.3, 'sine', 0.06, 0.25); },
+        () => toast(`Stanice ${st.n}. Vystupujte!`, '#e63946')); })); }
+
+// ---------- talking to people & lost pets ----------
+let LOSTPET = null;
+const petBeacon = new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,90,16,1,true), new THREE.MeshBasicMaterial({color:0xffd34d, transparent:true, opacity:.4, side:THREE.DoubleSide, depthWrite:false, fog:false}));
+petBeacon.visible = false; scene.add(petBeacon);
+function nearPed(){ if (P.inCar || P.inBoat || P.inHeli || mode !== 'city' || world !== 'city') return null;
+  let best = null, bd = 2.6; for (const p of peds){ if (!p.visible) continue; const d = Math.hypot(p.position.x - P.x, p.position.z - P.z); if (d < bd){ bd = d; best = p; } } return best; }
+function talk(p){
+  p.userData.b.wait = 6; p.rotation.y = Math.atan2(P.x - p.position.x, P.z - p.position.z) + Math.PI;
+  const who = pick(COUNTRIES[S.country].people);
+  const lines = [`Dobrý den! Vy jste ${S.name} z firmy ${S.co}, že jo? ${S.rep > 70 ? 'Všichni o vás mluví!' : 'Slyšel jsem o vás.'}`,
+    `Mám doma ${S.co} Telefon a je super${S.prod.phone ? '!' : '… teda až ho vyrobíte!'}`, 'V parku je jezírko, prý tam berou i sumci!', 'Za městem je jezero s ostrůvkem. Říká se, že je tam poklad!',
+    'Pozor na radary, ve městě se jezdí padesátkou!', `Dneska je ${WEATHERS[S.weather].n.toLowerCase()}, ${S.temp} °C.`, 'Na německé dálnici se může jet, jak rychle chceš. Ale doporučeno je 130!',
+    'V lunaparku je ruské kolo, odtamtud je nejlepší výhled.', 'Moje babička říká, že nejlepší je spát včas.', 'Viděl jsem zloděje v černém autě! Pozor na něj.'];
+  const lost = !LOSTPET && Math.random() < 0.35;
+  const pet = pick([{k:'kočka', n:'Micka'}, {k:'pes', n:'Rex'}, {k:'kočka', n:'Mourek'}, {k:'pes', n:'Ťapka'}]);
+  generic('Rozhovor', `<div class="neg"><div class="avatar" style="background:${AV_COLS[who.length % AV_COLS.length]}">${who.split(' ').pop()[0].toUpperCase()}</div><div><b>${who}</b><div class="d">${CITIES[S.city].n}</div></div></div>
+    <div class="bubble">${lost ? `Prosím, pomozte mi! Ztratil${pet.k === 'kočka' ? 'a' : ''} se mi ${pet.k} ${pet.n}! Někde tady ve městě se schovává.` : pick(lines)}</div>
+    <div class="row">${lost ? '<button class="btn" id="tHelp">Pomůžu vám ji najít!</button>' : ''}<button class="btn alt" id="tBye">Na shledanou</button></div>`,
+    b => { b.querySelector('#tBye').onclick = closeAll; const h = b.querySelector('#tHelp'); if (h) h.onclick = () => { closeAll(); spawnLostPet(pet); }; });
+  S.talks = (S.talks||0) + 1; }
+function spawnLostPet(pet){
+  let pt = streetPoint(); for (let k=0;k<20 && Math.hypot(pt.x - P.x, pt.z - P.z) < 70;k++) pt = streetPoint();
+  const g = new THREE.Group(); const fur = M(pet.k === 'kočka' ? 0xff9b42 : 0x8a5a2b);
+  box(0.35, 0.3, 0.7, fur, 0, 0.4, 0, g); box(0.3, 0.28, 0.3, fur, 0, 0.62, -0.42, g);
+  if (pet.k === 'kočka'){ for (const ex of [-0.09, 0.09]){ const e = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.14, 4), fur); e.position.set(ex, 0.82, -0.42); g.add(e); } const tl = box(0.06, 0.06, 0.5, fur, 0, 0.6, 0.5, g); tl.rotation.x = -0.6; }
+  else { box(0.08, 0.16, 0.1, cm(0x4a2f1c), -0.12, 0.78, -0.4, g); box(0.08, 0.16, 0.1, cm(0x4a2f1c), 0.12, 0.78, -0.4, g); }
+  for (const [lx, lz] of [[-0.12,-0.25],[0.12,-0.25],[-0.12,0.25],[0.12,0.25]]) box(0.08, 0.3, 0.08, fur, lx, 0.15, lz, g);
+  g.position.set(pt.x, 0.03, pt.z); city.add(g);
+  LOSTPET = {g, pet, x:pt.x, z:pt.z};
+  toast(`🐾 Hledej ${pet.k === 'kočka' ? 'kočku' : 'psa'} ${pet.n}! Ukazuje ji žlutý paprsek.`, '#ffd34d'); }
+function updateLostPet(t){
+  if (!LOSTPET){ petBeacon.visible = false; return; }
+  if (world !== 'city'){ LOSTPET = null; petBeacon.visible = false; return; }
+  petBeacon.visible = mode === 'city'; petBeacon.position.set(LOSTPET.x, 45, LOSTPET.z); petBeacon.material.opacity = 0.3 + Math.sin(t*4)*0.12;
+  LOSTPET.g.rotation.y = Math.sin(t*0.8)*1.2; LOSTPET.g.position.y = 0.03 + Math.abs(Math.sin(t*5))*0.08;
+  if (mode === 'city' && !P.inCar && Math.hypot(P.x - LOSTPET.x, P.z - LOSTPET.z) < 2.6){
+    const v = Math.round(300*(1 + S.day*0.1)); S.money += v; S.rep = Math.min(100, S.rep + 2); S.petsFound = (S.petsFound||0) + 1; sfx('quest');
+    toast(`🐾 Našel jsi ${LOSTPET.pet.n}! Majitel ti poslal odměnu ${fmt(v)}. Pověst +2`, '#4fe3b0'); if (LOSTPET.g.parent) LOSTPET.g.parent.remove(LOSTPET.g); LOSTPET = null; petBeacon.visible = false; }
+  else if (P.inCar && Math.hypot(car.position.x - LOSTPET.x, car.position.z - LOSTPET.z) < 6 && !LOSTPET.warned){ LOSTPET.warned = true; toast('Zvířátko se bojí auta. Vystup a dojdi k němu pěšky.', '#ffd34d'); }
+}
+
+// ---------- car radio ----------
+const RADIO = [null,
+  {n:'Rádio Pop',     prog:[[60,64,67],[67,71,74],[69,72,76],[65,69,72]], step:0.2,  lead:'square',   vol:0.018, drum:true},
+  {n:'Rádio Rock',    prog:[[52,59,64],[55,62,67],[57,64,69],[50,57,62]], step:0.17, lead:'sawtooth', vol:0.016, drum:true, rock:true},
+  {n:'Rádio Klasika', prog:[[57,60,64],[53,57,60],[48,52,55],[52,56,59]], step:0.32, lead:'sine',     vol:0.03,  drum:false}];
+function cycleRadio(){ if (!P.inCar){ toast('Rádio je v autě. Nasedni (F).', '#9fb0c8'); return; } initAudio(); S.radio = ((S.radio||0) + 1) % RADIO.length;
+  toast(S.radio ? `📻 ${RADIO[S.radio].n}` : '📻 Rádio vypnuto', '#9fb0c8'); }
+const radioOn = () => P.inCar && S.radio && RADIO[S.radio];
+
+// ---------- police car ----------
+CARS.push({n:'Policejní speciál', price:0, speed:58, w:2.2, l:4.8, h:0.9, eco:0.8, cop:true});
+let sirenT = 0;
+function updateCopCar(dt, t){
+  const cop = P.inCar && CARS[S.car] && CARS[S.car].cop;
+  if (!cop && S.siren) S.siren = false;
+  if (car && car.userData.lb) car.userData.lb.forEach((m, i) => m.material.emissiveIntensity = S.siren && Math.sin(t*14 + i*Math.PI) > 0 ? 2.4 : 0.1);
+  if (cop && S.siren && running && !paused){ sirenT -= dt; if (sirenT <= 0){ sfx('siren'); sirenT = 2; }
+    peds.forEach(p => { if (Math.hypot(p.position.x - car.position.x, p.position.z - car.position.z) < 14) p.userData.b.scare = 1; }); }
+}
+
+// ---------- hooks ----------
+function lifeCity(){ LOSTPET = null; petBeacon.visible = false; if (world !== 'city') return; buildMetro(); }
+function lifeAnimate(dt, t){ updateLostPet(t); updateCopCar(dt, t); }
 
 // ---------- phone ----------
 const APPS = [
@@ -3231,6 +3363,7 @@ function update(dt){
   else if (mode==='city' && P.inHeli){ pr.hidden = false; pr.innerHTML = `<kbd>F</kbd>Přistát · <kbd>Mezerník</kbd> výš · <kbd>C</kbd> níž`; }
   else if (mode==='city' && !P.inCar && S.heli && heli.visible && heli.position.y < 0.5 && Math.hypot(heli.position.x-P.x, heli.position.z-P.z) < 5.5){ pr.hidden = false; pr.innerHTML = `<kbd>F</kbd>Nastoupit do vrtulníku`; }
   else if (mode==='city' && !P.inCar && Math.hypot(car.position.x-P.x, car.position.z-P.z) < 4.5){ pr.hidden = false; pr.innerHTML = `<kbd>F</kbd>Nasednout do auta`; }
+  else if (nearPed()){ pr.hidden = false; pr.innerHTML = `<kbd>E</kbd>Promluvit`; }
   else if (canSnowman()){ pr.hidden = false; pr.innerHTML = `<kbd>E</kbd>Postavit sněhuláka`; }
   else pr.hidden = true;
   saveT += dt; if (saveT > 8){ saveT = 0; save(); }
