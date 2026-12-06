@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kartička Magnát 3D pro 3D tisk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Manrope:wght@500;700;800&display=swap">
+<style>
+:root{--bg:#0b1220;--panel:#16213a;--ink:#eef3fb;--dim:#9fb0c8;--gold:#f5c04a;--line:rgba(160,190,230,.18)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 30% 0%,#1d3557 0,var(--bg) 60%);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;
+  padding:24px max(5vw,16px,env(safe-area-inset-right)) 40px max(5vw,16px,env(safe-area-inset-left))}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:22px}
+h1{font:700 clamp(30px,5vw,46px)/1.05 "Chakra Petch",sans-serif;margin:0;background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin:6px 0 0;color:var(--dim);max-width:60ch}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:820px){.main{grid-template-columns:1fr}}
+.viewer{position:relative;height:min(62vh,520px);min-height:320px;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#24365c,#101a2e);border:1px solid var(--line)}
+.viewer canvas{display:block;width:100%;height:100%;touch-action:none}
+.vhint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--dim);background:rgba(11,18,32,.7);padding:4px 10px;border-radius:8px}
+.colors{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.colors button{border:1px solid var(--line);background:rgba(11,18,32,.75);color:var(--ink);border-radius:8px;padding:6px 10px;font:700 13px Manrope,sans-serif;cursor:pointer}
+.side{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.card h2{margin:0 0 8px;font:700 19px "Chakra Petch",sans-serif}
+.dl{display:grid;gap:8px}
+.btn{display:flex;justify-content:space-between;align-items:center;gap:10px;text-decoration:none;border-radius:11px;padding:11px 14px;font-weight:800;color:#1a1405;background:var(--gold)}
+.btn.alt{background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--line)}
+.btn small{font-weight:600;opacity:.75}
+.spec{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px}
+.spec b{color:var(--dim);font-weight:600}
+ol{margin:0;padding-left:20px;display:grid;gap:6px}
+.warn{border-left:4px solid var(--gold);padding:8px 12px;background:rgba(245,192,74,.08);border-radius:8px;font-size:15px}
+a{color:#8cc4ff}
+.foot{display:flex;gap:10px;flex-wrap:wrap}
+.btn:focus-visible,.colors button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Kartička Magnát 3D</h1>
+    <p class="lead">Vytiskni si kartičku na 3D tiskárně. Má QR kód, který kamarádovi otevře hru, a dírku na klíčenku.</p>
+  </header>
+
+  <div class="main">
+    <div class="viewer" id="viewer">
+      <div class="colors" role="group" aria-label="Barvy náhledu">
+        <button data-c="bw">Bílá + černá</button><button data-c="gold">Modrá + zlatá</button>
+      </div>
+      <div class="vhint" id="vhint">Načítám 3D model…</div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h2>Stáhnout</h2>
+        <div class="dl">
+          <a class="btn" href="magnat3d_karticka.stl" download>Celá kartička (STL) <small>1 kus</small></a>
+          <a class="btn alt" href="magnat3d_karticka_zaklad.stl" download>Jen destička (STL) <small>pro 2 barvy</small></a>
+          <a class="btn alt" href="magnat3d_karticka_napisy.stl" download>Jen nápisy a QR (STL) <small>pro 2 barvy</small></a>
+        </div>
+      </div>
+      <div class="card spec">
+        <b>Velikost</b><span>86 × 54 mm (jako kreditka)</span>
+        <b>Tloušťka</b><span>2,8 mm (destička 2 mm + nápisy 0,8 mm)</span>
+        <b>Vrstva</b><span>0,2 mm, tryska 0,4 mm</span>
+        <b>Materiál</b><span>PLA, bez podpěr, položit na plocho</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="card">
+      <h2>Jak tisknout ve dvou barvách</h2>
+      <p class="warn">Mobil QR kód přečte, jen když jsou čtverečky <b>tmavé na světlém</b>. Destičku tiskni bíle a nápisy černě.</p>
+      <ol>
+        <li>Otevři <b>Celou kartičku</b> ve sliceru (PrusaSlicer, Cura, Bambu Studio).</li>
+        <li>Tiskni bílým filamentem.</li>
+        <li>Ve výšce <b>2,0 mm</b> nastav výměnu filamentu: PrusaSlicer „Add color change“ na posuvníku vrstev, Cura „Filament Change“ ve vrstvě 11, Bambu Studio „Add pause“.</li>
+        <li>Až se tiskárna zastaví, vyměň bílý filament za černý a nech ji dotisknout.</li>
+      </ol>
+      <p style="margin:10px 0 0;font-size:15px;color:var(--dim)">Tiskárna se dvěma barvami (AMS, MMU): načti oba soubory „jen destička“ a „jen nápisy“ jako jeden objekt a přiřaď jim barvy.</p>
+    </div>
+    <div class="card">
+      <h2>Hra</h2>
+      <p style="margin:0 0 12px">QR kód i nápis vedou sem:</p>
+      <div class="foot">
+        <a class="btn" href="../">▶ Hrát Magnát 3D</a>
+        <a class="btn alt" href="../karticka.html">Otáčecí kartička</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+  const box = document.getElementById('viewer'), hint = document.getElementById('vhint');
+  if (!window.THREE || !THREE.STLLoader){ hint.textContent = '3D náhled se nenačetl, soubory si ale můžeš stáhnout.'; }
+  else {
+    const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputEncoding = THREE.sRGBEncoding; box.prepend(renderer.domElement);
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(35, 1, 1, 2000); camera.position.set(0, 95, 125);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.9));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(60, 120, 80); scene.add(sun);
+    const controls = new THREE.OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 1.2;
+    controls.minDistance = 50; controls.maxDistance = 300;
+    const group = new THREE.Group(); group.rotation.x = -Math.PI/2; scene.add(group);
+    const matBase = new THREE.MeshStandardMaterial({color:0xf2f2f2, roughness:.7}), matTop = new THREE.MeshStandardMaterial({color:0x151515, roughness:.6});
+    const loader = new THREE.STLLoader(); let loaded = 0;
+    const add = (file, mat) => loader.load(file, geo => { geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mat); m.position.set(-43, -27, 0); group.add(m);
+      if (++loaded === 2) hint.textContent = 'Táhni = otáčení, kolečko nebo dva prsty = přiblížení'; }, undefined, () => { hint.textContent = 'Model se nepodařilo načíst. Zkus stránku obnovit.'; });
+    add('magnat3d_karticka_zaklad.stl', matBase); add('magnat3d_karticka_napisy.stl', matTop);
+    document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+      const gold = b.dataset.c === 'gold'; matBase.color.set(gold ? 0x1d3557 : 0xf2f2f2); matTop.color.set(gold ? 0xf5c04a : 0x151515); });
+    const size = () => { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); };
+    new ResizeObserver(size).observe(box); size();
+    const loop = () => { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); }; loop();
+  }
+}
+</script>
+</body>
+</html>
