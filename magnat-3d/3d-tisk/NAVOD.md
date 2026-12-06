@@ -1,6 +1,6 @@
 # Kartička Magnát 3D pro 3D tiskárnu
 
-Kartička velikosti kreditky (86 × 54 mm, tloušťka 2,8 mm) s nápisem MAGNÁT 3D,
+Kartička velikosti kreditky (86 × 54 mm, celková výška 2,2 mm, destička bez nápisů 1,4 mm) s nápisem MAGNÁT 3D,
 QR kódem a adresou hry. V rohu je dírka na klíčenku.
 
 ![Náhled](nahled.png)
@@ -25,9 +25,9 @@ QR kódem a adresou hry. V rohu je dírka na klíčenku.
 QR kód se dá naskenovat, jen když jsou **čtverečky tmavé a podklad světlý**.
 
 **Tiskárna s jednou tryskou:** natiskni `magnat3d_karticka.stl` bílým filamentem
-a ve **výšce 2,0 mm** nastav ve sliceru **výměnu filamentu** (PrusaSlicer: pravým
+a ve **výšce 1,4 mm** nastav ve sliceru **výměnu filamentu** (PrusaSlicer: pravým
 tlačítkem na posuvník vrstev → „Add color change“; Cura: Extensions → Post Processing →
-„Filament Change“ ve vrstvě 11; Bambu Studio: na posuvníku vrstev „Add pause“).
+„Filament Change“ ve vrstvě 8; Bambu Studio: na posuvníku vrstev „Add pause“).
 Tiskárna se zastaví, vyměníš bílý za černý a dotiskne nápisy.
 
 **Tiskárna se dvěma barvami (AMS, MMU):** načti oba soubory `_zaklad` a `_napisy`
