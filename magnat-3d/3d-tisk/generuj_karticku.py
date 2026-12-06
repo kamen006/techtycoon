@@ -26,8 +26,8 @@ URL = "https://kamen006.github.io/techtycoon/magnat-3d/"
 
 # rozměry v milimetrech
 W, H = 86.0, 54.0          # velikost kreditky
-BASE = 2.0                 # tloušťka destičky
-RAISE = 0.8                # o kolik vystupují nápisy (4 vrstvy po 0,2 mm)
+BASE = 1.4                 # tloušťka destičky (bez nápisů)
+RAISE = 0.8                # o kolik vystupují nápisy (4 vrstvy po 0,2 mm), celkem 2,2 mm
 CORNER = 4.0               # zaoblení rohů
 MARGIN = 3.5               # okraj
 QR_SIZE = 27.0             # QR kód (asi 0,9 mm na čtvereček, tiskne se tryskou 0,4 mm)
