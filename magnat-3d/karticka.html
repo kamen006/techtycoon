@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kartička Magnát 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Manrope:wght@500;700&display=swap">
+<style>
+/* VOICE occasion: a small game business card
+   IDEA a real pocket-size game card you could hand to a friend
+   PICTURE the card itself: night city skyline front, QR code back, tilting in 3D
+   COLOUR night navy ground, gold title, warm window light, white back face
+   TYPE Chakra Petch (the game's own title face) + Manrope
+   LAYOUT card centred in one screen, two buttons under it; same on a phone */
+:root{color-scheme:dark;--bg:#070b16;--ink:#eef3fb;--dim:#9fb0c8;--gold:#f5c04a;--navy:#0b1433;--line:rgba(160,190,230,.2)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(circle at 50% 35%,#16244a 0,var(--bg) 70%);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;display:grid;place-items:center;
+  padding-block:24px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));overflow-x:clip}
+.wrap{display:grid;gap:22px;justify-items:center}
+.scene{perspective:900px;width:min(320px,86vw)}
+.card{position:relative;width:100%;aspect-ratio:85.6/54;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1);cursor:pointer;animation:float 5s ease-in-out infinite}
+.card.flip{--f:180deg}
+.face{position:absolute;inset:0;border-radius:14px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08) inset}
+.front{background:linear-gradient(160deg,#1d3557,var(--navy) 70%)}
+.front svg{position:absolute;inset:0;width:100%;height:100%}
+.title{position:absolute;left:16px;top:12px;font:700 30px/1 "Chakra Petch",sans-serif;letter-spacing:-.01em;background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{position:absolute;left:17px;top:46px;font-size:11px;color:#cfdbea}
+.url{position:absolute;left:0;right:0;bottom:0;padding:7px 14px;background:rgba(5,8,16,.72);font-size:10.5px;font-weight:700;color:#fff;display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+.url span:last-child{color:var(--gold)}
+.back{background:#f7f8fa;color:#0d1117;transform:rotateY(180deg);display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:14px}
+.qr{width:92px;height:92px;background:#fff;border-radius:6px;padding:4px;display:grid;place-items:center}
+.qr svg{width:100%;height:100%}
+.back b{font:700 17px/1.1 "Chakra Petch",sans-serif;display:block}
+.back p{margin:4px 0 0;font-size:11px;color:#4b5563}
+.back .u{margin-top:8px;font-size:10px;font-weight:700;color:#1f4fa8;overflow-wrap:anywhere}
+.shadow{width:70%;height:14px;margin-top:-6px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.55),transparent 70%);animation:shadow 5s ease-in-out infinite}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{font:700 14px Manrope,sans-serif;border-radius:10px;padding:10px 16px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer;text-decoration:none}
+.btn.gold{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.btn:focus-visible,.card:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.hint{font-size:13px;color:var(--dim);text-align:center;margin:0}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -6px}}
+@keyframes shadow{0%,100%{scale:1}50%{scale:.9}}
+@media (prefers-reduced-motion:reduce){.card,.shadow{animation:none}.card{transition:none}}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <div class="scene">
+    <div class="card" id="card" tabindex="0" role="button" aria-label="Kartička hry Magnát 3D, klikni pro otočení">
+      <div class="face front">
+        <svg id="sky" viewBox="0 0 320 202" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+        <div class="title">MAGNÁT 3D</div>
+        <div class="sub">Podnikej, jezdi po světě, kup celou zemi</div>
+        <div class="url"><span>kamen006.github.io/techtycoon/magnat-3d</span><span>▶ HRÁT</span></div>
+      </div>
+      <div class="face back">
+        <div class="qr" id="qr" aria-label="QR kód s adresou hry"></div>
+        <div><b>Naskenuj a hraj</b><p>Hra běží zdarma v prohlížeči na počítači i na mobilu.</p><div class="u">kamen006.github.io/<wbr>techtycoon/magnat-3d/</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="shadow" aria-hidden="true"></div>
+  <p class="hint">Pohni myší nad kartičkou, nakloní se. Klikni a otočí se.</p>
+  <div class="row">
+    <button class="btn" id="flipBtn">Otočit kartičku</button>
+    <button class="btn" id="copyBtn">Kopírovat adresu</button>
+    <a class="btn gold" href="./">Otevřít hru</a>
+    <a class="btn" href="3d-tisk/">🖨️ Pro 3D tiskárnu</a>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+  const URL_GAME = 'https://kamen006.github.io/techtycoon/magnat-3d/';
+  // night skyline with lit windows, a moon and a little car on the road
+  let seed = 7; const r = () => (seed = seed*16807 % 2147483647) / 2147483647;
+  let s = '<circle cx="268" cy="34" r="15" fill="#fff6d8" opacity=".9"/><circle cx="262" cy="30" r="15" fill="#1a2d4d"/>';
+  for (let i=0;i<26;i++) s += `<circle cx="${(r()*320).toFixed(0)}" cy="${(r()*70).toFixed(0)}" r="${(r()*0.9+0.3).toFixed(1)}" fill="#fff" opacity=".7"/>`;
+  let x = -4;
+  while (x < 324){ const w = 18 + r()*26, h = 40 + r()*72, y = 168 - h, c = r() < 0.5 ? '#14213d' : '#1b2b4f';
+    s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${c}"/>`;
+    for (let wy = y + 6; wy < 162; wy += 8) for (let wx = x + 4; wx < x + w - 5; wx += 7)
+      if (r() < 0.42) s += `<rect x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="3.4" height="4" fill="#ffd88a" opacity="${(0.55 + r()*0.45).toFixed(2)}"/>`;
+    x += w + 2; }
+  s += '<rect x="0" y="166" width="320" height="40" fill="#0a0f1c"/><rect x="0" y="176" width="320" height="2" fill="#f5c04a" opacity=".35"/>';
+  s += '<g transform="translate(190 158)"><rect x="0" y="6" width="34" height="9" rx="4" fill="#e63946"/><path d="M7 6 L12 0 H24 L29 6 Z" fill="#9cc6ea"/><circle cx="8" cy="15" r="3.4" fill="#0b0f18"/><circle cx="26" cy="15" r="3.4" fill="#0b0f18"/><rect x="-26" y="8" width="26" height="3" fill="#fff6c8" opacity=".35"/></g>';
+  document.getElementById('sky').innerHTML = s;
+
+  // QR code on the back
+  const qrBox = document.getElementById('qr');
+  try { const q = qrcode(0, 'M'); q.addData(URL_GAME); q.make(); qrBox.innerHTML = q.createSvgTag({cellSize:3, margin:0, scalable:true}); }
+  catch(e){ qrBox.textContent = 'QR kód se nenačetl'; qrBox.style.fontSize = '10px'; }
+
+  // 3D tilt + flip
+  const card = document.getElementById('card'); let rx = 0, ry = 0, flipped = false;
+  const apply = () => { card.style.transform = `rotateX(${rx}deg) rotateY(${ry + (flipped ? 180 : 0)}deg)`; };
+  const tilt = e => { const b = card.getBoundingClientRect(); const px = (e.clientX - b.left)/b.width - 0.5, py = (e.clientY - b.top)/b.height - 0.5;
+    ry = px*26; rx = -py*20; apply(); };
+  card.addEventListener('pointermove', tilt);
+  card.addEventListener('pointerleave', () => { rx = 0; ry = 0; apply(); });
+  const flip = () => { flipped = !flipped; apply(); };
+  card.addEventListener('click', flip);
+  card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); flip(); } });
+  document.getElementById('flipBtn').addEventListener('click', flip);
+  const copyBtn = document.getElementById('copyBtn');
+  copyBtn.addEventListener('click', () => {
+    const done = t => { copyBtn.textContent = t; setTimeout(() => copyBtn.textContent = 'Kopírovat adresu', 1800); };
+    if (navigator.clipboard) navigator.clipboard.writeText(URL_GAME).then(() => done('Zkopírováno ✓'), () => done('Adresa je na kartičce'));
+    else done('Adresa je na kartičce'); });
+  apply();
+}
+</script>
+
+</body>
+</html>
