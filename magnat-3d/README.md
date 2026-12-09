@@ -55,3 +55,13 @@ Hraj na webu https://kamen006.github.io/techtycoon/magnat-3d/ (GitHub Pages mus�
 3. Když jste ve stejném městě, vidíte se. Můžete si psát v chatu a posílat peníze.
 
 Hráči se spojují přes veřejný MQTT server (broker.emqx.io, broker.hivemq.com nebo test.mosquitto.org) přes zabezpečený WebSocket. Zprávy v chatu proto nejsou soukromé. Uvnitř Claude artifactu online hraní nefunguje.
+
+## 💻 Stáhnout do PC jako aplikaci
+
+Hra jde nainstalovat jako aplikace (má vlastní ikonu na ploše, otevře se ve vlastním okně a jde hrát i bez internetu):
+
+1. Otevři https://kamen006.github.io/techtycoon/magnat-3d/ v **Chromu** nebo **Edge**.
+2. V úvodním menu klikni na **💻 Stáhnout do PC jako aplikaci** (nebo na ikonu instalace vpravo v adresním řádku).
+3. Potvrď **Nainstalovat**. Magnát 3D pak najdeš na ploše a v nabídce Start.
+
+Uložené hry zůstanou stejné jako na webu. Nové verze hry se stáhnou samy, když je PC připojené k internetu. Hraní s kamarádem online potřebuje internet.
