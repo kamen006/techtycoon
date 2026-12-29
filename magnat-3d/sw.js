@@ -1,5 +1,5 @@
 // Magnát 3D – service worker: hra jde nainstalovat jako aplikace a hrát i bez internetu.
-const VERZE = 'magnat3d-v1';
+const VERZE = 'magnat3d-v2';
 const ZAKLAD = ['./', './index.html', './manifest.webmanifest', './ikony/ikona-192.png', './ikony/ikona-512.png', './ikony/favicon.png'];
 const KNIHOVNY = [
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
