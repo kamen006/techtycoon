@@ -65,3 +65,14 @@ Hra jde nainstalovat jako aplikace (má vlastní ikonu na ploše, otevře se ve 
 3. Potvrď **Nainstalovat**. Magnát 3D pak najdeš na ploše a v nabídce Start.
 
 Uložené hry zůstanou stejné jako na webu. Nové verze hry se stáhnou samy, když je PC připojené k internetu. Hraní s kamarádem online potřebuje internet.
+
+## 🔑 Hráči, přihlášení a hesla
+
+- **Přihlásit se** – vyber svého hráče a klikni **Hrát**. Hráč se zámkem 🔒 chce heslo.
+- **Nový hráč** – napiš jméno, název firmy a případně heslo (nepovinné). Dva hráči nemůžou mít stejné jméno.
+- Hráči se ukládají v prohlížeči na tomhle počítači. Na jiný počítač je přeneseš přes **💾 Přenést hráče na jiný počítač** (stáhnout / nahrát zálohu).
+- V pauze tlačítko **Uložit a odhlásit se** vrátí na přihlášení.
+
+## 🧪 Test celé hry
+
+`node magnat-3d/test/test-hry.js` projde automaticky přihlášení, registraci, hesla, zálohy, všechna místa ve městě, interiéry, auto, mobil, mapu, cestování, schůzky, pauzu a ukládání (132 kontrol).
